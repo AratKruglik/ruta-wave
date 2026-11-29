@@ -1,6 +1,6 @@
 import Foundation
 
-/// The target of a `watchEndpoint` or `watchPlaylistEndpoint`. It is the input of `InnerTubeClient.watchNext(_:credentials:)`.
+/// The target of a `watchEndpoint` or `watchPlaylistEndpoint`. It is the input of `InnerTubeClient.watchNext(_:)`.
 public struct WatchTarget: Sendable, Equatable, Hashable {
     public let videoId: String?
     public let playlistId: String?
@@ -116,7 +116,7 @@ public struct ArtistPage: Sendable, Equatable {
 public struct PlaylistPage: Sendable, Equatable {
     public let header: PageHeader
     public let tracks: Page<Song>
-    /// Pass to `InnerTubeClient.browseContinuation(_:credentials:)` for Suggestions or Related playlists.
+    /// Pass to `InnerTubeClient.browseContinuation(_:)` for Suggestions or Related playlists.
     public let sectionsContinuation: String?
     /// The signed-in account owns and can edit the playlist.
     public let isOwned: Bool

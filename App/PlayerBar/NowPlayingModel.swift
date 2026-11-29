@@ -54,11 +54,11 @@ final class NowPlayingModel {
     @ObservationIgnored private var resumesOnReconnect = false
     @ObservationIgnored private var lastRecoverAt: ContinuousClock.Instant?
     @ObservationIgnored private let preferences: Preferences
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let signedIn: @MainActor () -> Bool
     @ObservationIgnored private let client: InnerTubeClient?
-    @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget, Credentials?) async throws -> WatchNext)?
-    @ObservationIgnored private let resolveQueue: (@MainActor (WatchTarget, Credentials?) async throws -> [String])?
-    @ObservationIgnored private let rateVideo: @MainActor (String, Rating, Credentials) async throws -> Void
+    @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
+    @ObservationIgnored private let resolveQueue: (@MainActor (WatchTarget) async throws -> [String])?
+    @ObservationIgnored private let rateVideo: @MainActor (String, Rating) async throws -> Void
     @ObservationIgnored private var pendingQueueChange: PendingQueueChange?
     @ObservationIgnored private var pendingQueueTask: Task<Void, Never>?
     @ObservationIgnored private var pendingQueueCounter = 0
@@ -80,10 +80,10 @@ final class NowPlayingModel {
 
     init(
         player: any PlayerControlling, toasts: ToastCenter, preferences: Preferences = Preferences(),
-        credentials: @escaping @MainActor () -> Credentials?, client: InnerTubeClient? = InnerTubeClient(),
-        resolveQueue: (@MainActor (WatchTarget, Credentials?) async throws -> [String])? = nil,
-        watchNext: (@MainActor (WatchTarget, Credentials?) async throws -> WatchNext)? = nil,
-        rateVideo: (@MainActor (String, Rating, Credentials) async throws -> Void)? = nil,
+        isSignedIn: @escaping @MainActor () -> Bool, client: InnerTubeClient?,
+        resolveQueue: (@MainActor (WatchTarget) async throws -> [String])? = nil,
+        watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
+        rateVideo: (@MainActor (String, Rating) async throws -> Void)? = nil,
         now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.now = now
@@ -91,21 +91,21 @@ final class NowPlayingModel {
         if let watchNext {
             fetchNext = watchNext
         } else if let client {
-            fetchNext = { target, credentials in try await client.watchNext(target, credentials: credentials) }
+            fetchNext = { target in try await client.watchNext(target) }
         } else {
             fetchNext = nil
         }
-        self.rateVideo = rateVideo ?? { [client] videoId, rating, credentials in
-            try await client?.rate(videoId: videoId, rating, credentials: credentials)
+        self.rateVideo = rateVideo ?? { [client] videoId, rating in
+            try await client?.rate(videoId: videoId, rating)
         }
         self.player = player
         self.toasts = toasts
         self.preferences = preferences
-        self.credentials = credentials
+        signedIn = isSignedIn
         self.client = client
     }
 
-    var isSignedIn: Bool { credentials() != nil }
+    var isSignedIn: Bool { signedIn() }
 
     func run() async {
         player.send(.setVolume(preferences.volume))
@@ -327,18 +327,17 @@ final class NowPlayingModel {
         playTask?.cancel()
         playTask = Task { [weak self] in
             guard let self, let client else { return }
-            let credentials = credentials()
             let target = BrowseTarget(browseId: browseId)
             let resolved: WatchTarget?
             switch item {
             case .artist:
-                let page = try? await client.artist(target, credentials: credentials)
+                let page = try? await client.artist(target)
                 resolved = radio ? page?.radio : page?.shuffle
             case .album:
-                let header = try? await client.album(target, credentials: credentials).header
+                let header = try? await client.album(target).header
                 resolved = radio ? header?.radio : header?.shuffle ?? header?.play
             default:
-                let header = try? await client.playlist(target, credentials: credentials).header
+                let header = try? await client.playlist(target).header
                 resolved = radio ? header?.radio : header?.shuffle ?? header?.play
             }
             guard !Task.isCancelled else { return }
@@ -368,13 +367,13 @@ final class NowPlayingModel {
     }
 
     func rate(videoId: String, _ rating: Rating) {
-        guard let client, let credentials = credentials() else { return }
+        guard let client, signedIn() else { return }
         let previous = rowRatings[videoId]
         let captured = ratingGeneration
         rowRatings[videoId] = rating
         Task { [weak self] in
             do {
-                try await client.rate(videoId: videoId, rating, credentials: credentials)
+                try await client.rate(videoId: videoId, rating)
             } catch {
                 guard let self, ratingGeneration == captured else { return }
                 rowRatings[videoId] = previous
@@ -484,7 +483,7 @@ final class NowPlayingModel {
         Task { [weak self] in
             guard let self else { return }
             let captured = ratingGeneration
-            let ids = try? await queueIds(of: target, credentials: credentials())
+            let ids = try? await queueIds(of: target)
             guard ratingGeneration == captured else { return }
             guard let ids, !ids.isEmpty else {
                 toasts.show("Couldn't add to the queue")
@@ -574,9 +573,9 @@ final class NowPlayingModel {
     }
 
     /// Sequential on purpose: the service rate-limits bursts, and an identity change must stop the loop.
-    /// Credentials and generation are captured before the ids resolve: paging a long playlist can outlive an account switch.
+    /// The generation is captured before the ids resolve: paging a long playlist can outlive an account switch.
     func rateAll(_ rating: Rating, ids: @escaping @MainActor () async -> [String]) {
-        guard let credentials = credentials() else { return }
+        guard signedIn() else { return }
         let captured = ratingGeneration
         Task { [weak self] in
             let videoIds = await ids()
@@ -585,7 +584,7 @@ final class NowPlayingModel {
             for videoId in videoIds {
                 guard let self, ratingGeneration == captured else { return }
                 do {
-                    try await rateVideo(videoId, rating, credentials)
+                    try await rateVideo(videoId, rating)
                     guard ratingGeneration == captured else { return }
                     rowRatings[videoId] = rating
                     done += 1
@@ -633,13 +632,12 @@ final class NowPlayingModel {
     }
 
     private func firstVideo(of target: WatchTarget) async throws -> String? {
-        let credentials = credentials()
-        return try await queueIds(of: target, credentials: credentials).first
+        try await queueIds(of: target).first
     }
 
-    private func queueIds(of target: WatchTarget, credentials: Credentials?) async throws -> [String] {
-        if let resolveQueue { return try await resolveQueue(target, credentials) }
-        return try await client?.watchNext(target, credentials: credentials).queue.items.map(\.song.videoId) ?? []
+    private func queueIds(of target: WatchTarget) async throws -> [String] {
+        if let resolveQueue { return try await resolveQueue(target) }
+        return try await client?.watchNext(target).queue.items.map(\.song.videoId) ?? []
     }
 
     func loadDetails(for song: SongInfo) async {
@@ -650,7 +648,7 @@ final class NowPlayingModel {
         let target = WatchTarget(videoId: song.videoId, playlistId: song.playlistId)
         let next: WatchNext
         do {
-            next = try await fetchNext(target, credentials())
+            next = try await fetchNext(target)
         } catch {
             if !Task.isCancelled, player.song?.videoId == song.videoId { detailsFailed = true }
             return

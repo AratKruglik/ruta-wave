@@ -5,9 +5,9 @@ let package = Package(
     name: "AppSettings",
     platforms: [.macOS(.v14)],
     products: [.library(name: "AppSettings", targets: ["AppSettings"])],
-    dependencies: [],
+    dependencies: [.package(path: "../Music")],
     targets: [
-        .target(name: "AppSettings", dependencies: []),
+        .target(name: "AppSettings", dependencies: [.product(name: "SharedKernel", package: "Music")]),
         .testTarget(name: "AppSettingsTests", dependencies: ["AppSettings"]),
     ]
 )

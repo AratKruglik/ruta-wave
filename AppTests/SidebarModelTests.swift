@@ -3,19 +3,18 @@ import Testing
 
 private struct Failure: Error {}
 
-private let signedIn = Credentials(cookies: [])
 
 private func playlist(_ id: String, title: String = "T") -> Playlist { Playlist(browseId: id, title: title) }
 
 private extension SidebarLoader {
     static let stub = SidebarLoader(
-        playlists: { _ in [] }, create: { _, _ in "NEW" }, edit: { _, _, _ in [] }, delete: { _, _ in }, removeFromLibrary: { _, _ in },
-        isOwned: { _, _ in false })
+        playlists: { [] }, create: { _ in "NEW" }, edit: { _, _ in [] }, delete: { _ in }, removeFromLibrary: { _ in },
+        isOwned: { _ in false })
 }
 
 @MainActor
 private func makeModel(_ loader: SidebarLoader, signedIn isSignedIn: Bool = true, toasts: ToastCenter = ToastCenter()) -> SidebarModel {
-    SidebarModel(loader: loader, credentials: { isSignedIn ? signedIn : nil }, toasts: toasts)
+    SidebarModel(loader: loader, isSignedIn: { isSignedIn }, toasts: toasts)
 }
 
 @MainActor
@@ -48,13 +47,13 @@ struct SidebarModelTests {
 
     @Test func failureShowsFailedAndRefreshFailureKeepsTheList() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in throw Failure() }
+        loader.playlists = { throw Failure() }
         let model = makeModel(loader)
         await model.load()
         guard case .failed = model.state else { Issue.record("expected failed"); return }
 
         let counter = CallLog()
-        loader.playlists = { _ in
+        loader.playlists = {
             counter.record("x")
             if counter.all.count > 1 { throw Failure() }
             return [playlist("VL1")]
@@ -67,7 +66,7 @@ struct SidebarModelTests {
 
     @Test func refreshKeepsTheLoadedListVisible() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in
+        loader.playlists = {
             try await Task.sleep(for: .milliseconds(40))
             return [playlist("VL1")]
         }
@@ -81,8 +80,8 @@ struct SidebarModelTests {
 
     @Test func createInsertsUnderLikedMusicAndSurvivesALaggingList() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1")] }
-        loader.create = { _, _ in "NEW" }
+        loader.playlists = { [playlist("VL1")] }
+        loader.create = { _ in "NEW" }
         let model = makeModel(loader)
         await model.load()
         let result = await model.create(NewPlaylistDraft(title: "  Road trip  "))
@@ -97,7 +96,7 @@ struct SidebarModelTests {
 
     @Test func pendingInsertIsDroppedOnceTheServerListHasIt() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VLNEW", title: "Server name")] }
+        loader.playlists = { [playlist("VLNEW", title: "Server name")] }
         let synced = makeModel(loader)
         await synced.load()
         _ = await synced.create(NewPlaylistDraft(title: "A"))
@@ -110,7 +109,7 @@ struct SidebarModelTests {
     @Test func networkErrorOnCreateMeansItMayExistAndIsNeverResent() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub
-        loader.create = { _, _ in
+        loader.create = { _ in
             calls.record("create")
             throw InnerTubeError.network(.timedOut)
         }
@@ -124,7 +123,7 @@ struct SidebarModelTests {
     @Test(arguments: [InnerTubeError.unexpectedResponse, .httpStatus(502)])
     func ambiguousServerErrorsOnCreateMeanItMayExist(error: InnerTubeError) async {
         var loader = SidebarLoader.stub
-        loader.create = { _, _ in throw error }
+        loader.create = { _ in throw error }
         let model = makeModel(loader)
         await model.load()
         #expect(await model.create(NewPlaylistDraft(title: "A")) == .mayExist)
@@ -132,7 +131,7 @@ struct SidebarModelTests {
 
     @Test func clientErrorOnCreateFails() async {
         var loader = SidebarLoader.stub
-        loader.create = { _, _ in throw InnerTubeError.httpStatus(400) }
+        loader.create = { _ in throw InnerTubeError.httpStatus(400) }
         let model = makeModel(loader)
         await model.load()
         #expect(await model.create(NewPlaylistDraft(title: "A")) == .failed)
@@ -140,7 +139,7 @@ struct SidebarModelTests {
 
     @Test func otherCreateErrorsFail() async {
         var loader = SidebarLoader.stub
-        loader.create = { _, _ in throw Failure() }
+        loader.create = { _ in throw Failure() }
         let model = makeModel(loader)
         await model.load()
         #expect(await model.create(NewPlaylistDraft(title: "A")) == .failed)
@@ -148,14 +147,14 @@ struct SidebarModelTests {
 
     @Test func deleteIsNotUndoneByALaggingList() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1"), playlist("VL2")] }
+        loader.playlists = { [playlist("VL1"), playlist("VL2")] }
         let model = makeModel(loader)
         await model.load()
         #expect(await model.delete("VL1"))
         #expect(ids(model) == ["VLLM", "VL2"])
         await model.load()
         #expect(ids(model) == ["VLLM", "VL2"])
-        loader.playlists = { _ in [playlist("VL2")] }
+        loader.playlists = { [playlist("VL2")] }
         let fresh = makeModel(loader)
         await fresh.load()
         #expect(ids(fresh) == ["VLLM", "VL2"])
@@ -163,9 +162,9 @@ struct SidebarModelTests {
 
     @Test func failedDeleteAndRemoveRollBackWithAToast() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1"), playlist("VL2")] }
-        loader.delete = { _, _ in throw Failure() }
-        loader.removeFromLibrary = { _, _ in throw Failure() }
+        loader.playlists = { [playlist("VL1"), playlist("VL2")] }
+        loader.delete = { _ in throw Failure() }
+        loader.removeFromLibrary = { _ in throw Failure() }
         let toasts = ToastCenter()
         let model = makeModel(loader, toasts: toasts)
         await model.load()
@@ -179,8 +178,8 @@ struct SidebarModelTests {
     @Test func removeFromLibrarySendsTheBrowseId() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1")] }
-        loader.removeFromLibrary = { id, _ in calls.record(id) }
+        loader.playlists = { [playlist("VL1")] }
+        loader.removeFromLibrary = { id in calls.record(id) }
         let model = makeModel(loader)
         await model.load()
         #expect(await model.removeFromLibrary("VL1"))
@@ -190,7 +189,7 @@ struct SidebarModelTests {
 
     @Test func applyLibraryChangeInsertsAndRemoves() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1")] }
+        loader.playlists = { [playlist("VL1")] }
         let model = makeModel(loader)
         await model.load()
         model.applyLibraryChange(playlist("VL9"), saved: true)
@@ -204,7 +203,7 @@ struct SidebarModelTests {
     @Test func ownershipPrefixRulesAndCache() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub
-        loader.isOwned = { id, _ in
+        loader.isOwned = { id in
             calls.record(id)
             return id == "VLmine"
         }
@@ -226,7 +225,7 @@ struct SidebarModelTests {
 
     @Test func failedOwnershipLookupStaysUnknown() async {
         var loader = SidebarLoader.stub
-        loader.isOwned = { _, _ in throw Failure() }
+        loader.isOwned = { _ in throw Failure() }
         let model = makeModel(loader)
         await model.resolveOwnership("VL1")
         #expect(model.ownership(of: "VL1") == nil)
@@ -234,7 +233,7 @@ struct SidebarModelTests {
 
     @Test func resetDropsInFlightResultsAndTheCaches() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in
+        loader.playlists = {
             try await Task.sleep(for: .milliseconds(40))
             return [playlist("VLold")]
         }
@@ -246,7 +245,7 @@ struct SidebarModelTests {
         await task.value
         guard case .loading = model.state else { Issue.record("expected loading"); return }
         #expect(model.ownership(of: "VLNEW") == nil)
-        loader.playlists = { _ in [playlist("VLnew")] }
+        loader.playlists = { [playlist("VLnew")] }
         let next = makeModel(loader)
         await next.load()
         #expect(ids(next) == ["VLLM", "VLnew"])
@@ -254,7 +253,7 @@ struct SidebarModelTests {
 
     @Test func loadAfterResetEndsLoaded() async {
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1")] }
+        loader.playlists = { [playlist("VL1")] }
         let model = makeModel(loader)
         model.reset()
         await model.load()
@@ -263,7 +262,7 @@ struct SidebarModelTests {
 
     @Test func mutationResultAfterResetIsDiscarded() async {
         var loader = SidebarLoader.stub
-        loader.create = { _, _ in
+        loader.create = { _ in
             try await Task.sleep(for: .milliseconds(40))
             return "NEW"
         }
@@ -278,8 +277,8 @@ struct SidebarModelTests {
     @Test func addSendsOneBatchedEditAndUndoRemovesTheAddedRows() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub
-        loader.playlists = { _ in [playlist("VL1", title: "Mix")] }
-        loader.edit = { id, edits, _ in
+        loader.playlists = { [playlist("VL1", title: "Mix")] }
+        loader.edit = { id, edits in
             calls.record("\(id) \(edits)")
             return edits.contains { if case .add = $0 { true } else { false } } ? [AddedPlaylistRow(videoId: "a", setVideoId: "s1")] : []
         }
@@ -303,7 +302,7 @@ struct SidebarModelTests {
 
     @Test func failedAddShowsAnErrorWithoutUndo() async {
         var loader = SidebarLoader.stub
-        loader.edit = { _, _, _ in throw Failure() }
+        loader.edit = { _, _ in throw Failure() }
         let toasts = ToastCenter()
         let model = makeModel(loader, toasts: toasts)
         await model.add(videoIds: ["a"], to: "VL1")

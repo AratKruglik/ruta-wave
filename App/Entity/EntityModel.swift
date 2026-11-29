@@ -54,7 +54,7 @@ final class EntityModel {
     var isReady = true
 
     @ObservationIgnored private let loader: EntityLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let onLibraryChange: @MainActor (LibraryChange) -> Void
     @ObservationIgnored private var attempt = 0
@@ -71,12 +71,12 @@ final class EntityModel {
     @ObservationIgnored private var subscribeIntent = 0
 
     init(
-        kind: Kind, loader: EntityLoader, credentials: @escaping @MainActor () -> Credentials?, toasts: ToastCenter,
+        kind: Kind, loader: EntityLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter,
         onLibraryChange: @escaping @MainActor (LibraryChange) -> Void = { _ in }
     ) {
         self.kind = kind
         self.loader = loader
-        self.credentials = credentials
+        self.isSignedIn = isSignedIn
         self.toasts = toasts
         self.onLibraryChange = onLibraryChange
     }
@@ -117,10 +117,9 @@ final class EntityModel {
         content.paging = .loading
         state = .loaded(content)
         let captured = generation
-        let credentials = credentials()
         moreTask = Task { [loader] in
             do {
-                let page = try await loader.moreTracks(token, credentials)
+                let page = try await loader.moreTracks(token)
                 guard !Task.isCancelled, generation == captured else { return }
                 append(page, requestedWith: token)
             } catch {
@@ -140,9 +139,8 @@ final class EntityModel {
         guard !isRetired, case .loaded(let content) = state, content.paging == .done, let token = sectionsToken else { return }
         sectionsToken = nil
         let captured = generation
-        let credentials = credentials()
         sectionsTask = Task { [loader] in
-            guard let page = try? await loader.sections(token, credentials), !Task.isCancelled, generation == captured else { return }
+            guard let page = try? await loader.sections(token), !Task.isCancelled, generation == captured else { return }
             update { $0.sections = page.items }
         }
     }
@@ -160,7 +158,7 @@ final class EntityModel {
 
     /// Optimistic; the last intent wins, so an older failure never reverts a newer toggle.
     func toggleSaved() {
-        guard !isRetired, case .loaded(let content) = state, let id = saveId, let credentials = credentials() else { return }
+        guard !isRetired, case .loaded(let content) = state, let id = saveId, isSignedIn() else { return }
         let saved = !content.isSaved
         update { $0.isSaved = saved }
         saveIntent += 1
@@ -169,7 +167,7 @@ final class EntityModel {
         let change = libraryChange(saved: saved)
         Task { [loader] in
             do {
-                try await loader.save(id, saved, credentials)
+                try await loader.save(id, saved)
                 guard generation == captured, saveIntent == intent, let change else { return }
                 onLibraryChange(change)
             } catch {
@@ -193,14 +191,14 @@ final class EntityModel {
 
     func toggleSubscribed() {
         guard !isRetired, case .loaded(let content) = state, case .artist(let page) = content.entity, let subscribed = content.isSubscribed,
-              let channelId = page.channelId, let credentials = credentials() else { return }
+              let channelId = page.channelId, isSignedIn() else { return }
         update { $0.isSubscribed = !subscribed }
         subscribeIntent += 1
         let intent = subscribeIntent
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId, !subscribed, credentials)
+                try await loader.subscribe(channelId, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 update { $0.isSubscribed = subscribed }
@@ -213,11 +211,11 @@ final class EntityModel {
     /// An empty response for a song not in the list means the response wasn't understood, so the page reloads.
     /// shortcut: "not in the list" trusts `tracks` to be complete, which holds while Suggestions load only after the last page.
     func add(_ song: Song) {
-        guard !isRetired, case .playlist(let browseId) = kind, let credentials = credentials() else { return }
+        guard !isRetired, case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [loader] in
             do {
-                let added = try await loader.edit(browseId, [.add(videoId: song.videoId)], credentials)
+                let added = try await loader.edit(browseId, [.add(videoId: song.videoId)])
                 guard generation == captured else { return }
                 var needsReload = false
                 update { content in
@@ -258,12 +256,12 @@ final class EntityModel {
 
     /// Sends only the changed fields. Undo sends the previous values.
     func editDetails(_ draft: NewPlaylistDraft) async -> Bool {
-        guard canEdit, let original = editDraft, case .playlist(let browseId) = kind, let credentials = credentials() else { return false }
+        guard canEdit, let original = editDraft, case .playlist(let browseId) = kind, isSignedIn() else { return false }
         let edits = draft.edits(from: original)
         guard !edits.isEmpty else { return true }
         let captured = generation
         do {
-            _ = try await loader.edit(browseId, edits, credentials)
+            _ = try await loader.edit(browseId, edits)
             guard generation == captured else { return false }
             toasts.show("Playlist updated", undo: { [weak self] in self?.send(original.edits(from: draft), failure: "Couldn't undo") })
             retry()
@@ -277,7 +275,7 @@ final class EntityModel {
 
     /// Optimistic; a failure restores the rows. Rows without a set id (not loaded from this playlist) cannot be removed.
     func removeRows(_ keys: [String]) {
-        guard canEdit, case .playlist(let browseId) = kind, case .loaded(let content) = state, let credentials = credentials() else { return }
+        guard canEdit, case .playlist(let browseId) = kind, case .loaded(let content) = state, isSignedIn() else { return }
         let wanted = Set(keys)
         let removed = content.tracks.enumerated().filter { wanted.contains($0.element.rowKey) && $0.element.playlistSetVideoId != nil }
         guard !removed.isEmpty else { return }
@@ -292,7 +290,7 @@ final class EntityModel {
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                _ = try await loader.edit(browseId, edits, credentials)
+                _ = try await loader.edit(browseId, edits)
                 guard generation == captured else { return }
                 let count = removed.count
                 toasts.show(
@@ -323,12 +321,12 @@ final class EntityModel {
     // Re-adding appends, so each row is moved before the row that followed it; rows that were last stay where the append put them.
     // The first-to-last order keeps rows that shared a successor in order.
     private func restore(_ videoIds: [String], placements: [String?]) {
-        guard case .playlist(let browseId) = kind, let credentials = credentials() else { return }
+        guard case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) }, credentials)
+                let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
                 guard generation == captured else { return }
                 guard added.count == videoIds.count else {
                     toasts.show("Couldn't undo")
@@ -338,7 +336,7 @@ final class EntityModel {
                 let moves = zip(added, placements).compactMap { row, before in
                     before.map { PlaylistEdit.move(setVideoId: row.setVideoId, before: $0) }
                 }
-                if !moves.isEmpty { _ = try await loader.edit(browseId, moves, credentials) }
+                if !moves.isEmpty { _ = try await loader.edit(browseId, moves) }
                 guard generation == captured else { return }
                 retry()
             } catch {
@@ -352,7 +350,7 @@ final class EntityModel {
     /// Moves an own-playlist row in front of another one (`nil` = to the end). Optimistic, with rollback.
     func moveRow(_ key: String, before beforeKey: String?) {
         guard canEdit, case .playlist(let browseId) = kind, case .loaded(let content) = state, key != beforeKey,
-              let credentials = credentials(),
+              isSignedIn(),
               let from = content.tracks.firstIndex(where: { $0.rowKey == key }), let moving = content.tracks[from].playlistSetVideoId
         else { return }
         let target = beforeKey.flatMap { id in content.tracks.firstIndex { $0.rowKey == id } }
@@ -369,7 +367,7 @@ final class EntityModel {
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                _ = try await loader.edit(browseId, [.move(setVideoId: moving, before: beforeKey)], credentials)
+                _ = try await loader.edit(browseId, [.move(setVideoId: moving, before: beforeKey)])
                 guard generation == captured else { return }
                 toasts.show("Moved in playlist", undo: { [weak self] in
                     self?.send([.move(setVideoId: moving, before: successor)], failure: "Couldn't undo")
@@ -384,12 +382,12 @@ final class EntityModel {
     }
 
     private func send(_ edits: [PlaylistEdit], failure: LocalizedStringResource) {
-        guard !edits.isEmpty, case .playlist(let browseId) = kind, let credentials = credentials() else { return }
+        guard !edits.isEmpty, case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                _ = try await loader.edit(browseId, edits, credentials)
+                _ = try await loader.edit(browseId, edits)
                 guard generation == captured else { return }
                 retry()
             } catch {
@@ -403,9 +401,8 @@ final class EntityModel {
     func allTrackIds() async -> [String] {
         guard !isRetired else { return [] }
         let captured = generation
-        let credentials = credentials()
         while let token = continuation {
-            guard let page = try? await loader.moreTracks(token, credentials), generation == captured, !Task.isCancelled else { break }
+            guard let page = try? await loader.moreTracks(token), generation == captured, !Task.isCancelled else { break }
             append(page, requestedWith: token)
         }
         guard !isRetired, generation == captured, case .loaded(let content) = state else { return [] }
@@ -492,16 +489,15 @@ final class EntityModel {
     // MARK: Loading
 
     private func fetch() async throws -> Content {
-        let credentials = credentials()
         switch kind {
         case .album(let target):
-            let album = try await loader.album(target, credentials)
+            let album = try await loader.album(target)
             return Content(entity: .album(album), tracks: [], paging: .done, sections: [], isSaved: album.header.isSaved, isSubscribed: nil)
         case .artist(let browseId):
-            let artist = try await loader.artist(browseId, credentials)
+            let artist = try await loader.artist(browseId)
             return Content(entity: .artist(artist), tracks: [], paging: .done, sections: [], isSaved: false, isSubscribed: artist.isSubscribed)
         case .playlist(let browseId):
-            let playlist = try await loader.playlist(browseId, credentials)
+            let playlist = try await loader.playlist(browseId)
             return Content(
                 entity: .playlist(playlist), tracks: playlist.tracks.items, paging: playlist.tracks.continuation == nil ? .done : .idle,
                 sections: [],

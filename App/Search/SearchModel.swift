@@ -92,7 +92,7 @@ final class SearchModel {
     var isReady = true
 
     @ObservationIgnored private let loader: SearchLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
     @ObservationIgnored private var generation = 0
@@ -104,14 +104,14 @@ final class SearchModel {
 
     init(
         query: String, filter: String?, chips: [Chip] = [], loader: SearchLoader,
-        toasts: ToastCenter, credentials: @escaping @MainActor () -> Credentials?
+        toasts: ToastCenter, isSignedIn: @escaping @MainActor () -> Bool
     ) {
         self.query = query
         self.filter = filter
         self.chips = chips
         self.loader = loader
         self.toasts = toasts
-        self.credentials = credentials
+        self.isSignedIn = isSignedIn
     }
 
     var loadKey: LoadKey { LoadKey(query: query, filter: filter, attempt: attempt, isReady: isReady) }
@@ -131,7 +131,7 @@ final class SearchModel {
         let captured = generation
         if case .loaded = state {} else { state = .loading }
         do {
-            let results = try await loader.search(query, filter, credentials())
+            let results = try await loader.search(query, filter)
             guard !Task.isCancelled, generation == captured else { return }
             apply(results)
             loadedKey = key
@@ -156,10 +156,9 @@ final class SearchModel {
         content.paging = .loading
         state = .loaded(content)
         let captured = generation
-        let credentials = credentials()
         moreTask = Task { [loader] in
             do {
-                let page = try await loader.more(token, credentials)
+                let page = try await loader.more(token)
                 guard !Task.isCancelled, generation == captured else { return }
                 append(page, requestedWith: token)
             } catch {
@@ -180,18 +179,18 @@ final class SearchModel {
         continuation = nil
     }
 
-    /// Optimistic; reverts and toasts on failure. A no-op without credentials or a channel id.
+    /// Optimistic; reverts and toasts on failure. A no-op for a guest or without a channel id.
     func toggleTopResultSubscribed() {
         guard case .loaded(let content) = state, let subscribed = content.isTopResultSubscribed,
               case .artist(let artist)? = content.topResult, let channelId = artist.channelId,
-              let credentials = credentials() else { return }
+              isSignedIn() else { return }
         setSubscribed(!subscribed)
         subscribeIntent += 1
         let intent = subscribeIntent
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId, !subscribed, credentials)
+                try await loader.subscribe(channelId, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 setSubscribed(subscribed)

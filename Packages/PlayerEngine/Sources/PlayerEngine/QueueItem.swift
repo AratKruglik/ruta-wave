@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public struct QueueItem: Sendable, Equatable {
     public let videoId: String
@@ -34,7 +35,7 @@ public struct QueueItem: Sendable, Equatable {
     private static let maxSetIdLength = 128
 
     static func make(_ raw: Raw) -> QueueItem? {
-        guard PlayerRules.isValidID(raw.videoId), (raw.setId?.count ?? 0) <= maxSetIdLength else { return nil }
+        guard VideoID(raw.videoId) != nil, (raw.setId?.count ?? 0) <= maxSetIdLength else { return nil }
         // A live stream or a localized label has no m:ss length; the row still counts, or every later index would shift.
         let duration = raw.length.flatMap(PlayerRules.parseDuration) ?? 0
         return QueueItem(

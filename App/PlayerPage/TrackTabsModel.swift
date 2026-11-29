@@ -26,11 +26,9 @@ final class TrackTabsModel {
     private(set) var generation = 0
 
     @ObservationIgnored private let loader: TrackTabsLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
 
-    init(loader: TrackTabsLoader, credentials: @escaping @MainActor () -> Credentials?) {
+    init(loader: TrackTabsLoader) {
         self.loader = loader
-        self.credentials = credentials
     }
 
     func loadLyrics(_ id: String) async {
@@ -41,12 +39,12 @@ final class TrackTabsModel {
 
     private func loadPlainLyrics(_ id: String) async {
         let loader = loader
-        await load(id, into: \.lyrics) { try await loader.lyrics(id, $0) }
+        await load(id, into: \.lyrics) { try await loader.lyrics(id) }
     }
 
     private func loadTimedLyrics(_ id: String) async {
         let loader = loader
-        await load(id, into: \.timedLyrics) { _ in try await loader.timedLyrics(id) }
+        await load(id, into: \.timedLyrics) { try await loader.timedLyrics(id) }
     }
 
     /// Plain lyrics decide the screen; timed lines swap in when they arrive. Plain missing waits for the timed answer.
@@ -67,9 +65,9 @@ final class TrackTabsModel {
 
     func loadRelated(_ id: String) async {
         let loader = loader
-        await load(id, into: \.related) { credentials in
+        await load(id, into: \.related) {
             let page: BrowsePage
-            do { page = try await loader.related(id, credentials) } catch InnerTubeError.unexpectedResponse, InnerTubeError.notAvailable { return nil }
+            do { page = try await loader.related(id) } catch InnerTubeError.unexpectedResponse, InnerTubeError.notAvailable { return nil }
             return page.shelves.items.isEmpty && page.about == nil ? nil : page
         }
     }
@@ -87,7 +85,7 @@ final class TrackTabsModel {
 
     private func load<Value>(
         _ id: String, into slot: ReferenceWritableKeyPath<TrackTabsModel, Entry<Value>?>,
-        fetch: (Credentials?) async throws -> Value?
+        fetch: () async throws -> Value?
     ) async {
         if let entry = self[keyPath: slot], entry.id == id {
             switch entry.phase {
@@ -99,7 +97,7 @@ final class TrackTabsModel {
         self[keyPath: slot] = Entry(id: id, phase: .loading)
         let phase: Phase<Value>
         do {
-            phase = try await fetch(credentials()).map { .loaded($0) } ?? .empty
+            phase = try await fetch().map { .loaded($0) } ?? .empty
         } catch {
             phase = .failed
         }

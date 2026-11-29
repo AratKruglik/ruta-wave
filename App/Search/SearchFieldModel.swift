@@ -28,7 +28,7 @@ final class SearchFieldModel {
     @ObservationIgnored var fieldFrame: () -> CGRect = { .zero }
 
     @ObservationIgnored private let loader: SearchLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var generation = 0
@@ -39,11 +39,11 @@ final class SearchFieldModel {
     @ObservationIgnored private var pendingRemovals: Set<String> = []
 
     init(
-        loader: SearchLoader, credentials: @escaping @MainActor () -> Credentials?, toasts: ToastCenter,
+        loader: SearchLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.loader = loader
-        self.credentials = credentials
+        self.isSignedIn = isSignedIn
         self.toasts = toasts
         self.sleep = sleep
     }
@@ -63,9 +63,8 @@ final class SearchFieldModel {
         guard isOpen else { return }
         let captured = generation
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let credentials = credentials()
         if input.isEmpty {
-            guard credentials != nil else {
+            guard isSignedIn() else {
                 clearRows()
                 return
             }
@@ -74,7 +73,7 @@ final class SearchFieldModel {
             guard !Task.isCancelled, generation == captured else { return }
         }
         do {
-            let suggestions = try await loader.suggestions(input, credentials)
+            let suggestions = try await loader.suggestions(input)
             guard !Task.isCancelled, generation == captured else { return }
             history = suggestions.history
             queries = suggestions.queries
@@ -147,10 +146,9 @@ final class SearchFieldModel {
         highlighted = nil
         rebuildRows()
         let identity = identityGeneration
-        let credentials = credentials()
         Task {
             var failed = false
-            do { try await loader.feedback(token, credentials) } catch { failed = true }
+            do { try await loader.feedback(token) } catch { failed = true }
             guard identityGeneration == identity else { return }
             pendingRemovals.remove(token)
             history.removeAll { $0.feedbackToken == token }

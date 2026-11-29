@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public enum PlayerRules {
     static let playerHost = "music.youtube.com"
@@ -25,12 +26,8 @@ public enum PlayerRules {
         isMainFrame && scheme == "https" && host.lowercased() == playerHost && (port == 0 || port == 443)
     }
 
-    static func isValidID(_ id: String) -> Bool {
-        (1...64).contains(id.count) && id.utf8.allSatisfy { $0.isASCIIIDCharacter }
-    }
-
     static func watchURL(videoId: String, playlistId: String? = nil) -> URL? {
-        guard isValidID(videoId), playlistId.map(isValidID) ?? true else { return nil }
+        guard VideoID(videoId) != nil, playlistId.map({ PlaylistID($0) != nil }) ?? true else { return nil }
         var components = URLComponents()
         components.scheme = "https"
         components.host = playerHost
@@ -111,7 +108,7 @@ public enum PlayerRules {
         case .playQueueItem(let index):
             return row(index).map { ("jump", $0) }
         case .enqueue(let videoIds, let playNext):
-            guard !videoIds.isEmpty, videoIds.count <= maxRestoredQueueItems, videoIds.allSatisfy(isValidID) else { return nil }
+            guard !videoIds.isEmpty, videoIds.count <= maxRestoredQueueItems, videoIds.allSatisfy({ VideoID($0) != nil }) else { return nil }
             return ("enqueue", [videoIds, playNext])
         case .removeQueueItem(let index):
             guard !queue.indices.contains(index) || !queue[index].isCurrent else { return nil }
@@ -169,14 +166,5 @@ public enum PlayerRules {
     static func resolveArtwork(stripped: URL?, original: URL?, isReachable: @Sendable (URL) async -> Bool) async -> URL? {
         guard let stripped else { return original }
         return await isReachable(stripped) ? stripped : original
-    }
-}
-
-private extension UInt8 {
-    var isASCIIIDCharacter: Bool {
-        (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(self)
-            || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(self)
-            || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(self)
-            || self == UInt8(ascii: "_") || self == UInt8(ascii: "-")
     }
 }

@@ -6,7 +6,7 @@ final class GuestModel {
     enum State { case connecting, connected, failed }
 
     private(set) var state: State = .connecting
-    @ObservationIgnored private let client = InnerTubeClient()
+    @ObservationIgnored private let client = InnerTubeClient.sessionless()
 
     func reset() { state = .connecting }
 

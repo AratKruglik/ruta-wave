@@ -1,31 +1,31 @@
 import InnerTube
 
 struct EntityLoader: Sendable {
-    var album: @Sendable (BrowseTarget, Credentials?) async throws -> AlbumPage
-    var artist: @Sendable (String, Credentials?) async throws -> ArtistPage
-    var playlist: @Sendable (String, Credentials?) async throws -> PlaylistPage
-    var moreTracks: @Sendable (String, Credentials?) async throws -> Page<Song>
-    var sections: @Sendable (String, Credentials?) async throws -> Page<Shelf>
+    var album: @Sendable (BrowseTarget) async throws -> AlbumPage
+    var artist: @Sendable (String) async throws -> ArtistPage
+    var playlist: @Sendable (String) async throws -> PlaylistPage
+    var moreTracks: @Sendable (String) async throws -> Page<Song>
+    var sections: @Sendable (String) async throws -> Page<Shelf>
     /// Playlist id (an album passes its `audioPlaylistId`), then save or remove.
-    var save: @Sendable (String, Bool, Credentials?) async throws -> Void
+    var save: @Sendable (String, Bool) async throws -> Void
     /// The channel id, never the page's browse id, then subscribe or unsubscribe.
-    var subscribe: @Sendable (String, Bool, Credentials?) async throws -> Void
+    var subscribe: @Sendable (String, Bool) async throws -> Void
     /// Playlist id, then all edits in one request. The result lists the rows an `.add` created.
-    var edit: @Sendable (String, [PlaylistEdit], Credentials?) async throws -> [AddedPlaylistRow]
+    var edit: @Sendable (String, [PlaylistEdit]) async throws -> [AddedPlaylistRow]
 
     static func live(_ client: InnerTubeClient) -> EntityLoader {
         EntityLoader(
-            album: { target, credentials in try await client.album(target, credentials: credentials) },
-            artist: { id, credentials in try await client.artist(BrowseTarget(browseId: id), credentials: credentials) },
-            playlist: { id, credentials in try await client.playlist(BrowseTarget(browseId: id), credentials: credentials) },
-            moreTracks: { token, credentials in try await client.playlistContinuation(token, credentials: credentials) },
-            sections: { token, credentials in try await client.browseContinuation(token, credentials: credentials) },
-            save: { id, saved, credentials in
-                try await client.rate(playlistId: id, saved ? .like : .indifferent, credentials: credentials)
+            album: { target in try await client.album(target) },
+            artist: { id in try await client.artist(BrowseTarget(browseId: id)) },
+            playlist: { id in try await client.playlist(BrowseTarget(browseId: id)) },
+            moreTracks: { token in try await client.playlistContinuation(token) },
+            sections: { token in try await client.browseContinuation(token) },
+            save: { id, saved in
+                try await client.rate(playlistId: id, saved ? .like : .indifferent)
             },
-            subscribe: { id, subscribed, credentials in
-                try await client.setSubscribed(subscribed, channelId: id, credentials: credentials)
+            subscribe: { id, subscribed in
+                try await client.setSubscribed(subscribed, channelId: id)
             },
-            edit: { id, edits, credentials in try await client.editPlaylist(id, edits, credentials: credentials) })
+            edit: { id, edits in try await client.editPlaylist(id, edits) })
     }
 }

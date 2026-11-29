@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 /// UserDefaults is thread-safe but not `Sendable`; this struct only reads and writes it.
 public struct Preferences: @unchecked Sendable {
@@ -102,19 +103,19 @@ public struct Preferences: @unchecked Sendable {
     /// so this is cleared whenever the signed-in account changes.
     public var lastPlayback: LastPlayback? {
         get {
-            guard let videoId = defaults.string(forKey: Key.lastVideoId).flatMap(Self.isPlayerId) else { return nil }
+            guard let videoId = defaults.string(forKey: Key.lastVideoId).flatMap({ VideoID($0)?.rawValue }) else { return nil }
             let elapsed = defaults.double(forKey: Key.lastElapsed)
             return LastPlayback(
-                videoId: videoId, playlistId: defaults.string(forKey: Key.lastPlaylistId).flatMap(Self.isPlayerId),
+                videoId: videoId, playlistId: defaults.string(forKey: Key.lastPlaylistId).flatMap { PlaylistID($0)?.rawValue },
                 elapsed: elapsed.isFinite && elapsed > 0 ? elapsed : 0)
         }
         nonmutating set {
-            guard let newValue, Self.isPlayerId(newValue.videoId) != nil else {
+            guard let newValue, VideoID(newValue.videoId) != nil else {
                 for key in [Key.lastVideoId, Key.lastPlaylistId, Key.lastElapsed] { defaults.removeObject(forKey: key) }
                 return
             }
             defaults.set(newValue.videoId, forKey: Key.lastVideoId)
-            if let playlistId = newValue.playlistId.flatMap(Self.isPlayerId) {
+            if let playlistId = newValue.playlistId.flatMap({ PlaylistID($0)?.rawValue }) {
                 defaults.set(playlistId, forKey: Key.lastPlaylistId)
             } else {
                 defaults.removeObject(forKey: Key.lastPlaylistId)
@@ -213,15 +214,6 @@ public struct Preferences: @unchecked Sendable {
 
     private static func isCountryCode(_ value: String) -> String? {
         (1...8).contains(value.count) && value.allSatisfy { $0.isASCII && $0.isUppercase && $0.isLetter } ? value : nil
-    }
-
-    /// The player's own id rule: 1…64 ASCII letters, digits, `-` and `_`.
-    private static func isPlayerId(_ value: String) -> String? {
-        (1...64).contains(value.count) && value.allSatisfy(isIdCharacter) ? value : nil
-    }
-
-    private static func isIdCharacter(_ character: Character) -> Bool {
-        character.isASCII && (character.isLetter || character.isNumber || character == "-" || character == "_")
     }
 
     private static let repeatModes: Set<String> = ["off", "all", "one"]

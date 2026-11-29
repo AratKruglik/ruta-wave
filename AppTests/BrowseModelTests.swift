@@ -37,11 +37,11 @@ private func loader(
     more: @escaping @Sendable (String) async throws -> Page<Shelf> = { _ in Page(items: [], continuation: nil) }
 ) -> BrowseLoader {
     BrowseLoader(
-        page: { source, _ in
+        page: { source in
             calls.record(source)
             return try await page(source)
         },
-        more: { token, _ in
+        more: { token in
             calls.record(token: token)
             return try await more(token)
         })
@@ -52,7 +52,7 @@ private func makeModel(
     _ source: BrowseModel.Source = .home(chipParams: nil), loader: BrowseLoader, preferences: Preferences? = nil
 ) -> BrowseModel {
     BrowseModel(
-        source: source, loader: loader, credentials: { nil },
+        source: source, loader: loader,
         preferences: preferences ?? Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!))
 }
 
@@ -269,7 +269,7 @@ struct BrowseModelTests {
     @Test func storeResetReplacesEveryModelAndKeepsTheGate() async {
         let store = BrowseStore(
             loader: loader(Calls(), page: { _ in page(["a"]) }), searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(),
-            credentials: { nil })
+            isSignedIn: { false })
         store.setReady(false)
         let oldHome = store.home
         let route = Route.explore(.newReleases)

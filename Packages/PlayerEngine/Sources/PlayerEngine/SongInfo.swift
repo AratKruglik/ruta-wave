@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public struct SongInfo: Equatable, Sendable {
     public let videoId: String
@@ -107,7 +108,7 @@ public struct SongInfo: Equatable, Sendable {
     private static func playlistId(from canonical: String?) -> String? {
         guard let canonical, let components = URLComponents(string: canonical) else { return nil }
         let list = components.queryItems?.first { $0.name == "list" }?.value
-        return list.flatMap { PlayerRules.isValidID($0) ? $0 : nil }
+        return list.flatMap { PlaylistID($0)?.rawValue }
     }
 
     func with(artworkURL: URL?, elapsed: TimeInterval, isPaused: Bool) -> SongInfo {

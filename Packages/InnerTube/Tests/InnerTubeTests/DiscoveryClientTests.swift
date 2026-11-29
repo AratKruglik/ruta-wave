@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 import Testing
 @testable import InnerTube
 
@@ -13,7 +14,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 @Suite struct DiscoveryClientTests {
     @Test func guestHomeSendsBrowseIdWithoutAuthAndParsesTheFixture() async throws {
         let script = Script([try .fixture("home")])
-        let home = try await script.client().home(credentials: nil)
+        let home = try await script.client().home()
         let request = script.requests[0]
         #expect(request.url?.path == "/youtubei/v1/browse")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
@@ -26,13 +27,13 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func homeChipParamsAreSent() async throws {
         let script = Script([try .fixture("home")])
-        _ = try await script.client().home(params: "chip-params", credentials: nil)
+        _ = try await script.client().home(params: "chip-params")
         #expect(try body(script.requests[0])["params"]?.string == "chip-params")
     }
 
     @Test func signedInRequestIsSignedForTheChosenAccount() async throws {
         let script = Script([try .fixture("home-signed-in")])
-        let home = try await script.client().home(credentials: credentials)
+        let home = try await script.client(credentials).home()
         let request = script.requests[0]
         #expect(request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("SAPISIDHASH ") == true)
         #expect(request.value(forHTTPHeaderField: "X-Goog-AuthUser") == "0")
@@ -41,12 +42,12 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func unauthorizedSurfacesForSignedRequests() async {
         let script = Script([.status(401, "")])
-        await #expect(throws: InnerTubeError.unauthorized) { try await script.client().home(credentials: credentials) }
+        await #expect(throws: InnerTubeError.unauthorized) { try await script.client(credentials).home() }
     }
 
     @Test func browseSendsTargetIdAndParams() async throws {
         let script = Script([try .fixture("mood-category")])
-        let page = try await script.client().browse(BrowseTarget(browseId: "FEmusic_moods_and_genres_category", params: "p1"), credentials: nil)
+        let page = try await script.client().browse(BrowseTarget(browseId: "FEmusic_moods_and_genres_category", params: "p1"))
         let sent = try body(script.requests[0])
         #expect(sent["browseId"]?.string == "FEmusic_moods_and_genres_category")
         #expect(sent["params"]?.string == "p1")
@@ -55,7 +56,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func browseContinuationSendsOnlyTheToken() async throws {
         let script = Script([try .fixture("home-continuation")])
-        let page = try await script.client().browseContinuation("tok", credentials: nil)
+        let page = try await script.client().browseContinuation("tok")
         let sent = try body(script.requests[0])
         #expect(sent["continuation"]?.string == "tok")
         #expect(sent["browseId"] == nil)
@@ -65,7 +66,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func chartsSendsNestedFormDataForTheCountry() async throws {
         let script = Script([try .fixture("charts")])
-        let page = try await script.client().charts(country: "US", credentials: nil)
+        let page = try await script.client().charts(country: "US")
         let sent = try body(script.requests[0])
         #expect(sent["browseId"]?.string == "FEmusic_charts")
         #expect(sent["formData"]?["selectedValues"]?.array == [.string("US")])
@@ -74,13 +75,13 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func chartsWithoutCountrySendsNoFormData() async throws {
         let script = Script([try .fixture("charts")])
-        _ = try await script.client().charts(credentials: nil)
+        _ = try await script.client().charts()
         #expect(try body(script.requests[0])["formData"] == nil)
     }
 
     @Test func searchSendsQueryAndFilterParams() async throws {
         let script = Script([try .fixture("search-songs")])
-        let results = try await script.client().search("radiohead", params: "songs-params", credentials: nil)
+        let results = try await script.client().search("radiohead", params: "songs-params")
         let sent = try body(script.requests[0])
         #expect(script.requests[0].url?.path == "/youtubei/v1/search")
         #expect(sent["query"]?.string == "radiohead")
@@ -90,7 +91,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func searchContinuationSendsOnlyTheToken() async throws {
         let script = Script([try .fixture("search-songs-continuation")])
-        let page = try await script.client().searchContinuation("tok", credentials: nil)
+        let page = try await script.client().searchContinuation("tok")
         let sent = try body(script.requests[0])
         #expect(sent["continuation"]?.string == "tok")
         #expect(sent["query"] == nil)
@@ -99,7 +100,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func suggestionsSendInput() async throws {
         let script = Script([try .fixture("suggestions")])
-        let suggestions = try await script.client().searchSuggestions("radi", credentials: nil)
+        let suggestions = try await script.client().searchSuggestions("radi")
         #expect(script.requests[0].url?.path == "/youtubei/v1/music/get_search_suggestions")
         #expect(try body(script.requests[0])["input"]?.string == "radi")
         #expect(suggestions.queries.count == 3)
@@ -107,16 +108,16 @@ private func body(_ request: URLRequest) throws -> JSONValue {
 
     @Test func pageWithoutExpectedRootThrows() async {
         let script = Script([.status(200, #"{"contents":{}}"#)])
-        await #expect(throws: InnerTubeError.unexpectedResponse) { try await script.client().search("x", credentials: nil) }
+        await #expect(throws: InnerTubeError.unexpectedResponse) { try await script.client().search("x") }
     }
 
     // Run manually against the real service: INNERTUBE_LIVE=1 swift test --filter DiscoveryClientTests
     @Test(.enabled(if: ProcessInfo.processInfo.environment["INNERTUBE_LIVE"] == "1"))
     func liveHomeAndSearch() async throws {
-        let client = InnerTubeClient()
-        let home = try await client.home(credentials: nil)
+        let client = InnerTubeClient.sessionless()
+        let home = try await client.home()
         #expect(!home.shelves.items.isEmpty)
-        let results = try await client.search("radiohead", credentials: nil)
+        let results = try await client.search("radiohead")
         #expect(results.topResult != nil)
         #expect(!results.items.items.isEmpty)
     }

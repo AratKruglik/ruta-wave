@@ -3,7 +3,6 @@ import Testing
 
 private struct Failure: Error {}
 
-private let credentials = Credentials(cookies: [])
 
 private func entry(_ id: String, token: String? = "tok") -> HistoryEntry {
     HistoryEntry(song: Song(videoId: id, title: id), feedbackToken: token.map { "\($0)-\(id)" })
@@ -11,7 +10,7 @@ private func entry(_ id: String, token: String? = "tok") -> HistoryEntry {
 
 @MainActor
 private func makeModel(_ loader: LibraryLoader, toasts: ToastCenter = ToastCenter()) -> HistoryModel {
-    HistoryModel(loader: loader, credentials: { credentials }, toasts: toasts)
+    HistoryModel(loader: loader, toasts: toasts)
 }
 
 @MainActor
@@ -31,11 +30,11 @@ private func waitUntil(_ condition: () -> Bool) async -> Bool {
 @MainActor
 struct HistoryModelTests {
     private func loaded(
-        feedback: @escaping @Sendable (String, Credentials?) async throws -> Void = { _, _ in },
+        feedback: @escaping @Sendable (String) async throws -> Void = { _ in },
         toasts: ToastCenter = ToastCenter()
     ) async -> HistoryModel {
         var loader = LibraryLoader.stub
-        loader.history = { _ in
+        loader.history = {
             [HistoryDay(title: "Today", entries: [entry("a"), entry("b"), entry("c", token: nil)]),
              HistoryDay(title: "Yesterday", entries: [entry("d")]),
              HistoryDay(title: "Empty", entries: [])]
@@ -48,7 +47,7 @@ struct HistoryModelTests {
 
     @Test func reconnectReloadsAFailedHistory() async {
         var loader = LibraryLoader.stub
-        loader.history = { _ in throw Failure() }
+        loader.history = { throw Failure() }
         let model = makeModel(loader)
         await model.load()
         guard case .failed = model.state else { Issue.record("expected failed"); return }
@@ -64,13 +63,13 @@ struct HistoryModelTests {
 
     @Test func noDaysIsEmptyAndAFailureCanBeRetried() async {
         var loader = LibraryLoader.stub
-        loader.history = { _ in [] }
+        loader.history = { [] }
         let model = makeModel(loader)
         await model.load()
         guard case .empty = model.state else { Issue.record("expected empty"); return }
 
         let calls = CallLog()
-        loader.history = { _ in
+        loader.history = {
             calls.record("history")
             if calls.all.count == 1 { throw Failure() }
             return [HistoryDay(title: "Today", entries: [entry("a")])]
@@ -85,7 +84,7 @@ struct HistoryModelTests {
 
     @Test func removalIsOptimisticAndSendsTheToken() async {
         let sent = CallLog()
-        let model = await loaded(feedback: { token, _ in sent.record(token) })
+        let model = await loaded(feedback: { token in sent.record(token) })
         model.remove(entry("a"))
         #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
         #expect(await waitUntil { sent.all == ["tok-a"] })
@@ -99,7 +98,7 @@ struct HistoryModelTests {
 
     @Test func removingEverythingShowsTheEmptyState() async {
         var loader = LibraryLoader.stub
-        loader.history = { _ in [HistoryDay(title: "Today", entries: [entry("a")])] }
+        loader.history = { [HistoryDay(title: "Today", entries: [entry("a")])] }
         let model = makeModel(loader)
         await model.load()
         model.remove(entry("a"))
@@ -108,7 +107,7 @@ struct HistoryModelTests {
 
     @Test func aFailureRestoresTheRowInPlaceWithAToast() async {
         let toasts = ToastCenter()
-        let model = await loaded(feedback: { _, _ in throw Failure() }, toasts: toasts)
+        let model = await loaded(feedback: { _ in throw Failure() }, toasts: toasts)
         model.remove(entry("b"))
         #expect(await waitUntil { toasts.message != nil })
         #expect(days(model)[0].entries.map(\.song.videoId) == ["a", "b", "c"])
@@ -116,7 +115,7 @@ struct HistoryModelTests {
 
     @Test func aFailureRestoresADroppedDayAtItsPosition() async {
         let toasts = ToastCenter()
-        let model = await loaded(feedback: { _, _ in throw Failure() }, toasts: toasts)
+        let model = await loaded(feedback: { _ in throw Failure() }, toasts: toasts)
         model.remove(entry("d"))
         #expect(await waitUntil { toasts.message != nil })
         #expect(days(model).map(\.title) == ["Today", "Yesterday"])
@@ -125,7 +124,7 @@ struct HistoryModelTests {
 
     @Test func aRowWithoutATokenIsNotRemovable() async {
         let sent = CallLog()
-        let model = await loaded(feedback: { token, _ in sent.record(token) })
+        let model = await loaded(feedback: { token in sent.record(token) })
         model.remove(entry("c", token: nil))
         #expect(days(model)[0].entries.count == 3)
         #expect(sent.all.isEmpty)
@@ -133,7 +132,7 @@ struct HistoryModelTests {
 
     @Test func theSameRowIsNotSentTwiceWhilePending() async {
         let sent = CallLog()
-        let model = await loaded(feedback: { token, _ in
+        let model = await loaded(feedback: { token in
             sent.record(token)
             try await Task.sleep(for: .milliseconds(30))
         })
@@ -146,7 +145,7 @@ struct HistoryModelTests {
 
     @Test func anIdentityChangeWhileAFailureIsPendingAppliesNothing() async {
         let toasts = ToastCenter()
-        let model = await loaded(feedback: { _, _ in
+        let model = await loaded(feedback: { _ in
             try await Task.sleep(for: .milliseconds(30))
             throw Failure()
         }, toasts: toasts)
@@ -161,7 +160,7 @@ struct HistoryModelTests {
 
     @Test func aRetiredModelDoesNotLoad() async {
         var loader = LibraryLoader.stub
-        loader.history = { _ in [HistoryDay(title: "Today", entries: [entry("a")])] }
+        loader.history = { [HistoryDay(title: "Today", entries: [entry("a")])] }
         let model = makeModel(loader)
         model.cancelInFlight()
         await model.load()

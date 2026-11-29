@@ -4,37 +4,34 @@ import Testing
 
 @MainActor
 private final class TabsCallLog {
-    var lyrics: [(id: String, signedIn: Bool)] = []
+    var lyrics: [String] = []
     var related: [String] = []
     var timed: [String] = []
 }
 
 private struct Boom: Error {}
 
-private let tabsCredentials = Credentials(cookies: [])
-
 @MainActor
 private func makeModel(
-    log: TabsCallLog = TabsCallLog(), signedIn: Bool = false,
+    log: TabsCallLog = TabsCallLog(),
     lyrics: @escaping @Sendable (String) async throws -> Lyrics? = { _ in Lyrics(text: "la", source: nil) },
     timed: @escaping @Sendable (String) async throws -> TimedLyrics? = { _ in nil },
     related: @escaping @Sendable (String) async throws -> BrowsePage = { _ in page() }
 ) -> TrackTabsModel {
     TrackTabsModel(
         loader: TrackTabsLoader(
-            lyrics: { id, credentials in
-                await MainActor.run { log.lyrics.append((id: id, signedIn: credentials != nil)) }
+            lyrics: { id in
+                await MainActor.run { log.lyrics.append(id) }
                 return try await lyrics(id)
             },
             timedLyrics: { id in
                 await MainActor.run { log.timed.append(id) }
                 return try await timed(id)
             },
-            related: { id, _ in
+            related: { id in
                 await MainActor.run { log.related.append(id) }
                 return try await related(id)
-            }),
-        credentials: { signedIn ? tabsCredentials : nil })
+            }))
 }
 
 private func page(shelves: Int = 1, about: String? = nil) -> BrowsePage {
@@ -46,13 +43,6 @@ private func page(shelves: Int = 1, about: String? = nil) -> BrowsePage {
 
 @MainActor
 struct TrackTabsModelTests {
-    @Test func guestAndSignedInCredentialsArePassedThrough() async {
-        let log = TabsCallLog()
-        await makeModel(log: log).loadLyrics("a")
-        await makeModel(log: log, signedIn: true).loadLyrics("a")
-        #expect(log.lyrics.map(\.signedIn) == [false, true])
-    }
-
     @Test func missingLyricsAreEmpty() async {
         let model = makeModel(lyrics: { _ in nil })
         await model.loadLyrics("a")
