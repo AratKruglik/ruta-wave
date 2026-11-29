@@ -39,3 +39,36 @@ public struct ChannelID: Hashable, Sendable {
         self.rawValue = rawValue
     }
 }
+
+// Literals are written by developers (constants, fixtures), so an invalid one is a programming error.
+extension VideoID: ExpressibleByStringLiteral, CustomStringConvertible {
+    public init(stringLiteral value: String) {
+        guard let id = VideoID(value) else { preconditionFailure("Invalid video id literal: \(value)") }
+        self = id
+    }
+    public var description: String { rawValue }
+}
+
+extension PlaylistID: ExpressibleByStringLiteral, CustomStringConvertible {
+    public init(stringLiteral value: String) {
+        guard let id = PlaylistID(value) else { preconditionFailure("Invalid playlist id literal: \(value)") }
+        self = id
+    }
+    public var description: String { rawValue }
+}
+
+extension BrowseID: ExpressibleByStringLiteral, CustomStringConvertible {
+    public init(stringLiteral value: String) {
+        guard let id = BrowseID(value) else { preconditionFailure("Invalid browse id literal: \(value)") }
+        self = id
+    }
+    public var description: String { rawValue }
+}
+
+extension ChannelID: ExpressibleByStringLiteral, CustomStringConvertible {
+    public init(stringLiteral value: String) {
+        guard let id = ChannelID(value) else { preconditionFailure("Invalid channel id literal: \(value)") }
+        self = id
+    }
+    public var description: String { rawValue }
+}

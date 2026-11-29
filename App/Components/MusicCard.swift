@@ -4,7 +4,7 @@ import SwiftUI
 extension MusicItem {
     var cardTitle: String {
         switch self {
-        case .song(let song): song.title
+        case .track(let song): song.title
         case .album(let album): album.title
         case .artist(let artist): artist.name
         case .playlist(let playlist): playlist.title
@@ -14,7 +14,7 @@ extension MusicItem {
 
     var cardSubtitle: String? {
         switch self {
-        case .song(let song): song.subtitle
+        case .track(let song): song.subtitle
         case .album(let album): album.subtitle
         case .artist(let artist): artist.subtitle
         case .playlist(let playlist): playlist.subtitle
@@ -24,7 +24,7 @@ extension MusicItem {
 
     var thumbnailURL: URL? {
         switch self {
-        case .song(let song): song.thumbnailURL
+        case .track(let song): song.thumbnailURL
         case .album(let album): album.thumbnailURL
         case .artist(let artist): artist.thumbnailURL
         case .playlist(let playlist): playlist.thumbnailURL
@@ -34,7 +34,7 @@ extension MusicItem {
 
     var isExplicit: Bool {
         switch self {
-        case .song(let song): song.isExplicit
+        case .track(let song): song.isExplicit
         case .album(let album): album.isExplicit
         default: false
         }
@@ -45,7 +45,7 @@ extension MusicItem {
     }
 
     var isVideoCard: Bool {
-        if case .song(let song) = self { song.isVideo } else { false }
+        if case .track(let song) = self { song.isVideo } else { false }
     }
 
     var isArtist: Bool {
@@ -169,9 +169,9 @@ struct MusicCard: View {
 
     private var dragPayload: TrackDrag {
         switch item {
-        case .song(let song): TrackDrag(videoIds: [song.videoId])
-        case .album(let album): TrackDrag(playlistId: album.playTarget?.playlistId)
-        case .playlist(let playlist): TrackDrag(playlistId: playlist.playTarget?.playlistId ?? playlist.browseId.removingVLPrefix)
+        case .track(let song): TrackDrag(videoIds: [song.videoId.rawValue])
+        case .album(let album): TrackDrag(playlistId: album.playTarget?.playlistId?.rawValue)
+        case .playlist(let playlist): TrackDrag(playlistId: playlist.playTarget?.playlistId?.rawValue ?? playlist.browseId.removingVLPrefix)
         case .artist, .link: TrackDrag()
         }
     }

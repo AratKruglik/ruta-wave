@@ -1,9 +1,10 @@
 import Foundation
 import Catalog
+import SharedKernel
 
 enum ItemParser {
     private enum Destination {
-        case song(videoId: String, playlistId: String?, isVideo: Bool)
+        case song(videoId: VideoID, playlistId: PlaylistID?, isVideo: Bool)
         case album(browseId: String, params: String?)
         case artist(String)
         case playlist(String)
@@ -16,12 +17,12 @@ enum ItemParser {
         return nil
     }
 
-    static func song(_ block: JSONValue) -> Song? {
-        guard case .song(let song)? = item(block) else { return nil }
+    static func song(_ block: JSONValue) -> Track? {
+        guard case .track(let song)? = item(block) else { return nil }
         return song
     }
 
-    static func playlistRow(_ block: JSONValue) -> Song? {
+    static func playlistRow(_ block: JSONValue) -> Track? {
         guard var song = song(block) else { return nil }
         if let setVideoId = block["musicResponsiveListItemRenderer"]?["playlistItemData"]?["playlistSetVideoId"]?.string {
             song = song.withPlaylistSetVideoId(setVideoId)
@@ -87,17 +88,18 @@ enum ItemParser {
     static func watchTarget(_ parent: JSONValue) -> WatchTarget? {
         guard let endpoint = parent["watchEndpoint"] ?? parent["watchPlaylistEndpoint"] else { return nil }
         let target = WatchTarget(
-            videoId: endpoint["videoId"]?.string, playlistId: endpoint["playlistId"]?.string, params: endpoint["params"]?.string)
+            videoId: endpoint["videoId"]?.string.flatMap(VideoID.init), playlistId: endpoint["playlistId"]?.string.flatMap(PlaylistID.init),
+            params: endpoint["params"]?.string)
         return target.videoId == nil && target.playlistId == nil ? nil : target
     }
 
     /// A row of the Up next queue (`playlistPanelVideoRenderer`).
-    static func queueItem(_ renderer: JSONValue) -> Song? {
+    static func queueItem(_ renderer: JSONValue) -> Track? {
         guard renderer["unplayableText"] == nil, let title = renderer["title"].flatMap(text), case .song(let videoId, let playlistId, let isVideo)? = destination(renderer["navigationEndpoint"])
         else { return nil }
         let byline = renderer["longBylineText"]
         let (artists, album) = refs(byline?["runs"]?.array ?? [])
-        return Song(
+        return Track(
             videoId: videoId, playlistId: playlistId, title: title, subtitle: byline.flatMap(text), artists: artists, album: album,
             duration: renderer["lengthText"]?["runs"]?.array.flatMap(duration), thumbnailURL: renderer["thumbnail"].flatMap(lastThumbnailURL),
             isExplicit: isExplicit(renderer), isVideo: isVideo)
@@ -149,7 +151,7 @@ enum ItemParser {
         if let own {
             destination = Self.destination(own)
         } else {
-            destination = renderer["playlistItemData"]?["videoId"]?.string.map { .song(videoId: $0, playlistId: nil, isVideo: false) }
+            destination = renderer["playlistItemData"]?["videoId"]?.string.flatMap(VideoID.init).map { .song(videoId: $0, playlistId: nil, isVideo: false) }
         }
         let details = columns.dropFirst()
         let fixed = (renderer["fixedColumns"]?.array ?? []).flatMap {
@@ -183,7 +185,7 @@ enum ItemParser {
         let rank = rank(renderer)
         switch destination {
         case .song(let videoId, let playlistId, let isVideo):
-            return .song(Song(
+            return .track(Track(
                 videoId: videoId, playlistId: playlistId, title: title, subtitle: subtitle, artists: artists, album: album,
                 duration: duration(subtitleRuns + durationRuns), thumbnailURL: url, isExplicit: isExplicit, isVideo: isVideo, rank: rank,
                 isAvailable: renderer["musicItemRendererDisplayPolicy"]?.string != "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"))
@@ -193,7 +195,7 @@ enum ItemParser {
                 playTarget: playTarget, params: params))
         case .artist(let browseId):
             return .artist(Artist(browseId: browseId, name: title, subtitle: subtitle, thumbnailURL: url, rank: rank,
-                isSubscribed: subscribe?["subscribed"]?.bool, channelId: subscribe?["channelId"]?.string))
+                isSubscribed: subscribe?["subscribed"]?.bool, channelId: subscribe?["channelId"]?.string.flatMap(ChannelID.init)))
         case .playlist(let browseId):
             return .playlist(Playlist(browseId: browseId, title: title, subtitle: subtitle, thumbnailURL: url, playTarget: playTarget))
         }
@@ -210,9 +212,9 @@ enum ItemParser {
             default: return nil
             }
         }
-        if let watch = endpoint?["watchEndpoint"], let videoId = watch["videoId"]?.string, !videoId.isEmpty {
+        if let watch = endpoint?["watchEndpoint"], let videoId = watch["videoId"]?.string.flatMap(VideoID.init) {
             let type = watch["watchEndpointMusicSupportedConfigs"]?["watchEndpointMusicConfig"]?["musicVideoType"]?.string
-            let playlistId = watch["playlistId"]?.string
+            let playlistId = watch["playlistId"]?.string.flatMap(PlaylistID.init)
             switch type {
             case nil, "MUSIC_VIDEO_TYPE_ATV", "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC":
                 return .song(videoId: videoId, playlistId: playlistId, isVideo: false)
@@ -247,8 +249,15 @@ enum ItemParser {
         return (artists, album)
     }
 
-    private static func duration(_ runs: [JSONValue]) -> String? {
-        runs.compactMap { $0["text"]?.string }.last { $0.wholeMatch(of: /\d+(:\d{2})+/) != nil }
+    private static func duration(_ runs: [JSONValue]) -> Duration? {
+        runs.compactMap { $0["text"]?.string }.lazy.compactMap(parseDuration).last
+    }
+
+    /// "4:48" or "1:02:03". The server shows these strings, so anything else is not a duration.
+    static func parseDuration(_ text: String) -> Duration? {
+        guard text.wholeMatch(of: /\d{1,4}(:\d{2}){1,2}/) != nil else { return nil }
+        let seconds = text.split(separator: ":").reduce(0) { $0 * 60 + (Int($1) ?? 0) }
+        return .seconds(seconds)
     }
 
     static func isExplicit(_ renderer: JSONValue) -> Bool {

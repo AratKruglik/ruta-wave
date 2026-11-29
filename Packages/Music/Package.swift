@@ -11,7 +11,7 @@ let package = Package(
     dependencies: [],
     targets: [
         .target(name: "SharedKernel", dependencies: []),
-        .target(name: "Catalog", dependencies: []),
+        .target(name: "Catalog", dependencies: ["SharedKernel"]),
         .testTarget(name: "SharedKernelTests", dependencies: ["SharedKernel"]),
     ]
 )

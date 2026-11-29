@@ -6,7 +6,7 @@ public protocol CatalogRepository: Sendable {
     func album(_ target: BrowseTarget) async throws -> AlbumPage
     func artist(_ target: BrowseTarget) async throws -> ArtistPage
     func playlist(_ target: BrowseTarget) async throws -> PlaylistPage
-    func playlistContinuation(_ token: String) async throws -> Page<Song>
+    func playlistContinuation(_ token: String) async throws -> Page<Track>
     func charts(country: String?) async throws -> ChartsPage
     func search(_ query: String, params: String?) async throws -> SearchResults
     func searchContinuation(_ token: String) async throws -> Page<MusicItem>

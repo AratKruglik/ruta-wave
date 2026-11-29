@@ -155,7 +155,7 @@ struct ShelfView: View {
 
     @ViewBuilder
     private func listRow(_ item: MusicItem, startsRadio: Bool = false) -> some View {
-        if case .song(let song) = item {
+        if case .track(let song) = item {
             let density: TrackRow.Density = song.rank != nil ? .numbered : (shelf.layout == .list ? .detailed : .compact)
             TrackRow(song: song, density: density, onPlay: startsRadio ? { nowPlaying.startRadio(song) } : nil, hiddenArtistId: hiddenArtistId)
         } else if case .artist(let artist) = item, artist.rank != nil {

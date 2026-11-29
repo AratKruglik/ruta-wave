@@ -3,6 +3,7 @@ import Catalog
 import Foundation
 import InnerTube
 import PlayerEngine
+import SharedKernel
 import Testing
 
 @MainActor
@@ -87,7 +88,7 @@ private func item(_ id: String, current: Bool) -> PlayerQueueItem {
 
 private func nextResponse(for id: String, lyrics: String?, related: String?) -> WatchNext {
     WatchNext(
-        queue: Page(items: [QueueItem(song: Song(videoId: id, title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
+        queue: Page(items: [QueueItem(song: Track(videoId: VideoID(stringLiteral: id), title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
         automix: nil, chips: [], playingFrom: nil, playlistId: nil, lyricsBrowseId: lyrics, relatedBrowseId: related)
 }
 
@@ -334,15 +335,13 @@ struct NowPlayingModelTests {
         #expect(h.player.sent == [.setVolume(0.6)])
     }
 
-    @Test func queueRowDurationsUseTheSharedFormatter() {
+    @Test func queueRowDurationsComeFromThePlayer() {
         let h = Harness()
         h.player.queue = [
             PlayerQueueItem(videoId: "long", title: "T", artist: "A", artworkURL: nil, duration: 3782, isCurrent: true),
             PlayerQueueItem(videoId: "short", title: "T", artist: "A", artworkURL: nil, duration: 185, isCurrent: false)
         ]
-        let durations = h.model.queueSongs.map(\.duration)
-        #expect(durations == [PlaybackRules.formatTime(3782), PlaybackRules.formatTime(185)])
-        #expect(durations[0]?.contains("63:") == false)
+        #expect(h.model.queueSongs.map(\.duration) == [.seconds(3782), .seconds(185)])
     }
 
     @Test func unavailableTrackShowsToastAndSkipsAfterDelay() async {
@@ -412,43 +411,43 @@ struct NowPlayingModelTests {
 
     @Test func songAndVideoLoadWithTheirPlaylist() {
         let h = Harness()
-        h.model.play(.song(Song(videoId: "s1", playlistId: "PL1", title: "T")))
-        h.model.play(.song(Song(videoId: "v1", title: "V", isVideo: true)))
+        h.model.play(.track(Track(videoId: "s1", playlistId: "PL1", title: "T")))
+        h.model.play(.track(Track(videoId: "v1", title: "V", isVideo: true)))
         #expect(h.player.sent == [.load(videoId: "s1", playlistId: "PL1"), .load(videoId: "v1", playlistId: nil)])
     }
 
     @Test func unavailableSongNeverLoads() {
         let h = Harness()
-        let song = Song(videoId: "x", title: "x", isAvailable: false)
-        h.model.play(.song(song))
+        let song = Track(videoId: "x", title: "x", isAvailable: false)
+        h.model.play(.track(song))
         h.model.startRadio(song)
         #expect(h.player.sent.isEmpty)
     }
 
     @Test func startRadioFallsBackToTheSongRadioId() {
         let h = Harness()
-        h.model.startRadio(Song(videoId: "s1", title: "T"))
-        h.model.startRadio(Song(videoId: "s2", playlistId: "RDX", title: "T"))
+        h.model.startRadio(Track(videoId: "s1", title: "T"))
+        h.model.startRadio(Track(videoId: "s2", playlistId: "RDX", title: "T"))
         #expect(h.player.sent == [.load(videoId: "s1", playlistId: "RDAMVMs1"), .load(videoId: "s2", playlistId: "RDX")])
     }
 
     @Test func doubleClickOnARowLoadsOnce() {
         let clock = TestClock()
         let h = Harness(clock: clock)
-        let song = Song(videoId: "s1", playlistId: "PL1", title: "T")
-        h.model.play(.song(song))
+        let song = Track(videoId: "s1", playlistId: "PL1", title: "T")
+        h.model.play(.track(song))
         clock.advance(.milliseconds(100))
-        h.model.play(.song(song))
+        h.model.play(.track(song))
         #expect(h.player.sent == [.load(videoId: "s1", playlistId: "PL1")])
         clock.advance(.seconds(10))
-        h.model.play(.song(song))
+        h.model.play(.track(song))
         #expect(h.player.sent.count == 2)
     }
 
     @Test func aDifferentRowIsNeverSuppressed() {
         let h = Harness()
-        h.model.play(.song(Song(videoId: "s1", playlistId: "PL1", title: "T")))
-        h.model.play(.song(Song(videoId: "s2", playlistId: "PL1", title: "T")))
+        h.model.play(.track(Track(videoId: "s1", playlistId: "PL1", title: "T")))
+        h.model.play(.track(Track(videoId: "s2", playlistId: "PL1", title: "T")))
         #expect(h.player.sent.count == 2)
     }
 
@@ -728,7 +727,7 @@ struct NowPlayingModelTests {
     @Test func anUnavailableSongIsNotEnqueued() {
         let h = Harness()
         h.player.queue = [item("a", current: true)]
-        h.model.enqueue(.song(Song(videoId: "u", title: "T", isAvailable: false)), playNext: false)
+        h.model.enqueue(.track(Track(videoId: "u", title: "T", isAvailable: false)), playNext: false)
         #expect(h.player.sent.isEmpty)
     }
 
@@ -798,8 +797,8 @@ struct NowPlayingModelTests {
     @Test func aSongChangeLoadsDetailsWithoutAnyView() async {
         var requests: [String] = []
         var h = Harness(watchNext: { target in
-            requests.append(target.videoId ?? "")
-            return nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil)
+            requests.append(target.videoId?.rawValue ?? "")
+            return nextResponse(for: target.videoId?.rawValue ?? "", lyrics: nil, related: nil)
         })
         var albums: [String] = []
         h.model.albumChanged = { videoId, _ in albums.append(videoId) }
@@ -815,7 +814,7 @@ struct NowPlayingModelTests {
         var release: CheckedContinuation<Void, Never>?
         var h = Harness(watchNext: { target in
             if target.videoId == "a" { await withCheckedContinuation { release = $0 } }
-            return nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil)
+            return nextResponse(for: target.videoId?.rawValue ?? "", lyrics: nil, related: nil)
         })
         await h.start()
         h.player.song = song("a")
@@ -830,7 +829,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func stoppingThePlayerClearsTheDetails() async {
-        var h = Harness(watchNext: { target in nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil) })
+        var h = Harness(watchNext: { target in nextResponse(for: target.videoId?.rawValue ?? "", lyrics: nil, related: nil) })
         await h.start()
         h.player.song = song("a")
         h.player.emit(.songChanged(song("a")))
@@ -1082,7 +1081,7 @@ struct ResumeOnStartTests {
 
     @Test func currentRowFollowsTheQueuePositionAmongDuplicates() {
         let h = Harness()
-        let songs = [Song(videoId: "a", title: "T"), Song(videoId: "b", title: "T"), Song(videoId: "a", title: "T")]
+        let songs = [Track(videoId: "a", title: "T"), Track(videoId: "b", title: "T"), Track(videoId: "a", title: "T")]
         h.player.song = song("a")
         h.player.queue = [item("a", current: false), item("b", current: false), item("a", current: true)]
         #expect(h.model.currentRow(in: songs) == 2)
@@ -1090,7 +1089,7 @@ struct ResumeOnStartTests {
 
     @Test func currentRowFallsBackToTheFirstMatch() {
         let h = Harness()
-        let songs = [Song(videoId: "a", title: "T"), Song(videoId: "b", title: "T"), Song(videoId: "a", title: "T")]
+        let songs = [Track(videoId: "a", title: "T"), Track(videoId: "b", title: "T"), Track(videoId: "a", title: "T")]
         h.player.song = song("a")
         h.player.queue = [item("b", current: true)]
         #expect(h.model.currentRow(in: songs) == 0)
@@ -1100,6 +1099,6 @@ struct ResumeOnStartTests {
 
     @Test func currentRowIsNilWithoutASong() {
         let h = Harness()
-        #expect(h.model.currentRow(in: [Song(videoId: "a", title: "T")]) == nil)
+        #expect(h.model.currentRow(in: [Track(videoId: "a", title: "T")]) == nil)
     }
 }

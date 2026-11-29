@@ -1,5 +1,6 @@
 import Catalog
 import PlayerEngine
+import SharedKernel
 import SwiftUI
 
 extension EnvironmentValues {
@@ -140,9 +141,9 @@ struct PlayerBar: View {
     }
 
     private var currentItem: MusicItem? {
-        guard let song = player.song else { return nil }
-        return .song(Song(
-            videoId: song.videoId, playlistId: song.playlistId, title: song.title, artists: currentDetails?.artists ?? [],
+        guard let song = player.song, let videoId = VideoID(song.videoId) else { return nil }
+        return .track(Track(
+            videoId: videoId, playlistId: song.playlistId.flatMap(PlaylistID.init), title: song.title, artists: currentDetails?.artists ?? [],
             album: currentDetails?.album, isVideo: currentDetails?.isVideo ?? false))
     }
 

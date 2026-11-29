@@ -5,6 +5,7 @@ import Foundation
 import InnerTube
 import Observation
 import PlayerEngine
+import SharedKernel
 
 @MainActor @Observable
 final class PreviewPlayer: PlayerControlling {
@@ -75,10 +76,10 @@ enum PreviewFixtures {
             lyricsBrowseId: "MPLYtpreview", relatedBrowseId: "MPTRtpreview")
     }
 
-    static let songs: [Song] = (1...8).map { index in
-        Song(
-            videoId: "preview\(index)", title: "Track \(index) With A Fairly Long Name", artists: [ItemRef(name: "Test Artist", browseId: "UCpreview")],
-            album: ItemRef(name: "Test Album", browseId: "MPREbpreview"), duration: "3:\(10 + index)", isExplicit: index % 3 == 0,
+    static let songs: [Track] = (1...8).map { index in
+        Track(
+            videoId: VideoID("preview\(index)")!, title: "Track \(index) With A Fairly Long Name", artists: [ItemRef(name: "Test Artist", browseId: "UCpreview")],
+            album: ItemRef(name: "Test Album", browseId: "MPREbpreview"), duration: .seconds(190 + index), isExplicit: index % 3 == 0,
             rank: ChartRank(position: index, trend: [.up, .down, .neutral, nil][index % 4]))
     }
 
@@ -86,7 +87,7 @@ enum PreviewFixtures {
         .album(Album(browseId: "MPREb1", title: "Test Album", subtitle: "Album • Test Artist", playTarget: WatchTarget(playlistId: "OLAK1"))),
         .playlist(Playlist(browseId: "RDCLAK1", title: "Test Mix", subtitle: "Mix", playTarget: WatchTarget(playlistId: "RDCLAK1"))),
         .artist(Artist(browseId: "UC1", name: "Test Artist", subtitle: "1.2M subscribers")),
-        .song(Song(videoId: "video1", title: "Test Video", subtitle: "Video • Test Artist", isVideo: true)),
+        .track(Track(videoId: "video1", title: "Test Video", subtitle: "Video • Test Artist", isVideo: true)),
     ]
 
     static let shelves: [Shelf] = [
@@ -97,14 +98,14 @@ enum PreviewFixtures {
                 .link(NavigationLink(title: "Charts", target: .charts)),
                 .link(NavigationLink(title: "Moods & genres", target: .moodsAndGenres)),
             ]),
-        Shelf(title: "Quick picks", strapline: "START RADIO FROM A SONG", layout: .rows, items: songs.map(MusicItem.song)),
+        Shelf(title: "Quick picks", strapline: "START RADIO FROM A SONG", layout: .rows, items: songs.map(MusicItem.track)),
         Shelf(title: "Mixed for you", strapline: "TEST USER", more: BrowseTarget(browseId: "FEmusic_mixed_for_you"), layout: .cards, items: cardItems + cardItems + cardItems),
         Shelf(title: "Moods & genres", layout: .grid, items: [
             .link(NavigationLink(title: "Chill", target: .moodCategory(params: "p1"), stripeColor: 4288988671)),
             .link(NavigationLink(title: "Commute", target: .moodCategory(params: "p2"), stripeColor: 4294951424)),
             .link(NavigationLink(title: "Energize", target: .moodCategory(params: "p3"))),
         ]),
-        Shelf(title: "Top songs", layout: .list, items: songs.map(MusicItem.song)),
+        Shelf(title: "Top songs", layout: .list, items: songs.map(MusicItem.track)),
     ]
 
     static let chips = [Chip(title: "Relax"), Chip(title: "Workout", isSelected: true), Chip(title: "Focus"), Chip(title: "Commute")]
@@ -148,7 +149,7 @@ enum PreviewFixtures {
 
     static func entityLoader(_ variant: EntityVariant) -> EntityLoader {
         let tracks = songs.enumerated().map { index, song in
-            index == 2 ? Song(videoId: song.videoId, title: song.title, artists: song.artists, album: song.album, duration: song.duration, isAvailable: false) : song
+            index == 2 ? Track(videoId: song.videoId, title: song.title, artists: song.artists, album: song.album, duration: song.duration, isAvailable: false) : song
         }
         let cards = cardItems
         let header = PageHeader(
@@ -161,7 +162,7 @@ enum PreviewFixtures {
             album: { _ in
                 AlbumPage(
                     header: header, type: "Album", year: "1997", audioPlaylistId: "OLAK1",
-                    tracks: tracks.enumerated().map { AlbumTrack(number: $0 + 1, song: $1) },
+                    tracks: tracks.enumerated().map { AlbumTrack(number: $0 + 1, track: $1) },
                     shelves: [Shelf(title: "Other versions", layout: .cards, items: cards)])
             },
             artist: { _ in
@@ -169,7 +170,7 @@ enum PreviewFixtures {
                     name: "Test Artist", thumbnailURL: nil, subscriberCountText: "1.2M subscribers", isSubscribed: false,
                     channelId: "UCpreview", shuffle: WatchTarget(playlistId: "RDshuffle"), radio: WatchTarget(playlistId: "RDradio"),
                     shelves: [
-                        Shelf(title: "Top songs", more: BrowseTarget(browseId: "VLOLAK1"), layout: .list, items: tracks.prefix(5).map(MusicItem.song)),
+                        Shelf(title: "Top songs", more: BrowseTarget(browseId: "VLOLAK1"), layout: .list, items: tracks.prefix(5).map(MusicItem.track)),
                         Shelf(title: "Albums", more: BrowseTarget(browseId: "UCpreview", params: "p"), layout: .cards, items: cards),
                     ],
                     description: String(repeating: "A long description sentence. ", count: 12), viewCountText: "12,345,678 views")
@@ -186,7 +187,7 @@ enum PreviewFixtures {
             },
             moreTracks: { _ in throw InnerTubeError.unexpectedResponse },
             sections: { _ in
-                Page(items: [Shelf(title: "Suggestions", layout: .list, items: tracks.suffix(3).map(MusicItem.song))], continuation: nil)
+                Page(items: [Shelf(title: "Suggestions", layout: .list, items: tracks.suffix(3).map(MusicItem.track))], continuation: nil)
             },
             save: { _, _ in }, subscribe: { _, _ in }, edit: { _, _ in [] })
     }
@@ -213,8 +214,8 @@ enum PreviewFixtures {
         let chips = filtered
             ? searchChips.enumerated().map { Chip(title: $1.title, searchParams: $1.searchParams, isSelected: $0 == 0) }
             : searchChips
-        let items = songs.prefix(6).map(MusicItem.song) + cardItems
-        let filteredItems = songs.map(MusicItem.song)
+        let items = songs.prefix(6).map(MusicItem.track) + cardItems
+        let filteredItems = songs.map(MusicItem.track)
         let topResult = MusicItem.artist(
             Artist(browseId: "UC1", name: "Test Artist", subtitle: "1.2M subscribers", isSubscribed: false, channelId: "UCchannel1"))
         return SearchLoader(
@@ -294,7 +295,7 @@ enum PreviewFixtures {
         case .playlists, .loading, .failed:
             items = (1...6).map { .playlist(Playlist(browseId: "VLPL\($0)", title: "Test Playlist \($0)", subtitle: "Test Owner")) }
         case .songs:
-            items = songs.map(MusicItem.song)
+            items = songs.map(MusicItem.track)
         case .albums:
             items = (1...6).map { .album(Album(browseId: "MPREb\($0)", title: "Test Album \($0)", subtitle: "Album • Test Artist")) }
         case .artists:

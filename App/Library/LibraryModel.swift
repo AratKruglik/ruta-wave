@@ -313,7 +313,7 @@ final class LibraryModel {
 private extension MusicItem {
     var dedupeKey: String {
         switch self {
-        case .song(let song): song.videoId
+        case .track(let song): song.videoId.rawValue
         case .album(let album): album.browseId
         case .playlist(let playlist): playlist.browseId
         case .artist(let artist): artist.browseId
@@ -323,7 +323,7 @@ private extension MusicItem {
 
     var sortTitle: String {
         switch self {
-        case .song(let song): song.title
+        case .track(let song): song.title
         case .album(let album): album.title
         case .playlist(let playlist): playlist.title
         case .artist(let artist): artist.name

@@ -12,7 +12,7 @@ import Testing
         let today = try [HistoryDay](history: Fixture.json("history"))[0]
         #expect(today.entries.map(\.feedbackToken) == ["PLACEHOLDER_FEEDBACK_1", "PLACEHOLDER_FEEDBACK_2"])
         #expect(today.entries.map(\.song.isVideo) == [false, true])
-        #expect(today.entries.allSatisfy { !$0.song.videoId.isEmpty })
+        #expect(today.entries.allSatisfy { !$0.song.videoId.rawValue.isEmpty })
     }
 
     @Test func rowWithoutATokenIsKept() throws {

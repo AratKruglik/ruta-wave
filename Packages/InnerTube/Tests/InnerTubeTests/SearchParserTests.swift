@@ -31,14 +31,14 @@ private func results(_ name: String) throws -> SearchResults {
         }
         #expect(top.isSubscribed == true)
         #expect(top.channelId == "UCq19-LqvG35A-30oyAiPiqA")
-        #expect(top.channelId != top.browseId)
+        #expect(top.channelId?.rawValue != top.browseId)
     }
 
     @Test func unfilteredItemsKeepServerOrderAndKinds() throws {
         let kinds = try results("search").items.items.map { item -> String in
             switch item {
             case .album: "album"
-            case .song(let song): song.isVideo ? "video" : "song"
+            case .track(let song): song.isVideo ? "video" : "song"
             case .artist: "artist"
             case .playlist: "playlist"
             case .link: "link"
@@ -51,7 +51,7 @@ private func results(_ name: String) throws -> SearchResults {
         let titles = try results("search").items.items.map { item -> String in
             switch item {
             case .album(let album): album.title
-            case .song(let song): song.title
+            case .track(let song): song.title
             case .artist(let artist): artist.name
             case .playlist(let playlist): playlist.title
             case .link(let link): link.title
@@ -65,13 +65,13 @@ private func results(_ name: String) throws -> SearchResults {
         let songs = try results("search-songs")
         #expect(songs.topResult == nil)
         #expect(songs.items.continuation == "PLACEHOLDER_CONTINUATION_1")
-        guard case .song(let creep) = songs.items.items[0] else {
+        guard case .track(let creep) = songs.items.items[0] else {
             Issue.record("expected song")
             return
         }
         #expect(creep.title == "Creep")
         #expect(creep.isExplicit)
-        #expect(creep.duration == "3:59")
+        #expect(creep.duration == .seconds(239))
         #expect(creep.artists.map(\.name) == ["Radiohead"])
         #expect(creep.album?.name == "Creep")
     }

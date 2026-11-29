@@ -1,12 +1,13 @@
 import Catalog
 import InnerTube
+import SharedKernel
 import Testing
 
 private struct Failure: Error {}
 
 
 private func entry(_ id: String, token: String? = "tok") -> HistoryEntry {
-    HistoryEntry(song: Song(videoId: id, title: id), feedbackToken: token.map { "\($0)-\(id)" })
+    HistoryEntry(song: Track(videoId: VideoID(stringLiteral: id), title: id), feedbackToken: token.map { "\($0)-\(id)" })
 }
 
 @MainActor

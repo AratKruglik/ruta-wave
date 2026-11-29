@@ -1,8 +1,8 @@
 import Catalog
 
-extension Song {
+extension Track {
     /// Keyed by the row's id in the playlist: the same video can legitimately appear twice.
-    var rowKey: String { playlistSetVideoId ?? videoId }
+    var rowKey: String { playlistSetVideoId ?? videoId.rawValue }
 }
 
 /// A multi-selection keyed by row, not index, so paging and removals never shift it onto other rows.

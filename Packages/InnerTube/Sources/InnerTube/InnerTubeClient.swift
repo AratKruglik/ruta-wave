@@ -126,9 +126,9 @@ public actor InnerTubeClient {
 
     /// A guest continuation works only while the guest visitor is unchanged. Without the issuing visitor the server does not fail:
     /// it silently returns page 1 again. After `resetGuestVisitor()` reload page 1.
-    public func playlistContinuation(_ token: String) async throws -> Page<Song> {
+    public func playlistContinuation(_ token: String) async throws -> Page<Track> {
         let credentials = await session.currentCredentials()
-        return try Page<Song>(playlistContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
+        return try Page<Track>(playlistContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
     /// A guest gets an empty page.
@@ -169,8 +169,8 @@ public actor InnerTubeClient {
     public func watchNext(_ target: WatchTarget) async throws -> WatchNext {
         let credentials = await session.currentCredentials()
         var body: [String: any Sendable] = [:]
-        body["videoId"] = target.videoId
-        body["playlistId"] = target.playlistId
+        body["videoId"] = target.videoId?.rawValue
+        body["playlistId"] = target.playlistId?.rawValue
         body["params"] = target.params
         return try WatchNext(next: await fetch("next", body: body, credentials: credentials))
     }

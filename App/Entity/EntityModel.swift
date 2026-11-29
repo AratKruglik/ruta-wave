@@ -2,6 +2,7 @@ import Catalog
 import Foundation
 import InnerTube
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class EntityModel {
@@ -28,7 +29,7 @@ final class EntityModel {
     struct Content {
         var entity: Entity
         /// The playlist rows; empty for an album and an artist.
-        var tracks: [Song]
+        var tracks: [Track]
         var paging: Paging
         /// Suggestions for an own playlist, Related for any other; playlist only.
         var sections: [Shelf]
@@ -199,7 +200,7 @@ final class EntityModel {
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId, !subscribed)
+                try await loader.subscribe(channelId.rawValue, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 update { $0.isSubscribed = subscribed }
@@ -211,16 +212,16 @@ final class EntityModel {
     /// The new row is appended with the `setVideoId` from the response; a skipped duplicate appends nothing.
     /// An empty response for a song not in the list means the response wasn't understood, so the page reloads.
     /// shortcut: "not in the list" trusts `tracks` to be complete, which holds while Suggestions load only after the last page.
-    func add(_ song: Song) {
+    func add(_ song: Track) {
         guard !isRetired, case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [loader] in
             do {
-                let added = try await loader.edit(browseId, [.add(videoId: song.videoId)])
+                let added = try await loader.edit(browseId, [.add(videoId: song.videoId.rawValue)])
                 guard generation == captured else { return }
                 var needsReload = false
                 update { content in
-                    if let row = added.first(where: { $0.videoId == song.videoId }) {
+                    if let row = added.first(where: { $0.videoId == song.videoId.rawValue }) {
                         let newSong = song.withPlaylistSetVideoId(row.setVideoId)
                         if seen.insert(newSong.rowKey).inserted { content.tracks.append(newSong) }
                     } else if !content.tracks.contains(where: { $0.videoId == song.videoId }) {
@@ -285,7 +286,7 @@ final class EntityModel {
         let captured = generation
         update { $0.tracks.removeAll { removedKeys.contains($0.rowKey) } }
         let edits = removed.compactMap { entry in
-            entry.element.playlistSetVideoId.map { PlaylistEdit.remove(videoId: entry.element.videoId, setVideoId: $0) }
+            entry.element.playlistSetVideoId.map { PlaylistEdit.remove(videoId: entry.element.videoId.rawValue, setVideoId: $0) }
         }
         let placements = Self.placements(of: removed.map(\.offset), in: before)
         Task { [weak self, loader] in
@@ -296,7 +297,7 @@ final class EntityModel {
                 let count = removed.count
                 toasts.show(
                     count == 1 ? "Removed from the playlist" : "Removed \(count) songs",
-                    undo: { [weak self] in self?.restore(removed.map(\.element.videoId), placements: placements) })
+                    undo: { [weak self] in self?.restore(removed.map(\.element.videoId.rawValue), placements: placements) })
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: before)
@@ -306,13 +307,13 @@ final class EntityModel {
     }
 
     /// Rows added from Suggestions while the edit was in flight stay at the end instead of vanishing until a reload.
-    private func rollBack(to before: [Song]) {
+    private func rollBack(to before: [Track]) {
         let known = Set(before.map(\.rowKey))
         update { $0.tracks = before + $0.tracks.filter { !known.contains($0.rowKey) } }
     }
 
     /// For each removed row, the set id of the next row that survives; `nil` when nothing survives after it.
-    private static func placements(of removedIndexes: [Int], in tracks: [Song]) -> [String?] {
+    private static func placements(of removedIndexes: [Int], in tracks: [Track]) -> [String?] {
         let removed = Set(removedIndexes)
         return removedIndexes.map { index in
             tracks[(index + 1)...].enumerated().first { !removed.contains(index + 1 + $0.offset) }?.element.playlistSetVideoId
@@ -408,7 +409,7 @@ final class EntityModel {
         }
         guard !isRetired, generation == captured, case .loaded(let content) = state else { return [] }
         var ids: [String]
-        if case .album(let album) = content.entity { ids = album.tracks.map(\.song.videoId) } else { ids = content.tracks.map(\.videoId) }
+        if case .album(let album) = content.entity { ids = album.tracks.map(\.track.videoId.rawValue) } else { ids = content.tracks.map(\.videoId.rawValue) }
         var seenIds = Set<String>()
         ids = ids.filter { seenIds.insert($0).inserted }
         return ids
@@ -422,7 +423,7 @@ final class EntityModel {
 
     private var saveId: String? {
         switch page {
-        case .album(let album): album.audioPlaylistId
+        case .album(let album): album.audioPlaylistId?.rawValue
         case .playlist: canSave ? playlistId : nil
         default: nil
         }
@@ -457,7 +458,7 @@ final class EntityModel {
     var playTarget: WatchTarget? {
         switch page {
         case .album(let album): album.header.play
-        case .playlist(let playlist): playlist.header.play ?? playlistId.map { WatchTarget(playlistId: $0) }
+        case .playlist(let playlist): playlist.header.play ?? playlistId.map { WatchTarget(playlistId: PlaylistID($0)) }
         default: nil
         }
     }
@@ -480,7 +481,7 @@ final class EntityModel {
         case .album:
             guard case .album(let album) = page, let id = album.audioPlaylistId else { return nil }
             components?.path = "/playlist"
-            components?.queryItems = [URLQueryItem(name: "list", value: id)]
+            components?.queryItems = [URLQueryItem(name: "list", value: id.rawValue)]
         case .playlist(let browseId):
             return PlaylistLink.shareURL(browseId: browseId)
         }
@@ -519,8 +520,8 @@ final class EntityModel {
 
     // The `seen` set also catches the guest continuation that silently returns page 1 again.
 
-    private func append(_ page: Page<Song>, requestedWith token: String) {
-        var fresh: [Song] = []
+    private func append(_ page: Page<Track>, requestedWith token: String) {
+        var fresh: [Track] = []
         for song in page.items where seen.insert(song.rowKey).inserted { fresh.append(song) }
         let finished = fresh.isEmpty || page.continuation == nil || page.continuation == token
         continuation = finished ? nil : page.continuation
@@ -538,11 +539,11 @@ final class EntityModel {
 }
 
 private extension [Shelf] {
-    func removing(videoId: String) -> [Shelf] {
+    func removing(videoId: VideoID) -> [Shelf] {
         map { shelf in
             Shelf(
                 title: shelf.title, strapline: shelf.strapline, more: shelf.more, layout: shelf.layout,
-                items: shelf.items.filter { if case .song(let song) = $0 { song.videoId != videoId } else { true } })
+                items: shelf.items.filter { if case .track(let song) = $0 { song.videoId != videoId } else { true } })
         }
     }
 }

@@ -143,12 +143,12 @@ struct LibraryScreen: View {
             }
             if content.kind == .albums, content.items.isEmpty { hint("Albums you save appear here") }
         case .songs:
-            let songs = content.items.compactMap { if case .song(let song) = $0 { song } else { nil } }
+            let songs = content.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
             let order = songs.map(\.rowKey)
             if !songs.isEmpty { songActions }
             LazyVStack(spacing: 0) {
                 ForEach(Array(content.items.enumerated()), id: \.element.libraryKey) { index, item in
-                    if case .song(let song) = item {
+                    if case .track(let song) = item {
                         TrackRow(song: song, density: .detailed, knownRating: .like, selection: $selection.row(for: song, order: order, songs: songs))
                             .onAppear { prefetch(index, of: content.items.count) }
                     }
@@ -260,7 +260,7 @@ struct LibraryGuestView: View {
 private extension MusicItem {
     var libraryKey: String {
         switch self {
-        case .song(let song): song.videoId
+        case .track(let song): song.videoId.rawValue
         case .album(let album): album.browseId
         case .playlist(let playlist): playlist.browseId
         case .artist(let artist): artist.browseId

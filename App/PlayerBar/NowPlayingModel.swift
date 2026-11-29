@@ -5,6 +5,7 @@ import Foundation
 import InnerTube
 import Observation
 import PlayerEngine
+import SharedKernel
 
 struct TrackDetails: Equatable {
     let videoId: String
@@ -280,35 +281,35 @@ final class NowPlayingModel {
 
     func play(_ item: MusicItem) {
         switch item {
-        case .song(let song):
+        case .track(let song):
             guard song.isAvailable else { return }
             // A row is a plain button, so a double-click would send the load twice.
-            let key = song.videoId + (song.playlistId ?? "")
+            let key = song.videoId.rawValue + (song.playlistId?.rawValue ?? "")
             let instant = now()
             if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
             lastLoad = (key, instant)
-            perform(.load(videoId: song.videoId, playlistId: song.playlistId))
+            perform(.load(videoId: song.videoId.rawValue, playlistId: song.playlistId?.rawValue))
         case .album(let album):
             play(album.playTarget)
         case .playlist(let playlist):
-            play(playlist.playTarget ?? WatchTarget(playlistId: playlist.browseId.removingPrefix("VL")))
+            play(playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))))
         case .artist, .link:
             break
         }
     }
 
     // shortcut: RDAMVM{videoId} is the community-known radio id, unverified against a fixture; parse watchEndpoint params if radio starts fail.
-    func startRadio(_ song: Song) {
+    func startRadio(_ song: Track) {
         guard song.isAvailable else { return }
-        perform(.load(videoId: song.videoId, playlistId: song.playlistId ?? "RDAMVM" + song.videoId))
+        perform(.load(videoId: song.videoId.rawValue, playlistId: song.playlistId?.rawValue ?? "RDAMVM" + song.videoId.rawValue))
     }
 
     func startRadio(_ item: MusicItem) {
         switch item {
-        case .song(let song): startRadio(song)
+        case .track(let song): startRadio(song)
         // shortcut: RDAMPL{playlistId} is the community-known playlist radio id, unverified against a fixture; fetch the page header's radio target if starts fail.
-        case .album(let album): play(album.playTarget?.playlistId.map { WatchTarget(playlistId: "RDAMPL" + $0) })
-        case .playlist(let playlist): play(WatchTarget(playlistId: "RDAMPL" + playlist.browseId.removingPrefix("VL")))
+        case .album(let album): play(album.playTarget?.playlistId.map { WatchTarget(playlistId: PlaylistID("RDAMPL" + $0.rawValue)) })
+        case .playlist(let playlist): play(WatchTarget(playlistId: PlaylistID("RDAMPL" + playlist.browseId.removingPrefix("VL"))))
         case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: true)
         case .link: break
         }
@@ -317,7 +318,7 @@ final class NowPlayingModel {
     /// A card has no shuffle target, so one page request finds the header's.
     func shuffle(_ item: MusicItem) {
         switch item {
-        case .song, .link: break
+        case .track, .link: break
         case .album(let album): playFetched(of: album.browseId, item: item, radio: false)
         case .playlist(let playlist): playFetched(of: playlist.browseId, item: item, radio: false)
         case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: false)
@@ -347,22 +348,22 @@ final class NowPlayingModel {
     }
 
     /// The one row of `songs` that is playing: the queue position when it lines up with the list, else the first match.
-    func currentRow(in songs: [Song]) -> Int? {
+    func currentRow(in songs: [Track]) -> Int? {
         guard let current = player.song else { return nil }
         if let position = player.queue.firstIndex(where: \.isCurrent), songs.indices.contains(position),
-           songs[position].videoId == current.videoId {
+           songs[position].videoId.rawValue == current.videoId {
             return position
         }
-        return songs.firstIndex { $0.videoId == current.videoId }
+        return songs.firstIndex { $0.videoId.rawValue == current.videoId }
     }
 
     func isPlaying(_ item: MusicItem) -> Bool {
         guard let current = player.song else { return false }
         switch item {
-        case .song(let song): return current.videoId == song.videoId
+        case .track(let song): return current.videoId == song.videoId.rawValue
         case .album(let album): return Self.matches(current.playlistId, album.playTarget)
         case .playlist(let playlist):
-            return Self.matches(current.playlistId, playlist.playTarget ?? WatchTarget(playlistId: playlist.browseId.removingPrefix("VL")))
+            return Self.matches(current.playlistId, playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))))
         case .artist, .link: return false
         }
     }
@@ -411,12 +412,14 @@ final class NowPlayingModel {
     }
 
     /// The mirrored queue as rows. A row's `playlistSetVideoId` is `q<index>`, so a repeated video still selects as one row.
-    var queueSongs: [Song] {
-        player.queue.enumerated().map { index, item in
+    var queueSongs: [Track] {
+        // The engine only accepts valid ids, so no row is dropped here and indexes stay aligned with the queue.
+        player.queue.enumerated().compactMap { index, item in
+            guard let videoId = VideoID(item.videoId) else { return nil }
             let ref = queueRefs[item.videoId]
-            return Song(
-                videoId: item.videoId, title: item.title, artists: ref?.artists ?? [ItemRef(name: item.artist, browseId: nil)],
-                album: ref?.album, duration: PlaybackRules.formatTime(item.duration), thumbnailURL: item.artworkURL,
+            return Track(
+                videoId: videoId, title: item.title, artists: ref?.artists ?? [ItemRef(name: item.artist, browseId: nil)],
+                album: ref?.album, duration: .seconds(item.duration), thumbnailURL: item.artworkURL,
                 playlistSetVideoId: Self.queueKey(index))
         }
     }
@@ -455,13 +458,13 @@ final class NowPlayingModel {
 
     func enqueue(_ item: MusicItem, playNext: Bool) {
         switch item {
-        case .song(let song):
+        case .track(let song):
             guard song.isAvailable else { return }
-            enqueue([song.videoId], playNext: playNext)
+            enqueue([song.videoId.rawValue], playNext: playNext)
         case .album(let album):
             enqueueCollection(album.playTarget, playNext: playNext)
         case .playlist(let playlist):
-            enqueueCollection(playlist.playTarget ?? WatchTarget(playlistId: playlist.browseId.removingPrefix("VL")), playNext: playNext)
+            enqueueCollection(playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))), playNext: playNext)
         case .artist, .link:
             break
         }
@@ -472,7 +475,7 @@ final class NowPlayingModel {
         if !drag.videoIds.isEmpty {
             enqueue(drag.videoIds, playNext: playNext)
         } else if let id = drag.playlistId {
-            enqueueCollection(WatchTarget(playlistId: id), playNext: playNext)
+            enqueueCollection(WatchTarget(playlistId: PlaylistID(id)), playNext: playNext)
         }
     }
 
@@ -550,7 +553,7 @@ final class NowPlayingModel {
 
     func selectChip(_ chip: QueueChip) {
         guard canEditQueue, let videoId = player.song?.videoId else { return }
-        perform(.load(videoId: videoId, playlistId: chip.target.playlistId))
+        perform(.load(videoId: videoId, playlistId: chip.target.playlistId?.rawValue))
     }
 
     private func expectQueueChange(
@@ -606,7 +609,7 @@ final class NowPlayingModel {
 
     private static func matches(_ playlistId: String?, _ target: WatchTarget?) -> Bool {
         guard let playlistId, let wanted = target?.playlistId else { return false }
-        return playlistId == wanted
+        return playlistId == wanted.rawValue
     }
 
     // A playlist-only target has no first track yet; one `next` request finds it. The latest request wins.
@@ -617,7 +620,7 @@ final class NowPlayingModel {
             return
         }
         if let videoId = target.videoId {
-            perform(.load(videoId: videoId, playlistId: target.playlistId))
+            perform(.load(videoId: videoId.rawValue, playlistId: target.playlistId?.rawValue))
             return
         }
         playTask = Task { [weak self] in
@@ -628,7 +631,7 @@ final class NowPlayingModel {
                 toasts.show("Couldn't play this")
                 return
             }
-            perform(.load(videoId: first, playlistId: target.playlistId))
+            perform(.load(videoId: first, playlistId: target.playlistId?.rawValue))
         }
     }
 
@@ -638,7 +641,7 @@ final class NowPlayingModel {
 
     private func queueIds(of target: WatchTarget) async throws -> [String] {
         if let resolveQueue { return try await resolveQueue(target) }
-        return try await client?.watchNext(target).queue.items.map(\.song.videoId) ?? []
+        return try await client?.watchNext(target).queue.items.map(\.song.videoId.rawValue) ?? []
     }
 
     func loadDetails(for song: SongInfo) async {
@@ -646,7 +649,7 @@ final class NowPlayingModel {
         detailsFailed = false
         queueInfo = nil
         guard let fetchNext else { return }
-        let target = WatchTarget(videoId: song.videoId, playlistId: song.playlistId)
+        let target = WatchTarget(videoId: VideoID(song.videoId), playlistId: song.playlistId.flatMap(PlaylistID.init))
         let next: WatchNext
         do {
             next = try await fetchNext(target)
@@ -655,7 +658,7 @@ final class NowPlayingModel {
             return
         }
         guard !Task.isCancelled, player.song?.videoId == song.videoId else { return }
-        guard let item = next.queue.items.first(where: { $0.song.videoId == song.videoId }) else {
+        guard let item = next.queue.items.first(where: { $0.song.videoId.rawValue == song.videoId }) else {
             detailsFailed = true
             return
         }
@@ -669,7 +672,7 @@ final class NowPlayingModel {
                 chip.watchTarget.map { QueueChip(title: chip.title, target: $0, isSelected: chip.isSelected) }
             })
         for entry in next.queue.items {
-            queueRefs[entry.song.videoId] = QueueRef(artists: entry.song.artists, album: entry.song.album)
+            queueRefs[entry.song.videoId.rawValue] = QueueRef(artists: entry.song.artists, album: entry.song.album)
         }
     }
 }

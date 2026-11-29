@@ -3,7 +3,7 @@ import SwiftUI
 
 extension Binding where Value == TrackSelection {
     /// The row's selection state. ⇧ extends from the anchor over `order`; anything else toggles.
-    func row(for song: Song, order: [String], songs: [Song] = []) -> RowSelection {
+    func row(for song: Track, order: [String], songs: [Track] = []) -> RowSelection {
         let selection = wrappedValue
         return RowSelection(
             isSelected: selection.contains(song.rowKey),
@@ -32,7 +32,7 @@ extension View {
     /// Makes a track list selectable from the keyboard (⌘A, ⌫, Esc) and pins the selection bar above it.
     /// `onRemove` is set only where the rows belong to an own playlist; `onMove(from, to)` only where they can be reordered.
     func trackSelection(
-        _ selection: Binding<TrackSelection>, songs: [Song], onRemove: (([String]) -> Void)? = nil,
+        _ selection: Binding<TrackSelection>, songs: [Track], onRemove: (([String]) -> Void)? = nil,
         onMove: ((_ from: Int, _ to: Int) -> Void)? = nil
     ) -> some View {
         modifier(TrackSelectionModifier(selection: selection, songs: songs, onRemove: onRemove, onMove: onMove))
@@ -41,7 +41,7 @@ extension View {
 
 private struct TrackSelectionModifier: ViewModifier {
     @Binding var selection: TrackSelection
-    let songs: [Song]
+    let songs: [Track]
     let onRemove: (([String]) -> Void)?
     let onMove: ((_ from: Int, _ to: Int) -> Void)?
 
@@ -55,7 +55,7 @@ private struct TrackSelectionModifier: ViewModifier {
     private var isCompact: Bool { fullWidth > availableWidth }
 
     private var order: [String] { songs.map(\.rowKey) }
-    private var selectedSongs: [Song] { songs.filter { selection.contains($0.rowKey) } }
+    private var selectedSongs: [Track] { songs.filter { selection.contains($0.rowKey) } }
 
     func body(content: Content) -> some View {
         content
@@ -96,7 +96,7 @@ private struct TrackSelectionModifier: ViewModifier {
     }
 
     private var bar: some View {
-        let queueable = selectedSongs.filter(\.isAvailable).map(\.videoId)
+        let queueable = selectedSongs.filter(\.isAvailable).map(\.videoId.rawValue)
         return HStack(spacing: Metrics.space12) {
             countLabel
             Spacer(minLength: 0)

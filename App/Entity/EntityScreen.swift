@@ -61,9 +61,9 @@ struct EntityScreen: View {
         }
     }
 
-    private func selectableSongs(_ content: EntityModel.Content) -> [Song] {
+    private func selectableSongs(_ content: EntityModel.Content) -> [Track] {
         switch content.entity {
-        case .album(let album): album.tracks.map(\.song)
+        case .album(let album): album.tracks.map(\.track)
         case .playlist: content.tracks
         case .artist: []
         }
@@ -126,13 +126,13 @@ struct EntityScreen: View {
     private func albumBody(_ album: AlbumPage, _ content: EntityModel.Content) -> some View {
         EntityHeader(model: model, header: album.header, isSaved: content.isSaved, isWide: isWide)
             .padding(.horizontal, padding)
-        let order = album.tracks.map(\.song.rowKey)
-        let showsArtwork = album.tracks.contains { $0.song.thumbnailURL != nil }
+        let order = album.tracks.map(\.track.rowKey)
+        let showsArtwork = album.tracks.contains { $0.track.thumbnailURL != nil }
         VStack(spacing: 0) {
             ForEach(album.tracks.indices, id: \.self) { index in
-                let song = album.tracks[index].song
+                let song = album.tracks[index].track
                 TrackRow(
-                    song: song, density: .numbered, selection: $selection.row(for: song, order: order, songs: album.tracks.map(\.song)), number: album.tracks[index].number,
+                    song: song, density: .numbered, selection: $selection.row(for: song, order: order, songs: album.tracks.map(\.track)), number: album.tracks[index].number,
                     showsArtwork: showsArtwork)
             }
         }
@@ -194,7 +194,7 @@ struct EntityScreen: View {
     }
 
     /// Only rows dragged from this same own playlist reorder it; the drop lands before the row it is released on.
-    private func reorder(_ drags: [TrackDrag], before song: Song) -> Bool {
+    private func reorder(_ drags: [TrackDrag], before song: Track) -> Bool {
         guard model.canEdit, let id = model.playlistBrowseId else { return false }
         let keys = drags.filter { $0.sourcePlaylistId == id }.flatMap(\.setVideoIds)
         guard !keys.isEmpty else { return false }
@@ -243,7 +243,7 @@ struct EntityScreen: View {
 
 private struct SuggestionsShelf: View {
     let shelf: Shelf
-    let onAdd: (Song) -> Void
+    let onAdd: (Track) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.space16) {
@@ -253,7 +253,7 @@ private struct SuggestionsShelf: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(Array(shelf.items.enumerated()), id: \.offset) { _, item in
-                    if case .song(let song) = item {
+                    if case .track(let song) = item {
                         HStack(spacing: Metrics.space12) {
                             TrackRow(song: song, density: .detailed)
                             Button("Add") { onAdd(song) }

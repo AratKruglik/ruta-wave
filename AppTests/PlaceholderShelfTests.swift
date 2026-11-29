@@ -7,7 +7,7 @@ struct PlaceholderShelfTests {
         let shelf = Shelf.placeholder(layout: layout, count: 4)
         #expect(shelf.items.count == 4)
         for item in shelf.items {
-            guard case .song(let song) = item else { Issue.record("expected song"); continue }
+            guard case .track(let song) = item else { Issue.record("expected song"); continue }
             #expect(song.rank == nil)
         }
     }
@@ -15,7 +15,7 @@ struct PlaceholderShelfTests {
     @Test func rankedSongPlaceholdersCarryRank() {
         let shelf = Shelf.placeholder(layout: .rows, ranked: true)
         for item in shelf.items {
-            guard case .song(let song) = item else { Issue.record("expected song"); continue }
+            guard case .track(let song) = item else { Issue.record("expected song"); continue }
             #expect(song.rank != nil)
         }
     }

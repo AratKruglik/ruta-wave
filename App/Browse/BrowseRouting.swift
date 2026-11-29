@@ -32,7 +32,7 @@ extension MusicItem {
     /// Nil when a click plays the item: songs, videos and radio cards (`RD…`, which have no page).
     var route: Route? {
         switch self {
-        case .song: nil
+        case .track: nil
         case .album(let album): .album(browseId: album.browseId, params: album.params)
         case .artist(let artist): .artist(channelId: artist.browseId)
         case .playlist(let playlist): playlist.browseId.hasPrefix("VL") ? .playlist(browseId: playlist.browseId) : nil
@@ -43,7 +43,7 @@ extension MusicItem {
     /// Unique per item kind; two items can still share one inside a shelf, so views add the offset.
     var id: String {
         switch self {
-        case .song(let song): song.videoId
+        case .track(let song): song.videoId.rawValue
         case .album(let album): album.browseId
         case .artist(let artist): artist.browseId
         case .playlist(let playlist): playlist.browseId

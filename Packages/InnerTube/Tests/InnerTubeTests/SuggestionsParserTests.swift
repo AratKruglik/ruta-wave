@@ -9,7 +9,7 @@ import Catalog
         #expect(suggestions.queries == ["radiohead", "radioactive", "radio"])
         #expect(suggestions.history.isEmpty)
         #expect(suggestions.items.count == 3)
-        guard case .artist(let artist) = suggestions.items[0], case .song(let song) = suggestions.items[1] else {
+        guard case .artist(let artist) = suggestions.items[0], case .track(let song) = suggestions.items[1] else {
             Issue.record("expected an artist then a song")
             return
         }

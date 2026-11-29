@@ -1,7 +1,7 @@
 import Catalog
 import Testing
 
-private let song = Song(
+private let song = Track(
     videoId: "v1", title: "T", artists: [ItemRef(name: "A", browseId: "UC1")], album: ItemRef(name: "Al", browseId: "MPREb1"))
 private let album = Album(browseId: "MPREb1", title: "Al", playTarget: WatchTarget(playlistId: "OLAK1"))
 private let playlist = Playlist(browseId: "VLPL1", title: "P")
@@ -9,7 +9,7 @@ private let artist = Artist(browseId: "UC1", name: "A")
 
 struct ItemActionsTests {
     @Test func plainSongHasTheFullQueueAndNavigationSet() {
-        let actions = ItemActions.actions(for: .song(song), at: .plain)
+        let actions = ItemActions.actions(for: .track(song), at: .plain)
         #expect(actions == [.play, .startRadio, .playNext, .addToQueue, .addToPlaylist, .goToAlbum, .goToArtist, .copyLink, .share])
     }
 
@@ -20,15 +20,15 @@ struct ItemActionsTests {
     }
 
     @Test func removalsFollowThePlace() {
-        #expect(ItemActions.actions(for: .song(song), at: .ownPlaylistRow).contains(.removeFromPlaylist))
-        #expect(ItemActions.actions(for: .song(song), at: .historyRow).contains(.removeFromHistory))
-        #expect(ItemActions.actions(for: .song(song), at: .queueRow).contains(.removeFromQueue))
-        #expect(!ItemActions.actions(for: .song(song), at: .plain).contains(.removeFromPlaylist))
+        #expect(ItemActions.actions(for: .track(song), at: .ownPlaylistRow).contains(.removeFromPlaylist))
+        #expect(ItemActions.actions(for: .track(song), at: .historyRow).contains(.removeFromHistory))
+        #expect(ItemActions.actions(for: .track(song), at: .queueRow).contains(.removeFromQueue))
+        #expect(!ItemActions.actions(for: .track(song), at: .plain).contains(.removeFromPlaylist))
     }
 
     @Test func unavailableSongHasNoQueueActions() {
-        let gone = Song(videoId: "v2", title: "T", isAvailable: false)
-        let actions = ItemActions.actions(for: .song(gone), at: .plain)
+        let gone = Track(videoId: "v2", title: "T", isAvailable: false)
+        let actions = ItemActions.actions(for: .track(gone), at: .plain)
         #expect(!actions.contains(.play) && !actions.contains(.playNext) && !actions.contains(.addToPlaylist))
     }
 
@@ -44,7 +44,7 @@ struct ItemActionsTests {
     }
 
     @Test func shareURLs() {
-        #expect(MusicItem.song(song).shareURL?.absoluteString == "https://music.youtube.com/watch?v=v1")
+        #expect(MusicItem.track(song).shareURL?.absoluteString == "https://music.youtube.com/watch?v=v1")
         #expect(MusicItem.album(album).shareURL?.absoluteString == "https://music.youtube.com/playlist?list=OLAK1")
         #expect(MusicItem.playlist(playlist).shareURL?.absoluteString == "https://music.youtube.com/playlist?list=PL1")
         #expect(MusicItem.artist(artist).shareURL?.absoluteString == "https://music.youtube.com/channel/UC1")

@@ -1,6 +1,7 @@
 import AppSettings
 import Catalog
 import Foundation
+import SharedKernel
 import Testing
 
 private final class Calls: @unchecked Sendable {
@@ -17,7 +18,7 @@ private final class Calls: @unchecked Sendable {
 private struct Failure: Error {}
 
 private func shelf(_ title: String) -> Shelf {
-    Shelf(title: title, layout: .cards, items: [.song(Song(videoId: title, title: title))])
+    Shelf(title: title, layout: .cards, items: [.track(Track(videoId: VideoID(stringLiteral: title), title: title))])
 }
 
 private func chartsPage(

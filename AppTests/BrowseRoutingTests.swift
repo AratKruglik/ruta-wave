@@ -23,7 +23,7 @@ struct BrowseRoutingTests {
     }
 
     @Test func itemClicksPlayOrOpen() {
-        #expect(MusicItem.song(Song(videoId: "v", title: "T")).route == nil)
+        #expect(MusicItem.track(Track(videoId: "v", title: "T")).route == nil)
         #expect(MusicItem.playlist(Playlist(browseId: "RDCLAK1", title: "Mix")).route == nil)
         #expect(MusicItem.playlist(Playlist(browseId: "VLPL1", title: "List")).route == .playlist(browseId: "VLPL1"))
         #expect(MusicItem.album(Album(browseId: "MPREb1", title: "A")).route == .album(browseId: "MPREb1"))

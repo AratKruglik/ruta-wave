@@ -31,7 +31,7 @@ extension SearchSection {
         var buckets: [Kind: [MusicItem]] = [:]
         for item in items {
             switch item {
-            case .song(let song): buckets[song.isVideo ? .videos : .songs, default: []].append(item)
+            case .track(let song): buckets[song.isVideo ? .videos : .songs, default: []].append(item)
             case .album: buckets[.albums, default: []].append(item)
             case .artist: buckets[.artists, default: []].append(item)
             case .playlist: buckets[.playlists, default: []].append(item)
@@ -190,7 +190,7 @@ final class SearchModel {
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId, !subscribed)
+                try await loader.subscribe(channelId.rawValue, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 setSubscribed(subscribed)

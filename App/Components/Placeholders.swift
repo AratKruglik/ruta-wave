@@ -1,15 +1,15 @@
 import Catalog
 
-extension Song {
-    static let placeholder = Song(
+extension Track {
+    static let placeholder = Track(
         videoId: "placeholder", title: "Placeholder song title", artists: [ItemRef(name: "Placeholder artist", browseId: nil)],
-        album: ItemRef(name: "Placeholder album", browseId: nil), duration: "0:00")
+        album: ItemRef(name: "Placeholder album", browseId: nil), duration: .zero)
 }
 
-extension Song {
-    static let rankedPlaceholder = Song(
+extension Track {
+    static let rankedPlaceholder = Track(
         videoId: "placeholder", title: "Placeholder song title", artists: [ItemRef(name: "Placeholder artist", browseId: nil)],
-        album: ItemRef(name: "Placeholder album", browseId: nil), duration: "0:00", rank: ChartRank(position: 1, trend: .neutral))
+        album: ItemRef(name: "Placeholder album", browseId: nil), duration: .zero, rank: ChartRank(position: 1, trend: .neutral))
 }
 
 extension Artist {
@@ -39,7 +39,7 @@ extension Shelf {
     static func placeholder(layout: Layout, count: Int = 6, ranked: Bool = false) -> Shelf {
         let item: MusicItem =
             switch layout {
-            case .rows, .list: .song(ranked ? .rankedPlaceholder : .placeholder)
+            case .rows, .list: .track(ranked ? .rankedPlaceholder : .placeholder)
             case .cards, .grid: .placeholder
             }
         return Shelf(title: "Placeholder shelf title", layout: layout, items: Array(repeating: item, count: count))
