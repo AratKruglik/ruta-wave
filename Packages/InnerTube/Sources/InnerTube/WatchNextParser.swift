@@ -1,3 +1,4 @@
+import Catalog
 extension WatchNext {
     init(next json: JSONValue) throws(InnerTubeError) {
         let tabs = (json["contents"]?["singleColumnMusicWatchNextResultsRenderer"]?["tabbedRenderer"]?["watchNextTabbedResultsRenderer"]?["tabs"]?.array ?? [])

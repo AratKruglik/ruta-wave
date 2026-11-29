@@ -1,3 +1,4 @@
+import Catalog
 extension SearchResults {
     // protobuf filter field 9/10/11 = episodes, podcasts, profiles; out of scope (#7)
     private static let hiddenFilterPrefixes = ["EgWKAQJI", "EgWKAQJQ", "EgWKAQJY"]

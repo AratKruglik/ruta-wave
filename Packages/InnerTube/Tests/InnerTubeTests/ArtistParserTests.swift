@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import InnerTube
+import Catalog
 
 @Suite struct ArtistParserTests {
     @Test func headerAndSubscribeState() throws {

@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 struct ChipView: View {
@@ -86,13 +86,13 @@ struct ChipRow: View {
 
 /// Mood and genre buttons with their coloured edge.
 struct LinkChipGrid: View {
-    let links: [InnerTube.NavigationLink]
+    let links: [Catalog.NavigationLink]
     var maxRows: Int?
-    let onOpen: (InnerTube.NavigationLink) -> Void
+    let onOpen: (Catalog.NavigationLink) -> Void
 
     @State private var width: CGFloat = 0
 
-    private var shownLinks: ArraySlice<InnerTube.NavigationLink> {
+    private var shownLinks: ArraySlice<Catalog.NavigationLink> {
         guard let maxRows else { return links[...] }
         return links.prefix(maxRows * ShelfGeometry.fit(width: width, minimum: 180, spacing: Metrics.space16).count)
     }
@@ -130,9 +130,9 @@ struct LinkChipGrid: View {
             chips: [Chip(title: "Relax"), Chip(title: "Workout", isSelected: true), Chip(title: "Focus")], onSelect: { _ in })
         LinkChipGrid(
             links: [
-                InnerTube.NavigationLink(title: "Chill", target: BrowseTarget(browseId: "x"), stripeColor: 4288988671),
-                InnerTube.NavigationLink(title: "Commute", target: BrowseTarget(browseId: "y"), stripeColor: 4294951424),
-                InnerTube.NavigationLink(title: "Plain", target: BrowseTarget(browseId: "z")),
+                Catalog.NavigationLink(title: "Chill", target: BrowseTarget(browseId: "x"), stripeColor: 4288988671),
+                Catalog.NavigationLink(title: "Commute", target: BrowseTarget(browseId: "y"), stripeColor: 4294951424),
+                Catalog.NavigationLink(title: "Plain", target: BrowseTarget(browseId: "z")),
             ], onOpen: { _ in })
     }
     .padding()

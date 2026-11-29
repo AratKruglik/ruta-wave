@@ -1,5 +1,6 @@
 import AppKit
 import AppSettings
+import Catalog
 import Foundation
 import InnerTube
 import Observation

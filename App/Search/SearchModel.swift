@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import Observation
 
 struct SearchSection: Equatable {

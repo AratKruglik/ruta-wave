@@ -1,5 +1,5 @@
 import AppSettings
-import InnerTube
+import Catalog
 import Observation
 
 @MainActor @Observable

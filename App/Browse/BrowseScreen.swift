@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 private let topAnchor = -1

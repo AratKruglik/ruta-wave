@@ -1,3 +1,4 @@
+import Catalog
 import Foundation
 
 enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {

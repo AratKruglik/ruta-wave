@@ -1,8 +1,8 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 struct ExploreTiles: View {
-    let links: [InnerTube.NavigationLink]
+    let links: [Catalog.NavigationLink]
 
     @Environment(NavigationModel.self) private var navigation
 

@@ -1,6 +1,6 @@
 import AppSettings
+import Catalog
 import Foundation
-import InnerTube
 import Testing
 
 private final class Requests: @unchecked Sendable {

@@ -1,3 +1,4 @@
+import Catalog
 extension JSONValue {
     // A first page or its continuation. Nil when the response holds neither.
     var sectionList: JSONValue? {

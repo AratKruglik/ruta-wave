@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import InnerTube
+import Catalog
 
 private func json(_ text: String) throws -> JSONValue {
     try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))

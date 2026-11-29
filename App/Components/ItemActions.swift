@@ -1,5 +1,5 @@
+import Catalog
 import Foundation
-import InnerTube
 
 extension MusicItem {
     var canPlay: Bool {

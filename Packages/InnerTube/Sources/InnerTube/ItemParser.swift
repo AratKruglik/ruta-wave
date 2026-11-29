@@ -1,4 +1,5 @@
 import Foundation
+import Catalog
 
 enum ItemParser {
     private enum Destination {
@@ -22,7 +23,9 @@ enum ItemParser {
 
     static func playlistRow(_ block: JSONValue) -> Song? {
         guard var song = song(block) else { return nil }
-        song.playlistSetVideoId = block["musicResponsiveListItemRenderer"]?["playlistItemData"]?["playlistSetVideoId"]?.string
+        if let setVideoId = block["musicResponsiveListItemRenderer"]?["playlistItemData"]?["playlistSetVideoId"]?.string {
+            song = song.withPlaylistSetVideoId(setVideoId)
+        }
         return song
     }
 

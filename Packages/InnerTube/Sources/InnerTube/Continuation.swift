@@ -1,15 +1,3 @@
-public struct Page<Item: Sendable>: Sendable {
-    public let items: [Item]
-    public let continuation: String?
-
-    public init(items: [Item], continuation: String?) {
-        self.items = items
-        self.continuation = continuation
-    }
-}
-
-extension Page: Equatable where Item: Equatable {}
-
 extension JSONValue {
     // Called on a list container: a shelf renderer object or the `contents` array itself.
     var nextContinuation: String? {

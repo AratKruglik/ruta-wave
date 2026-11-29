@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 extension SearchSection.Kind {

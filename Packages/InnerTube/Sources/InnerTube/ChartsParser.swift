@@ -1,3 +1,4 @@
+import Catalog
 extension ChartsPage {
     init(charts json: JSONValue) throws(InnerTubeError) {
         let page = try BrowsePage(browse: json)

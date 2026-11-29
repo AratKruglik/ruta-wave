@@ -1,3 +1,4 @@
+import Catalog
 extension SearchSuggestions {
     init(suggestions json: JSONValue) {
         var queries: [String] = []

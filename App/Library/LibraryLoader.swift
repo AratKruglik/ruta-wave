@@ -1,3 +1,4 @@
+import Catalog
 import InnerTube
 
 struct LibraryLoader: Sendable {

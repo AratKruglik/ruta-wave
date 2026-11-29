@@ -1,5 +1,6 @@
 import Foundation
 import SharedKernel
+import Catalog
 
 public enum InnerTubeError: Error, Sendable, Equatable {
     case missingSAPISID
@@ -360,3 +361,5 @@ public actor InnerTubeClient {
         return data
     }
 }
+
+extension InnerTubeClient: CatalogRepository {}

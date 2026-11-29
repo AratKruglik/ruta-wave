@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 /// The user's playlists with a search field. Playlists whose owner is not yet known are listed too:

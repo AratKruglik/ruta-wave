@@ -1,5 +1,5 @@
 import AppKit
-import InnerTube
+import Catalog
 import SwiftUI
 
 @MainActor

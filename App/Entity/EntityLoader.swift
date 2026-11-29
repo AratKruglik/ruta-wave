@@ -1,3 +1,4 @@
+import Catalog
 import InnerTube
 
 struct EntityLoader: Sendable {
@@ -13,13 +14,13 @@ struct EntityLoader: Sendable {
     /// Playlist id, then all edits in one request. The result lists the rows an `.add` created.
     var edit: @Sendable (String, [PlaylistEdit]) async throws -> [AddedPlaylistRow]
 
-    static func live(_ client: InnerTubeClient) -> EntityLoader {
+    static func live(catalog: any CatalogRepository, client: InnerTubeClient) -> EntityLoader {
         EntityLoader(
-            album: { target in try await client.album(target) },
-            artist: { id in try await client.artist(BrowseTarget(browseId: id)) },
-            playlist: { id in try await client.playlist(BrowseTarget(browseId: id)) },
-            moreTracks: { token in try await client.playlistContinuation(token) },
-            sections: { token in try await client.browseContinuation(token) },
+            album: { target in try await catalog.album(target) },
+            artist: { id in try await catalog.artist(BrowseTarget(browseId: id)) },
+            playlist: { id in try await catalog.playlist(BrowseTarget(browseId: id)) },
+            moreTracks: { token in try await catalog.playlistContinuation(token) },
+            sections: { token in try await catalog.browseContinuation(token) },
             save: { id, saved in
                 try await client.rate(playlistId: id, saved ? .like : .indifferent)
             },

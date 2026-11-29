@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import InnerTube
+import Catalog
 
 private func page(_ name: String) throws -> BrowsePage {
     try BrowsePage(browse: Fixture.json(name))

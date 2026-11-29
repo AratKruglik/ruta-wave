@@ -1,3 +1,4 @@
+import Catalog
 import Foundation
 import InnerTube
 import Testing
@@ -676,7 +677,7 @@ private final class Changes {
         draft.title = "Renamed"
         draft.privacy = .public
         #expect(await model.editDetails(draft))
-        #expect(calls.all == ["[InnerTube.PlaylistEdit.rename(\"Renamed\"), InnerTube.PlaylistEdit.setPrivacy(InnerTube.PlaylistPrivacy.public)]"])
+        #expect(calls.all == ["[InnerTube.PlaylistEdit.rename(\"Renamed\"), InnerTube.PlaylistEdit.setPrivacy(Catalog.PlaylistPrivacy.public)]"])
         toasts.undo()
         #expect(await waitUntil { calls.all.count == 2 })
         #expect(calls.all[1].contains("rename(\"Mine\")") && calls.all[1].contains("private"))

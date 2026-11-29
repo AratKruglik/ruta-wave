@@ -1,5 +1,5 @@
+import Catalog
 import Foundation
-import InnerTube
 import Testing
 
 private final class Recorder: @unchecked Sendable {

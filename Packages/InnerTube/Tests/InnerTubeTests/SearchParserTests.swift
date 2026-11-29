@@ -1,5 +1,6 @@
 import Testing
 @testable import InnerTube
+import Catalog
 
 private func results(_ name: String) throws -> SearchResults {
     try SearchResults(search: Fixture.json(name))
