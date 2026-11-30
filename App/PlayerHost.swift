@@ -2,6 +2,7 @@ import AppKit
 import Auth
 import InnerTube
 import PlayerEngine
+import SharedKernel
 import SwiftUI
 import WebKit
 
@@ -63,8 +64,8 @@ private struct PlayerHostView: View {
         guard !Task.isCancelled else { return }
         onStarted()
         #if DEBUG
-        if let videoId = UserDefaults.standard.string(forKey: "debugVideoId") {
-            player.load(videoId: videoId, playlistId: UserDefaults.standard.string(forKey: "debugPlaylistId"))
+        if let videoId = UserDefaults.standard.string(forKey: "debugVideoId").flatMap(VideoID.init) {
+            player.load(videoId: videoId, playlistId: UserDefaults.standard.string(forKey: "debugPlaylistId").flatMap(PlaylistID.init))
         }
         #endif
     }

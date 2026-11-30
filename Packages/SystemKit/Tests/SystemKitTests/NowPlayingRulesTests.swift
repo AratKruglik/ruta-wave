@@ -1,17 +1,18 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 
 @testable import SystemKit
 
 struct NowPlayingRulesTests {
-    static func song(_ id: String = "a", duration: TimeInterval = 200, paused: Bool = false) -> SongInfo {
+    static func song(_ id: VideoID = "a", duration: TimeInterval = 200, paused: Bool = false) -> SongInfo {
         SongInfo(
             videoId: id, title: "T", artist: "A", artworkURL: URL(string: "https://i.ytimg.com/x.jpg"),
             duration: duration, isPaused: paused, url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
     }
 
-    static func playing(_ id: String = "a") -> NowPlayingState {
+    static func playing(_ id: VideoID = "a") -> NowPlayingState {
         NowPlayingRules.reduce(nil, .songChanged(song(id))).state!
     }
 

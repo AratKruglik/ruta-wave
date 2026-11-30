@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 import SystemKit
 
 /// Posts a notification when the track changes.
@@ -11,7 +12,7 @@ public final class NotificationsPlugin: Plugin {
     private let posting: any NotificationPosting
     private let isFrontmost: @MainActor () -> Bool
     private let loadArtwork: @Sendable (URL) async -> URL?
-    private var restoredVideoId: String?
+    private var restoredVideoId: VideoID?
     private var notifier: TrackNotifier?
     private var runTask: Task<Void, Never>?
 
@@ -26,7 +27,7 @@ public final class NotificationsPlugin: Plugin {
     }
 
     /// The track restored at launch counts as already announced, once. The player has no song yet when the plugin starts at launch.
-    public func skipRestored(videoId: String) {
+    public func skipRestored(videoId: VideoID) {
         restoredVideoId = videoId
     }
 

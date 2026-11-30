@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import PlayerEngine
 
 public enum NotificationAuthorization: Sendable, Equatable {
@@ -7,7 +8,7 @@ public enum NotificationAuthorization: Sendable, Equatable {
 }
 
 public struct TrackNotificationState: Sendable, Equatable {
-    public var announcedVideoId: String?
+    public var announcedVideoId: VideoID?
     public var isAd = false
     /// A track that started under an ad, announced once the ad ends.
     public var pending: SongInfo?

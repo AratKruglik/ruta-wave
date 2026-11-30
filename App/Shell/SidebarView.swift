@@ -1,5 +1,6 @@
 import AppKit
 import Catalog
+import SharedKernel
 import SwiftUI
 
 struct SidebarView: View {
@@ -234,7 +235,7 @@ private struct PlaylistList: View {
         let ids = drags.flatMap(\.videoIds)
         guard !ids.isEmpty, model.ownership(of: playlist.browseId) != false || playlist.browseId == Route.likedMusicBrowseId else { return false }
         if playlist.browseId == Route.likedMusicBrowseId {
-            nowPlaying.rateAll(.like) { ids }
+            nowPlaying.rateAll(.like) { ids.compactMap(VideoID.init) }
         } else {
             Task { await model.add(videoIds: ids, to: playlist.browseId) }
         }

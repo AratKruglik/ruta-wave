@@ -59,13 +59,13 @@ extension SongInfo {
 
     private static func make(_ response: Response) -> Parsed? {
         let details = response.videoDetails
-        guard let url = PlayerRules.watchURL(videoId: details.videoId) else { return nil }
+        guard let videoId = VideoID(details.videoId), let url = PlayerRules.watchURL(videoId: videoId) else { return nil }
         let original = details.thumbnail?.thumbnails.last
             .flatMap { PlayerRules.artworkURL(from: $0.url) }
         var stripped = original.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
         stripped?.query = nil
         let song = SongInfo(
-            videoId: details.videoId,
+            videoId: videoId,
             title: cleanupName(String(decoding: details.title.utf8.prefix(maxNameBytes), as: UTF8.self)),
             artist: cleanupName(String(decoding: details.author.utf8.prefix(maxNameBytes), as: UTF8.self)),
             album: nil,
@@ -79,10 +79,10 @@ extension SongInfo {
         return Parsed(song: song, artworkWithQuery: original)
     }
 
-    private static func playlistId(from canonical: String?) -> String? {
+    private static func playlistId(from canonical: String?) -> PlaylistID? {
         guard let canonical, let components = URLComponents(string: canonical) else { return nil }
         let list = components.queryItems?.first { $0.name == "list" }?.value
-        return list.flatMap { PlaylistID($0)?.rawValue }
+        return list.flatMap(PlaylistID.init)
     }
 
     func with(artworkURL: URL?, elapsed: TimeInterval, isPaused: Bool) -> SongInfo {

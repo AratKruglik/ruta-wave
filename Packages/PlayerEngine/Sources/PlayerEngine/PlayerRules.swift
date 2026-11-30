@@ -27,20 +27,19 @@ public enum PlayerRules {
         isMainFrame && scheme == "https" && host.lowercased() == playerHost && (port == 0 || port == 443)
     }
 
-    static func watchURL(videoId: String, playlistId: String? = nil) -> URL? {
-        guard VideoID(videoId) != nil, playlistId.map({ PlaylistID($0) != nil }) ?? true else { return nil }
+    static func watchURL(videoId: VideoID, playlistId: PlaylistID? = nil) -> URL? {
         var components = URLComponents()
         components.scheme = "https"
         components.host = playerHost
         components.path = "/watch"
-        components.queryItems = [URLQueryItem(name: "v", value: videoId)]
-        if let playlistId { components.queryItems?.append(URLQueryItem(name: "list", value: playlistId)) }
+        components.queryItems = [URLQueryItem(name: "v", value: videoId.rawValue)]
+        if let playlistId { components.queryItems?.append(URLQueryItem(name: "list", value: playlistId.rawValue)) }
         return components.url
     }
 
     /// The site ignores `authuser` on `/watch` and keeps the last account it switched to,
     /// so signed-in playback always goes through `/signin`, the site's own account switch, even for index 0.
-    static func loadURL(videoId: String, playlistId: String?, signedIn: Bool) -> URL? {
+    static func loadURL(videoId: VideoID, playlistId: PlaylistID?, signedIn: Bool) -> URL? {
         guard let watch = watchURL(videoId: videoId, playlistId: playlistId) else { return nil }
         guard signedIn else { return watch }
         guard let query = watch.query else { return nil }
@@ -87,7 +86,7 @@ public enum PlayerRules {
     static func bridgeCall(for command: PlayerCommand, queue: [QueueEntry], offset: Int = 0) -> (action: String, args: [Any])? {
         func row(_ index: Int) -> [Any]? {
             guard queue.indices.contains(index) else { return nil }
-            return [offset + index, queue[index].videoId, queue[index].playlistSetVideoId ?? NSNull()]
+            return [offset + index, queue[index].videoId.rawValue, queue[index].playlistSetVideoId ?? NSNull()]
         }
         switch command {
         case .play: return ("play", [])
@@ -109,8 +108,8 @@ public enum PlayerRules {
         case .playQueueItem(let index):
             return row(index).map { ("jump", $0) }
         case .enqueue(let videoIds, let playNext):
-            guard !videoIds.isEmpty, videoIds.count <= maxRestoredQueueItems, videoIds.allSatisfy({ VideoID($0) != nil }) else { return nil }
-            return ("enqueue", [videoIds, playNext])
+            guard !videoIds.isEmpty, videoIds.count <= maxRestoredQueueItems else { return nil }
+            return ("enqueue", [videoIds.map(\.rawValue), playNext])
         case .removeQueueItem(let index):
             guard !queue.indices.contains(index) || !queue[index].isCurrent else { return nil }
             return row(index).map { ("remove", $0) }
@@ -122,7 +121,7 @@ public enum PlayerRules {
     }
 
     /// The rows after the current one, which a reload would replace with the page's own queue.
-    static func upcomingVideoIds(_ queue: [QueueEntry]) -> [String] {
+    static func upcomingVideoIds(_ queue: [QueueEntry]) -> [VideoID] {
         guard let current = queue.firstIndex(where: \.isCurrent) else { return [] }
         return Array(queue[(current + 1)...].prefix(maxRestoredQueueItems).map(\.videoId))
     }

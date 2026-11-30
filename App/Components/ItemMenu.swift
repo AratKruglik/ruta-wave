@@ -96,7 +96,7 @@ struct ItemMenu: View {
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
                 toasts.show("Link copied")
             }
-        case .like: if case .track(let song) = item { nowPlaying.rate(videoId: song.videoId.rawValue, .like) }
+        case .like: if case .track(let song) = item { nowPlaying.rate(videoId: song.videoId, .like) }
         case .share: break
         case .removeFromPlaylist, .removeFromHistory, .removeFromQueue, .edit, .likeAll, .dislikeAll: break
         }

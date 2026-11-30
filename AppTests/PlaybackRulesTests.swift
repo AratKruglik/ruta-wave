@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 
 struct PlaybackRulesTests {
@@ -14,7 +15,7 @@ struct PlaybackRulesTests {
 
     private func queue(currentIndex: Int?, count: Int) -> [QueueEntry] {
         (0..<count).map {
-            QueueEntry(videoId: "v\($0)", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == currentIndex)
+            QueueEntry(videoId: VideoID(stringLiteral: "v\($0)"), title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == currentIndex)
         }
     }
 

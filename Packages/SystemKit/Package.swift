@@ -13,7 +13,10 @@ let package = Package(
                 .product(name: "PlayerEngine", package: "PlayerEngine"),
                 .product(name: "AppSettings", package: "AppSettings"),
                 .product(name: "Playback", package: "Music"),
+                .product(name: "SharedKernel", package: "Music"),
             ]),
-        .testTarget(name: "SystemKitTests", dependencies: ["SystemKit", .product(name: "Playback", package: "Music")]),
+        .testTarget(
+            name: "SystemKitTests",
+            dependencies: ["SystemKit", .product(name: "Playback", package: "Music"), .product(name: "SharedKernel", package: "Music")]),
     ]
 )

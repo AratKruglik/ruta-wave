@@ -1,6 +1,7 @@
 import Foundation
 import Playback
 import PlayerEngine
+import SharedKernel
 
 /// Keeps the system's Now Playing entry in step with the player and routes its controls back through the app.
 @MainActor
@@ -19,7 +20,7 @@ public final class SystemNowPlaying {
     }
 
     /// The album arrives after the details load, so a late answer for a previous track is dropped.
-    public func setAlbum(_ album: String?, for videoId: String) {
+    public func setAlbum(_ album: String?, for videoId: VideoID) {
         guard state?.videoId == videoId, state?.album != album else { return }
         state?.album = album
         push()

@@ -1,9 +1,10 @@
 import Foundation
 import Playback
+import SharedKernel
 import PlayerEngine
 
 struct NowPlayingState: Equatable, Sendable {
-    var videoId: String
+    var videoId: VideoID
     var title: String
     var artist: String
     var album: String?

@@ -1,11 +1,12 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 
 @testable import SystemKit
 
 struct TrackNotificationRulesTests {
-    static func song(_ id: String) -> SongInfo {
+    static func song(_ id: VideoID) -> SongInfo {
         NowPlayingRulesTests.song(id)
     }
 
@@ -15,7 +16,7 @@ struct TrackNotificationRulesTests {
         for event in events {
             let result = TrackNotificationRules.reduce(state, event)
             state = result.state
-            if let song = result.announce { announced.append(song.videoId) }
+            if let song = result.announce { announced.append(song.videoId.rawValue) }
         }
         return (state, announced)
     }

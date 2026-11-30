@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 import Testing
 @testable import PlayerEngine
 
@@ -53,14 +54,10 @@ struct PlayerRulesTests {
         #expect(PlayerRules.isAllowedMainFrameNavigation(url))
     }
 
-    @Test func loadURLRejectsBadIDs() {
-        #expect(PlayerRules.loadURL(videoId: "a&b", playlistId: nil, signedIn: true) == nil)
-    }
-
+    // The watch URL only takes typed ids, so a bad one is stopped before it can be built.
     @Test(arguments: ["a&list=evil", "a#b", "a=b", "", "a b", String(repeating: "a", count: 65)])
-    func watchURLRejectsBadIDs(_ id: String) {
-        #expect(PlayerRules.watchURL(videoId: id) == nil)
-        #expect(PlayerRules.watchURL(videoId: "ok", playlistId: id) == nil)
+    func badIDsCannotReachTheWatchURL(_ id: String) {
+        #expect(VideoID(id) == nil && PlaylistID(id) == nil)
     }
 
     @Test func artworkHosts() {

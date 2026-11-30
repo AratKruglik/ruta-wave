@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 
 @testable import Plugins
@@ -10,8 +11,8 @@ struct NotificationsPluginTests {
     private let player = FakePlayer()
     private let posting = FakePosting()
 
-    private func song(_ id: String) -> SongInfo {
-        SongInfo(videoId: id, title: id, artist: "A", artworkURL: nil, duration: 200, url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
+    private func song(_ id: VideoID) -> SongInfo {
+        SongInfo(videoId: id, title: id.rawValue, artist: "A", artworkURL: nil, duration: 200, url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
     }
 
     private func plugin(artwork: @escaping @Sendable (URL) async -> URL? = { _ in nil }) -> NotificationsPlugin {
