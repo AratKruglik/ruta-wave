@@ -210,7 +210,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: r
 .js .stage-window img { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s var(--ease); }
 .js .stage-window img.active { opacity: 1; }
 .timeline { display: none; }
-.js .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.js .timeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
 .timeline li { border-top: 3px solid var(--border); transition: border-color 0.4s var(--ease); }
 .timeline li.active { border-color: var(--tint); }
 .timeline button {
