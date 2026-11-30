@@ -107,7 +107,9 @@ Private individuals appear in real captures as playlist owners, uploaders and `f
 S5 scrub checklist (signed-in capture of `browse VLSE` and one continuation):
 
 - per-row `menu` (remove from Episodes for Later, Mark as played) is dropped by `scrub-fixture.py`
-- `playlistSetVideoId` and feedback tokens become `PLACEHOLDER_`
+- feedback tokens become `PLACEHOLDER_`
+- `playlistSetVideoId` is **not** replaced by `scrub-fixture.py`. Replace it by hand with a public value (e.g. `56B44F6D10557CC6` from `playlist.json`), and replace or drop its base64 copies in `multiSelectItem` (field 2) and `playerParams` `ygY…` (field 100). Decode one of each to check.
 - `videoPlaybackPositionFeedbackToken` becomes `PLACEHOLDER_FEEDBACK_n`
 - decide whether to keep or normalise the progress values
 - mask any show run by a private individual (`--mask` / `--mask-id`)
+- header: `facepile.avatarStackViewModel` (`text.content`, avatar `url`, any `browseEndpoint` under `rendererContext`) and any `straplineTextOne` / owner thumbnail carry the account holder, and neither the scrubber nor `FixturePrivacyTests` catches them. Set the name to `Placeholder Owner`, the avatar to `https://yt3.googleusercontent.com/placeholder=s48` and any channel id to `UCplaceholder0000000000000`, the values the other fixtures already use (`liked-music.json` shows the masked facepile).
