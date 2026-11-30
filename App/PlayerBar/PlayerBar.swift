@@ -1,5 +1,5 @@
 import Catalog
-import PlayerEngine
+import Playback
 import SharedKernel
 import SwiftUI
 
@@ -20,7 +20,7 @@ struct PlayerBar: View {
 
     private nonisolated static let volumeSliderMinBarWidth: CGFloat = 1100
 
-    private var player: any PlayerControlling { nowPlaying.player }
+    private var player: any PlayerPort { nowPlaying.player }
 
     var body: some View {
         HStack(spacing: Metrics.space16) {

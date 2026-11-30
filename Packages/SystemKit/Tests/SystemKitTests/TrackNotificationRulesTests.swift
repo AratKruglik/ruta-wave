@@ -1,5 +1,5 @@
 import Foundation
-import PlayerEngine
+import Playback
 import Testing
 
 @testable import SystemKit
@@ -9,7 +9,7 @@ struct TrackNotificationRulesTests {
         NowPlayingRulesTests.song(id)
     }
 
-    static func apply(_ events: [PlayerEvent], from state: TrackNotificationState = .init()) -> (TrackNotificationState, [String]) {
+    static func apply(_ events: [PlaybackEvent], from state: TrackNotificationState = .init()) -> (TrackNotificationState, [String]) {
         var state = state
         var announced: [String] = []
         for event in events {

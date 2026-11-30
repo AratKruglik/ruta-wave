@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import OSLog
-import PlayerEngine
+import Playback
 
 /// Starts and stops plugins to match their `plugins.<id>.enabled` setting. Each plugin has its own serial chain of transitions,
 /// so a plugin that fails or hangs in `start` never holds up another.
@@ -12,13 +12,13 @@ public final class PluginRegistry {
     public let plugins: [any Plugin]
     public private(set) var states: [String: RunState] = [:]
 
-    @ObservationIgnored private let player: any PlayerControlling
+    @ObservationIgnored private let player: any PlayerPort
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var wanted: [String: Bool] = [:]
     @ObservationIgnored private var transitions: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let logger = Logger(subsystem: "dev.kruhlyk.rutawave", category: "plugins")
 
-    public init(plugins: [any Plugin], player: any PlayerControlling, defaults: UserDefaults = .standard) {
+    public init(plugins: [any Plugin], player: any PlayerPort, defaults: UserDefaults = .standard) {
         self.plugins = plugins
         self.player = player
         self.defaults = defaults

@@ -1,8 +1,6 @@
-import Foundation
+import Playback
 
-public enum LikeStatus: Sendable, Equatable {
-    case like, dislike, indifferent
-
+extension LikeStatus {
     init?(page: String) {
         switch page {
         case "LIKE": self = .like
@@ -13,9 +11,7 @@ public enum LikeStatus: Sendable, Equatable {
     }
 }
 
-public enum RepeatMode: Sendable, Equatable {
-    case off, all, one
-
+extension RepeatMode {
     init?(page: String) {
         switch page {
         case "NONE": self = .off
@@ -24,8 +20,4 @@ public enum RepeatMode: Sendable, Equatable {
         default: return nil
         }
     }
-}
-
-public enum PlayerError: Sendable, Equatable {
-    case pageLoadFailed, playerTimeout, unavailable(videoId: String), contentProcessCrashed, signInRequired
 }

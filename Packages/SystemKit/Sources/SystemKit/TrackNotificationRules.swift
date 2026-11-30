@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import PlayerEngine
 
 public enum NotificationAuthorization: Sendable, Equatable {
@@ -18,7 +19,7 @@ public enum TrackNotificationRules {
     public static let maxArtworkBytes = 1_000_000
 
     /// A suppressed announce still counts as announced, so the track is not announced later.
-    public static func reduce(_ state: TrackNotificationState, _ event: PlayerEvent) -> (state: TrackNotificationState, announce: SongInfo?) {
+    public static func reduce(_ state: TrackNotificationState, _ event: PlaybackEvent) -> (state: TrackNotificationState, announce: SongInfo?) {
         var state = state
         switch event {
         case .songChanged(let song):

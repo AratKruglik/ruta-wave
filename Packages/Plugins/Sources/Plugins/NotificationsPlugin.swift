@@ -1,5 +1,4 @@
 import Foundation
-import PlayerEngine
 import SystemKit
 
 /// Posts a notification when the track changes.

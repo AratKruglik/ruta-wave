@@ -46,6 +46,8 @@ targets:
         product: SharedKernel
       - package: Music
         product: Catalog
+      - package: Music
+        product: Playback
       - package: AppSettings
       - package: InnerTube
       - package: PlayerEngine
@@ -102,7 +104,6 @@ targets:
       - App/Navigation/NavigationModel.swift
       - App/PlayerBar/PlaybackRules.swift
       - App/PlayerBar/NowPlayingModel.swift
-      - App/PlayerBar/PlayerControlling.swift
       - App/PlayerPage/TrackTabsLoader.swift
       - App/PlayerPage/TrackTabsModel.swift
       - App/Shell/SidebarLoader.swift
@@ -121,6 +122,8 @@ targets:
         product: SharedKernel
       - package: Music
         product: Catalog
+      - package: Music
+        product: Playback
       - package: PlayerEngine
       - package: InnerTube
       - package: AppSettings

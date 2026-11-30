@@ -1,5 +1,5 @@
 import Foundation
-import PlayerEngine
+import Playback
 import Testing
 
 struct PlaybackRulesTests {
@@ -12,9 +12,9 @@ struct PlaybackRulesTests {
         #expect(PlaybackRules.repeatSteps(from: from, to: to) == steps)
     }
 
-    private func queue(currentIndex: Int?, count: Int) -> [QueueItem] {
+    private func queue(currentIndex: Int?, count: Int) -> [QueueEntry] {
         (0..<count).map {
-            QueueItem(videoId: "v\($0)", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == currentIndex)
+            QueueEntry(videoId: "v\($0)", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == currentIndex)
         }
     }
 

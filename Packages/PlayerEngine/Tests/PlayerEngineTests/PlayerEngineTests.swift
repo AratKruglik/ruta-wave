@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import Testing
 @testable import PlayerEngine
 
@@ -117,7 +118,7 @@ struct PlayerEngineTests {
         #expect(engine.repeatMode == .all)
         #expect(engine.handle(.shuffle(true)) == .shuffleChanged(true))
         #expect(engine.isShuffled)
-        let items = [QueueItem(videoId: "abc", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)]
+        let items = [QueueEntry(videoId: "abc", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)]
         #expect(engine.handle(.queue(items, offset: 0)) == .queueChanged(items))
         #expect(engine.queue == items)
         #expect(engine.handle(.ad(true)) == .adChanged(true))

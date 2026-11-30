@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import PlayerEngine
 
 struct NowPlayingState: Equatable, Sendable {
@@ -15,7 +16,7 @@ struct NowPlayingState: Equatable, Sendable {
 
 enum NowPlayingRules {
     /// The new state, plus whether the system needs a push. A plain time tick updates `elapsed` silently.
-    static func reduce(_ state: NowPlayingState?, _ event: PlayerEvent) -> (state: NowPlayingState?, publish: Bool) {
+    static func reduce(_ state: NowPlayingState?, _ event: PlaybackEvent) -> (state: NowPlayingState?, publish: Bool) {
         if case .songChanged(let song) = event {
             let next = NowPlayingState(
                 videoId: song.videoId, title: song.title, artist: song.artist, album: nil, artworkURL: song.artworkURL,

@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import SharedKernel
 
 public enum PlayerRules {
@@ -83,7 +84,7 @@ public enum PlayerRules {
     /// The named page operation for a command, or nil when the command is not a page operation or is refused.
     /// A queue index travels with the identity of the row it was read from, so the page can refuse a stale index.
     /// `offset` is the page index of `queue[0]`, so a window into a long page queue still addresses the right row.
-    static func bridgeCall(for command: PlayerCommand, queue: [QueueItem], offset: Int = 0) -> (action: String, args: [Any])? {
+    static func bridgeCall(for command: PlayerCommand, queue: [QueueEntry], offset: Int = 0) -> (action: String, args: [Any])? {
         func row(_ index: Int) -> [Any]? {
             guard queue.indices.contains(index) else { return nil }
             return [offset + index, queue[index].videoId, queue[index].playlistSetVideoId ?? NSNull()]
@@ -121,7 +122,7 @@ public enum PlayerRules {
     }
 
     /// The rows after the current one, which a reload would replace with the page's own queue.
-    static func upcomingVideoIds(_ queue: [QueueItem]) -> [String] {
+    static func upcomingVideoIds(_ queue: [QueueEntry]) -> [String] {
         guard let current = queue.firstIndex(where: \.isCurrent) else { return [] }
         return Array(queue[(current + 1)...].prefix(maxRestoredQueueItems).map(\.videoId))
     }

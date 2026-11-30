@@ -2,12 +2,12 @@ import AppSettings
 import Catalog
 import Foundation
 import InnerTube
-import PlayerEngine
+import Playback
 import SharedKernel
 import Testing
 
 @MainActor
-private final class FakePlayer: PlayerControlling {
+private final class FakePlayer: PlayerPort {
     var song: SongInfo?
     var elapsed: TimeInterval = 0
     var isPaused = false
@@ -19,19 +19,19 @@ private final class FakePlayer: PlayerControlling {
     var like: LikeStatus = .indifferent
     var repeatMode: RepeatMode = .off
     var isShuffled = false
-    var queue: [PlayerQueueItem] = []
+    var queue: [QueueEntry] = []
     private(set) var sent: [PlayerCommand] = []
-    private var continuation: AsyncStream<PlayerEvent>.Continuation?
+    private var continuation: AsyncStream<PlaybackEvent>.Continuation?
 
     func send(_ command: PlayerCommand) { sent.append(command) }
 
-    func events() -> AsyncStream<PlayerEvent> {
-        let (stream, continuation) = AsyncStream<PlayerEvent>.makeStream()
+    func events() -> AsyncStream<PlaybackEvent> {
+        let (stream, continuation) = AsyncStream<PlaybackEvent>.makeStream()
         self.continuation = continuation
         return stream
     }
 
-    func emit(_ event: PlayerEvent) { continuation?.yield(event) }
+    func emit(_ event: PlaybackEvent) { continuation?.yield(event) }
 }
 
 @MainActor
@@ -82,8 +82,8 @@ private struct Harness {
     }
 }
 
-private func item(_ id: String, current: Bool) -> PlayerQueueItem {
-    PlayerQueueItem(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current)
+private func item(_ id: String, current: Bool) -> QueueEntry {
+    QueueEntry(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current)
 }
 
 private func nextResponse(for id: String, lyrics: String?, related: String?) -> WatchNext {
@@ -338,8 +338,8 @@ struct NowPlayingModelTests {
     @Test func queueRowDurationsComeFromThePlayer() {
         let h = Harness()
         h.player.queue = [
-            PlayerQueueItem(videoId: "long", title: "T", artist: "A", artworkURL: nil, duration: 3782, isCurrent: true),
-            PlayerQueueItem(videoId: "short", title: "T", artist: "A", artworkURL: nil, duration: 185, isCurrent: false)
+            QueueEntry(videoId: "long", title: "T", artist: "A", artworkURL: nil, duration: 3782, isCurrent: true),
+            QueueEntry(videoId: "short", title: "T", artist: "A", artworkURL: nil, duration: 185, isCurrent: false)
         ]
         #expect(h.model.queueSongs.map(\.duration) == [.seconds(3782), .seconds(185)])
     }

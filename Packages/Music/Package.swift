@@ -7,11 +7,13 @@ let package = Package(
     products: [
         .library(name: "SharedKernel", targets: ["SharedKernel"]),
         .library(name: "Catalog", targets: ["Catalog"]),
+        .library(name: "Playback", targets: ["Playback"]),
     ],
     dependencies: [],
     targets: [
         .target(name: "SharedKernel", dependencies: []),
         .target(name: "Catalog", dependencies: ["SharedKernel"]),
+        .target(name: "Playback", dependencies: []),
         .testTarget(name: "SharedKernelTests", dependencies: ["SharedKernel"]),
     ]
 )

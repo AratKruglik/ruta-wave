@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PlayerEvent: Sendable, Equatable {
+public enum PlaybackEvent: Sendable, Equatable {
     case ready
     case songChanged(SongInfo)
     case playbackChanged(isPaused: Bool, elapsed: TimeInterval)
@@ -10,7 +10,7 @@ public enum PlayerEvent: Sendable, Equatable {
     case likeChanged(LikeStatus)
     case repeatChanged(RepeatMode)
     case shuffleChanged(Bool)
-    case queueChanged([QueueItem])
+    case queueChanged([QueueEntry])
     case adChanged(Bool)
     case error(PlayerError)
     case stopped

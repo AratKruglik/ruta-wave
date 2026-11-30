@@ -1,5 +1,6 @@
 #if DEBUG
 import Catalog
+import Playback
 import PlayerEngine
 import SwiftUI
 

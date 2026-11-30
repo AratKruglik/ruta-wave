@@ -1,12 +1,12 @@
 import Foundation
+import Playback
 import os
-import PlayerEngine
 import SystemKit
 
 @testable import Plugins
 
 @MainActor
-final class FakePlayer: PlayerControlling {
+final class FakePlayer: PlayerPort {
     var song: SongInfo?
     let elapsed: TimeInterval = 0
     let isPaused = false
@@ -18,23 +18,23 @@ final class FakePlayer: PlayerControlling {
     let like = LikeStatus.indifferent
     let repeatMode = RepeatMode.off
     let isShuffled = false
-    let queue: [QueueItem] = []
+    let queue: [QueueEntry] = []
 
-    private let live = OSAllocatedUnfairLock(initialState: [UUID: AsyncStream<PlayerEvent>.Continuation]())
+    private let live = OSAllocatedUnfairLock(initialState: [UUID: AsyncStream<PlaybackEvent>.Continuation]())
 
     var liveStreams: Int { live.withLock { $0.count } }
 
     func send(_ command: PlayerCommand) {}
 
-    func events() -> AsyncStream<PlayerEvent> {
+    func events() -> AsyncStream<PlaybackEvent> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream<PlayerEvent>.makeStream()
+        let (stream, continuation) = AsyncStream<PlaybackEvent>.makeStream()
         live.withLock { $0[id] = continuation }
         continuation.onTermination = { [live] _ in live.withLock { $0[id] = nil } }
         return stream
     }
 
-    func emit(_ event: PlayerEvent) {
+    func emit(_ event: PlaybackEvent) {
         live.withLock { $0.values }.forEach { $0.yield(event) }
     }
 }
@@ -55,7 +55,7 @@ final class FakePlugin<ID: FakeID>: Plugin {
     var startGate: Gate?
     private(set) var starts = 0
     private(set) var stops = 0
-    private var events: AsyncStream<PlayerEvent>?
+    private var events: AsyncStream<PlaybackEvent>?
 
     func start(context: PluginContext) async throws {
         starts += 1

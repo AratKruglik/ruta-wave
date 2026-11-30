@@ -2,6 +2,7 @@ import Auth
 import Foundation
 import Observation
 import OSLog
+import Playback
 import WebKit
 
 @MainActor @Observable
@@ -16,14 +17,14 @@ public final class PlayerEngine {
     public private(set) var like = LikeStatus.indifferent
     public private(set) var repeatMode = RepeatMode.off
     public private(set) var isShuffled = false
-    public private(set) var queue: [QueueItem] = []
+    public private(set) var queue: [QueueEntry] = []
     @ObservationIgnored var queueOffset = 0
     public private(set) var isAd = false
     public private(set) var isBuffering = false
     /// Set by the app: the engine has no InnerTube dependency, so a like is written through this closure.
     @ObservationIgnored public var rate: (@MainActor (_ videoId: String, _ status: LikeStatus) async throws -> Void)?
 
-    @ObservationIgnored private var continuations: [UUID: AsyncStream<PlayerEvent>.Continuation] = [:]
+    @ObservationIgnored private var continuations: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
     @ObservationIgnored private var songTask: Task<Void, Never>?
     @ObservationIgnored var isEphemeral = true
     @ObservationIgnored private let isReachable: @Sendable (URL) async -> Bool
@@ -56,9 +57,9 @@ public final class PlayerEngine {
         delegate.engine = self
     }
 
-    public func events() -> AsyncStream<PlayerEvent> {
+    public func events() -> AsyncStream<PlaybackEvent> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream<PlayerEvent>.makeStream(bufferingPolicy: .bufferingNewest(64))
+        let (stream, continuation) = AsyncStream<PlaybackEvent>.makeStream(bufferingPolicy: .bufferingNewest(64))
         continuations[id] = continuation
         continuation.onTermination = { [weak self] _ in
             Task { @MainActor in self?.continuations[id] = nil }
@@ -276,7 +277,7 @@ public final class PlayerEngine {
         navigate(to: url, in: webView)
     }
 
-    func handle(_ message: BridgeMessage) -> PlayerEvent? {
+    func handle(_ message: BridgeMessage) -> PlaybackEvent? {
         switch message {
         case .ready:
             isReady = true
@@ -376,7 +377,7 @@ public final class PlayerEngine {
     }
 
     @discardableResult
-    private func emit(_ event: PlayerEvent) -> PlayerEvent {
+    private func emit(_ event: PlaybackEvent) -> PlaybackEvent {
         switch event {
         case .songChanged(let song):
             Self.log.info("songChanged id=\(song.videoId, privacy: .private(mask: .hash)) title=\(song.title, privacy: .private) artist=\(song.artist, privacy: .private)")
