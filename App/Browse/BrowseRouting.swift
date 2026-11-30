@@ -3,6 +3,8 @@ import Catalog
 extension BrowseTarget {
     static let moodCategoryId = "FEmusic_moods_and_genres_category"
 
+    static let libraryPodcasts = BrowseTarget(browseId: "FEmusic_library_non_music_audio_list")
+
     static func moodCategory(params: String) -> BrowseTarget {
         BrowseTarget(browseId: moodCategoryId, params: params)
     }
@@ -20,6 +22,7 @@ extension Route {
         case BrowseTarget.charts.browseId: self = .explore(.charts)
         case BrowseTarget.moodsAndGenres.browseId: self = .explore(.moods)
         case _ where id.hasPrefix("VL"): self = .playlist(browseId: id)
+        case _ where id.hasPrefix("MPSP"): self = .podcast(browseId: id)
         case _ where id.hasPrefix("MPREb"): self = .album(browseId: id, params: target.params)
         // "Live performances" and "Playlists by …" Show all carry params and are browse pages, not the artist page.
         case _ where id.hasPrefix("UC") && target.params == nil: self = .artist(channelId: id)
@@ -29,7 +32,7 @@ extension Route {
 }
 
 extension MusicItem {
-    /// Nil when a click plays the item: songs, videos and radio cards (`RD…`, which have no page).
+    /// Nil when a click plays the item: songs, videos, episodes and radio cards (`RD…`, which have no page).
     var route: Route? {
         switch self {
         case .track: nil
@@ -37,6 +40,8 @@ extension MusicItem {
         case .artist(let artist): .artist(channelId: artist.browseId)
         case .playlist(let playlist): playlist.browseId.hasPrefix("VL") ? .playlist(browseId: playlist.browseId) : nil
         case .link(let link): Route(target: link.target)
+        case .podcast(let podcast): .podcast(browseId: podcast.browseId)
+        case .episode: nil
         }
     }
 
@@ -48,6 +53,8 @@ extension MusicItem {
         case .artist(let artist): artist.browseId
         case .playlist(let playlist): playlist.browseId
         case .link(let link): link.target.browseId + (link.target.params ?? "")
+        case .podcast(let podcast): podcast.browseId
+        case .episode(let episode): episode.videoId.rawValue
         }
     }
 }

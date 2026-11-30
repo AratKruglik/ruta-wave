@@ -7,13 +7,18 @@ struct SectionRoot: View {
     @Environment(BrowseStore.self) private var store
 
     var body: some View {
-        if section == .library, !isSignedIn {
-            LibraryGuestView(onSignIn: requestSignIn.perform)
+        if section.requiresAccount, !isSignedIn {
+            if section == .podcasts {
+                LibraryGuestView(message: "Sign in to see your saved podcasts and Episodes for Later.", onSignIn: requestSignIn.perform)
+            } else {
+                LibraryGuestView(onSignIn: requestSignIn.perform)
+            }
         } else {
             switch section {
             case .home: HomeScreen()
             case .explore: ExploreScreen()
             case .library: LibraryScreen(model: store.library).id(store.generation)
+            case .podcasts: PodcastsScreen(model: store.podcasts).id(store.generation)
             }
         }
     }

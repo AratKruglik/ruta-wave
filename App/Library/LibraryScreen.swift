@@ -237,6 +237,7 @@ private struct NewPlaylistCard: View {
 }
 
 struct LibraryGuestView: View {
+    var message: LocalizedStringKey = "Sign in to see your playlists, songs, albums and artists in one place."
     let onSignIn: () -> Void
 
     var body: some View {
@@ -245,7 +246,7 @@ struct LibraryGuestView: View {
                 .font(.rwShelfTitle)
                 .foregroundStyle(.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("Sign in to see your playlists, songs, albums and artists in one place.")
+            Text(message)
                 .font(.rwBody)
                 .foregroundStyle(.textSecondary)
                 .multilineTextAlignment(.center)
@@ -265,6 +266,8 @@ private extension MusicItem {
         case .playlist(let playlist): playlist.browseId
         case .artist(let artist): artist.browseId
         case .link(let link): link.title
+        case .podcast(let podcast): podcast.browseId
+        case .episode(let episode): episode.videoId.rawValue
         }
     }
 }

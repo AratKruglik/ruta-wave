@@ -8,7 +8,12 @@ public protocol LibraryRepository: Sendable {
     func libraryReload(_ token: String) async throws -> LibraryPage
     func libraryContinuation(_ token: String) async throws -> Page<MusicItem>
     func history() async throws -> [HistoryDay]
+    /// Never contains `BrowseTarget.episodesForLater`.
     func sidebarPlaylists() async throws -> [Playlist]
+    /// "Episodes for Later" (`BrowseTarget.episodesForLater`), in server order. Episode rows only: any other row is dropped.
+    /// Signed-in only: the caller gates on the session (a guest result is undefined).
+    func episodesForLater() async throws -> Page<Episode>
+    func episodesForLaterContinuation(_ token: String) async throws -> Page<Episode>
 }
 
 /// Changes to the user's library. Every call needs a signed-in session and is never retried.

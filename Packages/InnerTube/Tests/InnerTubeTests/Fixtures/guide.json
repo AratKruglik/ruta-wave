@@ -94,6 +94,27 @@
      {
       "guideEntryRenderer": {
        "formattedTitle": {
+        "simpleText": "Episodes for Later"
+       },
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "VLSE"
+        }
+       },
+       "thumbnail": {
+        "thumbnails": [
+         {
+          "height": 48,
+          "url": "https://yt3.googleusercontent.com/placeholder=s48",
+          "width": 48
+         }
+        ]
+       }
+      }
+     },
+     {
+      "guideEntryRenderer": {
+       "formattedTitle": {
         "simpleText": "Placeholder playlist 1"
        },
        "navigationEndpoint": {

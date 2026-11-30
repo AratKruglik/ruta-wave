@@ -99,7 +99,7 @@ struct EntityHeader: View {
         layout {
             ArtworkImage(
                 url: header.thumbnailURL, width: Metrics.entityCover, height: Metrics.entityCover, cornerRadius: Metrics.radiusCover,
-                placeholderSymbol: model.playlistBrowseId == Route.likedMusicBrowseId ? "heart.fill" : "music.note")
+                placeholderSymbol: placeholderSymbol)
             VStack(alignment: .leading, spacing: Metrics.space12) {
                 HStack(spacing: Metrics.space8) {
                     Text(header.title)
@@ -119,6 +119,10 @@ struct EntityHeader: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var placeholderSymbol: String {
+        if model.isPodcast { "mic" } else if model.playlistBrowseId == Route.likedMusicBrowseId { "heart.fill" } else { "music.note" }
     }
 
     private var owners: some View {
@@ -149,9 +153,11 @@ struct EntityHeader: View {
                     .contentShape(Circle())
             }
             .buttonStyle(IconButtonStyle())
-            .help("Play (⌥-click to shuffle)")
-            .accessibilityLabel("Play")
-            CircleIconButton(symbol: "shuffle", label: "Shuffle") { nowPlaying.play(model.shuffleTarget) }
+            .help(model.isPodcast ? "Play latest" : "Play (⌥-click to shuffle)")
+            .accessibilityLabel(model.isPodcast ? "Play latest" : "Play")
+            if !model.isPodcast {
+                CircleIconButton(symbol: "shuffle", label: "Shuffle") { nowPlaying.play(model.shuffleTarget) }
+            }
             if model.canSave {
                 CircleIconButton(
                     symbol: isSaved ? "bookmark.fill" : "bookmark", label: isSaved ? "Remove from library" : "Save to library",
@@ -159,7 +165,7 @@ struct EntityHeader: View {
                 ) {
                     if nowPlaying.isSignedIn { model.toggleSaved() } else { isSavePromptShown = true }
                 }
-                .guestPrompt(isPresented: $isSavePromptShown, reason: "Sign in to save to your library", onSignIn: requestSignIn.perform)
+                .guestPrompt(isPresented: $isSavePromptShown, reason: model.isPodcast ? "Sign in to save podcasts" : "Sign in to save to your library", onSignIn: requestSignIn.perform)
             }
             if let url = model.shareURL {
                 CircleIconButton(symbol: "link", label: "Share") {
@@ -190,7 +196,7 @@ struct EntityHeader: View {
         switch model.kind {
         case .album(let target): .album(Album(browseId: target.browseId, title: header.title, playTarget: model.playTarget))
         case .playlist(let browseId): .playlist(Playlist(browseId: browseId, title: header.title, playTarget: model.playTarget))
-        case .artist: nil
+        case .artist, .podcast: nil
         }
     }
 
@@ -218,6 +224,7 @@ struct EntityHeader: View {
     }
 
     private func play() {
-        nowPlaying.play(NSEvent.modifierFlags.contains(.option) ? model.shuffleTarget : model.playTarget)
+        let shuffles = !model.isPodcast && NSEvent.modifierFlags.contains(.option)
+        nowPlaying.play(shuffles ? model.shuffleTarget : model.playTarget)
     }
 }

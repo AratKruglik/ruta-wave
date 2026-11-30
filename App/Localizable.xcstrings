@@ -1,6 +1,176 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Podcast" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подкаст"
+          }
+        }
+      }
+    },
+    "Podcasts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подкасти"
+          }
+        }
+      }
+    },
+    "Episodes" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Епізоди"
+          }
+        }
+      }
+    },
+    "Play latest" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слухати останній"
+          }
+        }
+      }
+    },
+    "Couldn't load this podcast" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося завантажити подкаст"
+          }
+        }
+      }
+    },
+    "This podcast isn't available" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей подкаст недоступний"
+          }
+        }
+      }
+    },
+    "This podcast has no episodes" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому подкасті немає епізодів"
+          }
+        }
+      }
+    },
+    "Podcasts you save appear here" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут з'являться подкасти, які ви збережете"
+          }
+        }
+      }
+    },
+    "Saved shows" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережені шоу"
+          }
+        }
+      }
+    },
+    "Episodes for Later" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Епізоди на потім"
+          }
+        }
+      }
+    },
+    "Episodes you save for later appear here" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут з'являться епізоди, які ви збережете на потім"
+          }
+        }
+      }
+    },
+    "Couldn't load your podcasts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося завантажити ваші подкасти"
+          }
+        }
+      }
+    },
+    "Sign in to see your saved podcasts and Episodes for Later." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увійдіть, щоб бачити збережені подкасти та епізоди на потім."
+          }
+        }
+      }
+    },
+    "Sign in to save podcasts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увійдіть, щоб зберігати подкасти"
+          }
+        }
+      }
+    },
+    "Use the podcast host as the artist" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати ведучого подкасту як виконавця"
+          }
+        }
+      }
+    },
+    "Off shows the channel owner. Applies from the next episode." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо вимкнено, показується власник каналу. Діє з наступного епізоду."
+          }
+        }
+      }
+    },
+    "Played %lld%%" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослухано %lld%%"
+          }
+        }
+      }
+    },
     "“%@” will be removed from your library. You can save it again later." : {
       "localizations" : {
         "uk" : {

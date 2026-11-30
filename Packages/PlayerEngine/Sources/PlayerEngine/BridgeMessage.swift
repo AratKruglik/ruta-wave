@@ -35,7 +35,7 @@ enum BridgeMessage: Equatable {
         let videoId: String?
     }
 
-    static func decode(_ body: Any) -> BridgeMessage? {
+    static func decode(_ body: Any, usePodcastParticipantAsArtist: Bool = false) -> BridgeMessage? {
         guard let string = body as? String, string.utf8.count <= maxBytes else { return nil }
         let data = Data(string.utf8)
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: data) else { return nil }
@@ -44,7 +44,7 @@ enum BridgeMessage: Equatable {
         case "ready":
             return .ready
         case "song":
-            return SongInfo.parse(data).map { .song($0.song, artworkWithQuery: $0.artworkWithQuery) }
+            return SongInfo.parse(data, usePodcastParticipantAsArtist: usePodcastParticipantAsArtist).map { .song($0.song, artworkWithQuery: $0.artworkWithQuery) }
         case "playback":
             guard let paused = envelope.paused, let time = envelope.time else { return nil }
             return .playback(isPaused: paused, elapsed: time)

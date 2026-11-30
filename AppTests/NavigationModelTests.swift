@@ -87,6 +87,20 @@ struct NavigationModelTests {
         #expect(model.selection == .home)
     }
 
+    @Test func dropAccountRoutesLeavesPodcasts() {
+        let model = NavigationModel()
+        model.select(.podcasts)
+        model.push(.podcast(browseId: "MPSPPLa"))
+        model.dropAccountRoutes()
+        #expect(model.path(for: .podcasts).isEmpty)
+        #expect(model.selection == .home)
+    }
+
+    @Test func guestStartingPagePodcastsOpensHome() {
+        let model = NavigationModel.restored(from: nil, isSignedIn: false, startingPage: .podcasts)
+        #expect(model.selection == .home)
+    }
+
     @Test func dropAccountRoutesFiltersForward() {
         let model = NavigationModel()
         model.push(.history)

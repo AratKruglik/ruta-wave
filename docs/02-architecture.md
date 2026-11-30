@@ -32,7 +32,7 @@ RutaWave.app
 │                     the in-app language override reaches every string)
 ├─ Packages/Music   — the domain
 │  ├─ SharedKernel  — typed ids (`VideoID`, `PlaylistID`, `BrowseID`, `ChannelID`), `SessionProvider`, `RemoteFailure`
-│  ├─ Catalog       — tracks, albums, artists, playlists, shelves, search; port `CatalogRepository`
+│  ├─ Catalog       — tracks, albums, artists, playlists, podcasts and episodes, shelves, search; port `CatalogRepository` (`podcast`, `podcastContinuation`)
 │  ├─ Playback      — player contract, `PlaybackSession`, `PlaybackService`, up-next details (`WatchNext`);
 │  │                  ports `PlayerPort`, `PlaybackSettings`, `UpNextRepository`
 │  ├─ Library       — library pages, history, ratings, playlist edits, `LibraryService`, `PlaylistUndo`;
@@ -448,7 +448,7 @@ A typed wrapper over `UserDefaults`. Mapping to the original's options:
 | `language` | `appLanguage`: `system` (default), `en`, `uk`; written as `AppleLanguages` in the app's defaults domain (removed for `system`); applies after a relaunch |
 | `proxy` | system proxy; no separate option |
 | `likeButtons`, `swapLikeButtonsOrder` | `showDislikeButton` |
-| `usePodcastParticipantAsArtist` | not needed (podcasts out of scope, #7) |
+| `usePodcastParticipantAsArtist` | `usePodcastParticipantAsArtist` (default off = the channel owner `pageOwnerDetails.name` is the artist of an episode, on = `videoDetails.author`, the show), applied by `SongInfoParser` from the next song (#57) |
 | `autoUpdates` | Sparkle (#109): `updateChannel` (`stable` / `beta`; unset follows the running build, a version with `-` means beta) and `updateNotifications` (on). Automatic checks and downloads are Sparkle's own `SUEnableAutomaticChecks` / `SUAutomaticallyUpdate` keys; checks default to on via `Info.plist` |
 | `hideMenu`, `removeUpgradeButton`, `themes`, `disableHardwareAcceleration`, `overrideUserAgent`, `autoResetAppCache`, `restartOnConfigChanges` | not needed in a native UI |
 | `plugins.<id>` | `plugins.<id>.enabled` plus the plugin's own keys |

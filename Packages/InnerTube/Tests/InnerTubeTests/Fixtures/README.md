@@ -41,6 +41,11 @@ Guest Home, Explore, New releases and mood content follows the capturer's IP add
 | `lyrics.json` | `browse`: `{"browseId":"MPLYt_yXhSI4FCUo6-1"}`. **The lyric text is replaced** by placeholder lines (copyright): the `\r\n` line breaks, the blank line and the "Source: LyricFind" footer are kept. | one description |
 | `lyrics-none.json` | `browse`: `{"browseId":"MPLYt_ob5cslgCNc0-5"}`. "Lyrics not available" message. | as returned |
 | `related.json` | `browse`: `{"browseId":"MPTRt_yXhSI4FCUo6-1"}` | 6 sections, 2 items each. Every card of a private individual (a user playlist, a user upload) was removed. |
+| `podcast.json` | `browse`: `{"browseId":"MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"}` (a public show, 2026-11-30). Header without a play button or description, Save as `toggleButtonRenderer`, the sort chips kept (the parser ignores them). | 3 episode rows and the trailing continuation |
+| `podcast-continuation.json` | `browse`: `{"continuation": <token from podcast>}` plus the visitor header. A `musicShelfContinuation`, not the playlist `onResponseReceivedActions` shape. | 3 rows and a token |
+| `podcast-missing.json` | `browse`: `{"browseId":"MPSPPLdoesnotexist0000000000000000000"}`. HTTP 200 and no `contents` key. | as returned |
+| `search-episodes.json` | `search`: `{"query":"joe rogan","params":"EgWKAQJIAWoSEAUQCRADEAQQEBAKEA4QFRAR"}` (Episodes filter) | 3 rows and a token |
+| `search-podcasts.json` | `search`: `{"query":"joe rogan","params":"EgWKAQJQAWoSEAUQCRADEAQQEBAKEA4QFRAR"}` (Podcasts filter) | 3 rows and a token |
 
 ## Synthetic files
 
@@ -55,14 +60,17 @@ These shapes only occur when signed in or could not be reproduced as a guest. Th
 | `playlist-suggestions.json` | The section-list continuation of an own playlist: `sectionListContinuation` holding a "Suggestions" `musicShelfRenderer`. Shape after `ytmusicapi`. |
 | `liked-music.json` | `VLLM` signed in: two-column "Liked music" header without an owner link, 2 tracks and a trailing continuation |
 | `library-playlists.json` | `FEmusic_liked_playlists`: the header of a signed-in capture (2026-11-23): a `musicSideAlignedItemRenderer` with an icon-only chip back to `FEmusic_library_landing`, the section's own chip and a `musicSortFilterButtonRenderer` whose options reload by `browseSectionListReloadEndpoint`; a grid with the "New playlist" card, Liked music (`VLLM`), a playlist and a continuation. Placeholder data. |
-| `library-landing.json` | `FEmusic_library_landing`: the same header shape with every section chip, Podcasts and Profiles included (both dropped). Placeholder data. |
+| `library-landing.json` | `FEmusic_library_landing`: the same header shape with every section chip, Podcasts and Profiles included (Profiles is dropped). **The section ids are unverified**: the owner capture S2 is pending. Placeholder data. |
 | `library-reload.json` | A sort reload (`browse` with the option's `continuation`): `sectionListContinuation` that repeats the header with the chosen order as the button title, and a grid. Placeholder data. |
 | `library-songs.json` | `FEmusic_liked_videos`: a `musicShelfRenderer` directly in the section list with a song, a video and a continuation |
-| `library-albums.json` | `FEmusic_liked_albums`: a grid of 2 albums and a podcast show (skipped) |
+| `library-albums.json` | `FEmusic_liked_albums`: a grid of 2 albums and a podcast show (kept as a podcast; its place in Albums is a guess) |
+| `library-podcasts.json` | `FEmusic_library_non_music_audio_list`: the `library-playlists.json` header with the Podcasts chip selected, and a grid of 2 saved shows (`MPSP…`) plus a continuation. **Hand-written, never captured signed in (owner capture S1 pending)**: the card shape is the guest show card of `search-podcasts.json`. Replace with a scrubbed capture. |
 | `library-artists.json` | `FEmusic_library_corpus_track_artists`: a shelf of 2 artist rows in an `itemSectionRenderer`. As in a signed-in capture, rows open `MUSIC_PAGE_TYPE_LIBRARY_ARTIST` with `MPLA` + channel id, and the header adds a Subscriptions chip. |
 | `library-subscriptions.json` | `FEmusic_library_corpus_artists`: a shelf of 2 artist rows |
 | `library-continuation.json` | A library continuation: `gridContinuation` with one playlist and no token |
-| `guide.json` | `guide` signed in: Home, Explore and Library, then Liked music (`VLLM`) and 2 placeholder playlists. Shape after `youtubei.js` (`GuideSection`, `GuideEntry`). It has no owner field. |
+| `episodes-for-later.json` | `browse`: `{"browseId":"VLSE"}` signed in: the `playlist.json` envelope with 2 episode rows, 1 music track row (dropped) and a track continuation. **Hand-written, never captured signed in (owner capture S5 pending)**: row shape copied from `search-episodes.json`, envelope from `playlist.json`. Replace with a scrubbed capture. If the real shelf is a `musicShelfRenderer` the parser returns an empty page, so check this first. |
+| `episodes-for-later-continuation.json` | `browse` with the `episodes-for-later.json` token: the `playlist-continuation.json` envelope with 1 episode row and no token. **Hand-written (S5 pending)**, same provenance. Replace with a scrubbed capture. |
+| `guide.json` | `guide` signed in: Home, Explore and Library, then Liked music (`VLLM`) and 2 placeholder playlists. Shape after `youtubei.js` (`GuideSection`, `GuideEntry`). It has no owner field. It also holds a synthetic `VLSE` "Episodes for Later" entry, which the sidebar must drop. |
 | `history.json` | `FEmusic_history`: "Today" with 2 rows that carry a `REMOVE_FROM_HISTORY` menu item with a `PLACEHOLDER_FEEDBACK_*` token, "Yesterday" with a row that has no token. Shape after `ytmusicapi` (`get_history`). |
 | `next-counterpart.json` | A radio queue with one `playlistPanelVideoWrapperRenderer` (a song with its video counterpart) and a plain row. A guest never received this shape. Shape after `ytmusicapi` (`parse_watch_playlist`). |
 | `playlist-create.json` | `playlist/create` response with a placeholder `playlistId`. Shape after `ytmusicapi` (`create_playlist`). |
@@ -95,3 +103,11 @@ These shapes only occur when signed in or could not be reproduced as a guest. Th
 
 Private individuals appear in real captures as playlist owners, uploaders and `facepile` entries. Only YouTube Music-owned (`RDCLAK…`) and artist-owned (`OLAK…`) playlists were captured. For the history capture steps, keep each `REMOVE_FROM_HISTORY` item (its token stays a `PLACEHOLDER_FEEDBACK_*` value, the other menu items are dropped) and replace titles and IDs with public catalogue items. Check `python3 -I Scripts/test_scrub_fixture.py` after every change to the scrubber.
 | `search-artist-subscribe.json` | A signed-in unfiltered search whose artist top-result card carries a `subscribeButtonRenderer` in `buttons[]` after Shuffle and Mix. The renderer shape is copied from artist.json's `header.subscriptionButton.subscribeButtonRenderer`. Its placement in `buttons[]` is an **assumption** (no signed-in search capture exists). Replace with a scrubbed signed-in capture. |
+
+S5 scrub checklist (signed-in capture of `browse VLSE` and one continuation):
+
+- per-row `menu` (remove from Episodes for Later, Mark as played) is dropped by `scrub-fixture.py`
+- `playlistSetVideoId` and feedback tokens become `PLACEHOLDER_`
+- `videoPlaybackPositionFeedbackToken` becomes `PLACEHOLDER_FEEDBACK_n`
+- decide whether to keep or normalise the progress values
+- mask any show run by a private individual (`--mask` / `--mask-id`)

@@ -50,9 +50,10 @@ sidebar playlist list (replaced by the sign-in card) and the avatar menu.
 - Routes: `home`, `explore`, `explore.newReleases`, `explore.charts`,
   `explore.moods`, `explore.mood(params)`, `library(section)`, `search(query,
   filter)`, `album(browseId)`, `artist(channelId)`, `playlist(playlistId)`,
-  `more(browseId, params)` (a "More" list of a shelf). Podcast deep links
-  (`music.youtube.com/podcast/…`, `browse/MPSP…`) have no route; stage 5.4 opens
-  them in the browser.
+  `more(browseId, params)` (a "More" list of a shelf), `podcast(browseId)`
+  (`MPSP…`). Podcast deep links (`music.youtube.com/podcast/…`,
+  `browse/MPSP…`) open the show page; `browse/MPED…` plays the episode, because
+  there is no episode page (#57).
   The player page is an overlay, not a route.
 - One `NavigationStack` per sidebar section; switching sections keeps each
   stack, re-selecting the active section pops it to the root. **[decision]**
@@ -130,8 +131,9 @@ hides silently (suggestions are optional).
 **Shows**
 1. Filter chips: All, Songs, Videos, Albums, Artists, Community playlists,
    Featured playlists (labels come from the response; only the ones it offers
-   are shown) **[known]**. The Podcasts, Episodes and Profiles filters are never
-   shown, even when offered; the parser drops them by `params`, not by label (#7).
+   are shown) **[known]**. Podcasts and Episodes are shown like any other filter
+   (#57). The Profiles filter is never shown, even when offered; the parser drops
+   it by `params`, not by label (#7).
 2. With **All**: the top result card (large artwork, type, title, subtitle,
    **Play** / **Shuffle** and **Radio** buttons; **Subscribe** for an artist is
    pending the parser reading the subscription state), then one section per
@@ -158,7 +160,7 @@ choosing All on a Show all page goes back instead of stacking a second All.
 ## 4. Sidebar
 
 ### 4.1. Navigation items
-Home (⌘1), Explore (⌘2), Library (⌘3). Clicking the selected item pops its
+Home (⌘1), Explore (⌘2), Library (⌘3), **Podcasts** (signed in; between Library and the playlist list). Clicking the selected item pops its
 stack to the root and scrolls to the top. **Stage:** 4.1.
 
 ### 4.2. New playlist
@@ -255,7 +257,7 @@ because the response has none; the screen is otherwise the same.
 Subscriptions (offered sections come from the response) — and a sort
 popup (Recently added, Recently played, A–Z, Z–A). Default section: Playlists
 as a grid with a "New playlist" card first and "Liked music" second.
-Podcasts and Uploads sections are never shown, even when offered (#7).
+Podcasts is not a Library section; saved shows are on the sidebar Podcasts page (#57). Uploads and Profiles sections are never shown, even when offered (#7).
 
 | Section | Shows | Data **[known]** |
 |---|---|---|
@@ -287,7 +289,7 @@ redirects to sign-in **[observed]**).
 
 ### 8.1. Playlist
 **Shows** (07 §6.8): cover, title, owner (link to the channel), "Playlist •
-year", "N songs • duration" (uploaded tracks and podcast episodes are skipped, so the count can exceed the rows, #7), description; action row; the track list
+year", "N songs • duration" (uploaded tracks and podcast episodes are skipped by decision, so the count can exceed the rows, #7, #57), description; action row; the track list
 (`detailed`); for own playlists a "Suggestions" shelf at the end with
 **Add** buttons **[observed]**.
 
@@ -328,7 +330,9 @@ link; `numbered` rows; actions: Play, Shuffle, Save to library, Share, ⋮
 (Start radio, Play next, Add to queue, Save to playlist, Go to artist,
 Like all / Dislike all). Below the list: release date / track count / label
 footer, "Other versions" and "More from <artist>" shelves **[observed]**.
-**Data:** `browse MPREb…` **[known]**. **Stage:** 2.3, 4.4.
+**Data:** `browse MPREb…` **[known]**. The `VLSE` Episodes for Later auto-playlist is never listed (it lives on the Podcasts page).
+
+**Stage:** 2.3, 4.4.
 
 ### 8.3. Artist
 **Shows** (07 §6.9): header with Shuffle, Radio, Subscribe (+ count); "Top
@@ -342,8 +346,21 @@ Playlists, About (description, view count) **[observed]**.
 playback without leaving the page.
 **Stage:** 2.3, 4.4.
 
-### 8.4. Podcast and episode
-Out of scope (decided no, [#7](https://github.com/AratKruglik/yt-music-mac/issues/7)); see [05](05-risks-and-scope.md#4-open-questions) row 4.
+### 8.4. Podcast
+Back in scope ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57); reverses [#7](https://github.com/AratKruglik/yt-music-mac/issues/7) for podcasts), see [05](05-risks-and-scope.md#4-open-questions) row 4. There is **no episode page**: an `MPED…` item just plays.
+
+**Shows:** the header (cover, title, author as plain text because a user channel has no page, **Save** toggle; no description and no play button come from the server), a **Play latest** button, and the episode list in server order ("Latest"): cover, title, the server subtitle ("626K views • 2d ago"), the description, the localised duration text, a progress bar when `playedPercent` is above 0. A greyed-out episode is dimmed and never played. Sort chips are not shown. Page 2 loads through the continuation token (de-duplicate by video id).
+**Actions:** a click plays the episode without a playlist. Play latest plays the first episode. Save and remove use `rate(playlistId:)` with the bare `PL…` id (guest: prompt, 08 §1.2). An episode offers no Radio, Shuffle, Add to queue, Like, Add to playlist or Go to album / artist. A show card's Play fetches the show and plays its first available episode.
+**Resume:** signed in, the site keeps the position per episode and the web player starts there; a guest starts at 0:00.
+**Errors:** a missing or private show shows "This podcast isn't available".
+**Artist:** the "use podcast participant as artist" setting (default off) picks the channel owner (off) or the show (on) as the artist of the playing episode, from the next song.
+**Stage:** 4.9.
+
+### 8.5. Podcasts page
+The sidebar **Podcasts** item (4.1, signed in) opens a page with two sections ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57)); the show page is 8.4.
+- **Saved shows:** a grid of show cards. Data: `browse FEmusic_library_non_music_audio_list` **[known]**, paged by the library continuation.
+- **Episodes for Later:** an episode list. Data: `browse VLSE` **[unverified, S5]**, paged by the playlist continuation (`LibraryRepository.episodesForLater`), de-duplicated by video id. Episode rows only.
+- **Guest:** sign-in prompt (1.2). There is no discovery section.
 
 ## 9. Player bar
 
@@ -580,6 +597,6 @@ rows that now cover them (added 2026-11-18):
 | Artist Subscribe (`subscription/*`) | 2.4 (endpoint), 4.4 (button) |
 | Multi-select, selection bar, drag and drop | 4.6 |
 | Offline banner and retry on reconnect | 4.7 |
-| Podcasts | not planned (decided no, #7) |
+| Podcasts | 4.9 ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57)) |
 | Music video mode (Song/Video toggle, CC, picture-in-picture) | later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) |
 | Artwork colour theme (look of the reference) | S7 `album-color-theme` (stage 7); can be pulled into 4.7 |

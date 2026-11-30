@@ -9,9 +9,8 @@ private func results(_ name: String) throws -> SearchResults {
 @Suite struct SearchParserTests {
     @Test func unfilteredHasChipsTopResultAndFlatItems() throws {
         let search = try results("search")
-        #expect(search.chips.map(\.title) == ["Artists", "Albums", "Songs", "Videos", "Community playlists", "Featured playlists"])
-        let hiddenPrefixes = ["EgWKAQJI", "EgWKAQJQ", "EgWKAQJY"]
-        #expect(!search.chips.contains { chip in hiddenPrefixes.contains { chip.searchParams?.hasPrefix($0) == true } })
+        #expect(search.chips.map(\.title) == ["Artists", "Albums", "Episodes", "Songs", "Videos", "Community playlists", "Featured playlists", "Podcasts"])
+        #expect(!search.chips.contains { $0.searchParams?.hasPrefix("EgWKAQJY") == true })
         #expect(search.chips.allSatisfy { $0.searchParams != nil && $0.target == nil })
         guard case .artist(let top) = try #require(search.topResult) else {
             Issue.record("expected artist card")
@@ -42,12 +41,14 @@ private func results(_ name: String) throws -> SearchResults {
             case .artist: "artist"
             case .playlist: "playlist"
             case .link: "link"
+            case .podcast: "podcast"
+            case .episode: "episode"
             }
         }
-        #expect(kinds == ["album", "song", "artist", "video", "playlist"])
+        #expect(kinds == ["album", "episode", "song", "artist", "video", "playlist", "podcast"])
     }
 
-    @Test func episodesProfilesAndPodcastsAreSkipped() throws {
+    @Test func profilesAreSkippedEpisodesAndPodcastsAreKept() throws {
         let titles = try results("search").items.items.map { item -> String in
             switch item {
             case .album(let album): album.title
@@ -55,10 +56,44 @@ private func results(_ name: String) throws -> SearchResults {
             case .artist(let artist): artist.name
             case .playlist(let playlist): playlist.title
             case .link(let link): link.title
+            case .podcast(let podcast): podcast.title
+            case .episode(let episode): episode.title
             }
         }
-        #expect(titles.allSatisfy { !$0.contains("Placeholder Profile") && $0 != "Placeholder Podcast" })
-        #expect(titles.count == 5)
+        #expect(titles.allSatisfy { !$0.contains("Placeholder Profile") })
+        #expect(titles.contains("Placeholder Podcast"))
+        #expect(titles.count == 7)
+    }
+
+    @Test func episodesFilterListsEpisodesWithTheirShow() throws {
+        let page = try results("search-episodes").items
+        let episodes = page.items.compactMap { item -> Episode? in
+            if case .episode(let episode) = item { episode } else { nil }
+        }
+        #expect(episodes.count == 3 && page.items.count == 3)
+        #expect(episodes[0].videoId == "4XjqOxsqjLk")
+        #expect(episodes[0].podcast == ItemRef(name: "The Joe Rogan Experience", browseId: "MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"))
+        #expect(episodes[0].subtitle == "4d ago \u{2022} The Joe Rogan Experience")
+        #expect(page.continuation == "PLACEHOLDER_CONTINUATION_1")
+    }
+
+    @Test func podcastsFilterListsShowsThatOpenTheirPage() throws {
+        let page = try results("search-podcasts").items
+        let shows = page.items.compactMap { item -> Podcast? in
+            if case .podcast(let podcast) = item { podcast } else { nil }
+        }
+        #expect(shows.count == 3 && page.items.count == 3)
+        #expect(shows[0].browseId == "MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T")
+        #expect(shows[0].title == "The Joe Rogan Experience")
+        #expect(shows[0].playlistId == "PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T")
+        #expect(page.continuation == "PLACEHOLDER_CONTINUATION_1")
+    }
+
+    @Test func filtersHideProfilesOnly() throws {
+        let chips = try results("search-episodes").chips
+        #expect(chips.contains { $0.searchParams?.hasPrefix("EgWKAQJI") == true })
+        #expect(chips.contains { $0.searchParams?.hasPrefix("EgWKAQJQ") == true })
+        #expect(!chips.contains { $0.searchParams?.hasPrefix("EgWKAQJY") == true })
     }
 
     @Test func filteredResultsHaveContinuationAndExplicitFlag() throws {

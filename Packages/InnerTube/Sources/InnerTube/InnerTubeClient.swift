@@ -148,6 +148,18 @@ public actor InnerTubeClient {
         return try Page<Track>(playlistContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
+    /// `MPSP…`. A private, deleted or non-existent show throws `.notAvailable`.
+    public func podcast(_ target: BrowseTarget) async throws -> PodcastPage {
+        let credentials = await session.currentCredentials()
+        return try PodcastPage(podcast: await fetchBrowse(target, credentials: credentials))
+    }
+
+    /// The same guest visitor caveat as `playlistContinuation(_:)`: a stale token silently returns page 1 again.
+    public func podcastContinuation(_ token: String) async throws -> Page<Episode> {
+        let credentials = await session.currentCredentials()
+        return try Page<Episode>(podcastContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
+    }
+
     /// A guest gets an empty page.
     public func library(_ target: BrowseTarget) async throws -> LibraryPage {
         let credentials = await session.currentCredentials()
@@ -169,11 +181,24 @@ public actor InnerTubeClient {
     /// `browseId == BrowseTarget.likedMusic.browseId`. A guest gets an empty list.
     public func sidebarPlaylists() async throws -> [Playlist] {
         let credentials = await session.currentCredentials()
-        let guided = [Playlist](guide: try await fetch("guide", body: [:], credentials: credentials))
-        if !guided.isEmpty { return guided }
-        return try LibraryPage(library: await fetchBrowse(.likedPlaylists, credentials: credentials)).items.items.compactMap {
-            if case .playlist(let playlist) = $0 { playlist } else { nil }
+        var playlists = [Playlist](guide: try await fetch("guide", body: [:], credentials: credentials))
+        if playlists.isEmpty {
+            playlists = try LibraryPage(library: await fetchBrowse(.likedPlaylists, credentials: credentials)).items.items.compactMap {
+                if case .playlist(let playlist) = $0 { playlist } else { nil }
+            }
         }
+        return playlists.filter { $0.browseId != BrowseTarget.episodesForLater.browseId }
+    }
+
+    public func episodesForLater() async throws -> Page<Episode> {
+        let credentials = await session.currentCredentials()
+        return try Page<Episode>(episodesPlaylist: await fetchBrowse(.episodesForLater, credentials: credentials))
+    }
+
+    /// The same stale-token caveat as `playlistContinuation(_:)`: de-duplicate by `videoId`.
+    public func episodesForLaterContinuation(_ token: String) async throws -> Page<Episode> {
+        let credentials = await session.currentCredentials()
+        return try Page<Episode>(episodesContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
     /// A guest gets no days.

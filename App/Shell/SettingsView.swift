@@ -167,6 +167,7 @@ private final class LaunchAtLogin {
 private struct PlaybackSettings: View {
     @State private var resumeOnStart = Preferences().resumeOnStart
     @State private var showDislikeButton = Preferences().showDislikeButton
+    @State private var usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
 
     private let preferences = Preferences()
 
@@ -177,11 +178,16 @@ private struct PlaybackSettings: View {
                 Text("The track opens paused where you stopped.")
             }
             Toggle("Show the dislike button", isOn: $showDislikeButton)
+            Toggle(isOn: $usePodcastParticipantAsArtist) {
+                Text("Use the podcast host as the artist")
+                Text("Off shows the channel owner. Applies from the next episode.")
+            }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: resumeOnStart) { _, newValue in preferences.resumeOnStart = newValue }
         .onChange(of: showDislikeButton) { _, newValue in preferences.showDislikeButton = newValue }
+        .onChange(of: usePodcastParticipantAsArtist) { _, newValue in preferences.usePodcastParticipantAsArtist = newValue }
     }
 }
 

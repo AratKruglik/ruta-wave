@@ -1,0 +1,1022 @@
+{
+ "background": {
+  "musicThumbnailRenderer": {
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 60,
+      "url": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKDKtdgG-oaymwEICDwQPCAASFqi85f_AwYIp_bxswY&rs=AMzJL3mMPPtvfF85lXD8Wz56gdHl2eMjqQ",
+      "width": 60
+     },
+     {
+      "height": 544,
+      "url": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKDKtdgG-oaymwEKCKAEEKAEIABIWqLzl_8DBgin9vGzBg&rs=AMzJL3m85ClpEy0amhnU0oHcTl76SYnUow",
+      "width": 544
+     }
+    ]
+   },
+   "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+   "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+  }
+ },
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicShelfRenderer": {
+        "contents": [
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "Deric Poston and Ehsan Ahmad are stand-up comedians and hosts of \"The Solid Show with Deric and Ehsan.\"\n\nhttps://www.youtube.com/@placeholder\nhttps://www.patreon.com/cw/TheSolidShow\nhttps://www.youtube.com/@placeholder\nhttps://www.ehsancomedy.com\nhttps://www.dericposton.com\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nGet a free welcome kit with your first subscription of AG1 at https://drinkag1.com/joerogan\n\nGreat Coffee, Great Mission – Black Rifle Coffee is America’s Coffee. Visit blackriflecoffee.com/joerogan today to get 30% off your next order."
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "playerParams": "0gcJCbkBs75h_Tjp",
+             "videoId": "cf1n4m2TajQ",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "cf1n4m2TajQ",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 53 min"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 0,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 53 min"
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Played",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_1"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "627K views"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "2d ago"
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nglMhf16XmdaC05BeUT9AzOBedMg",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3l3FRcbMkLKJwzTTpYI2LWCpnoiCQ",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPEDcf1n4m2TajQ"
+               }
+              },
+              "text": "Joe Rogan Experience #2588 - Deric Poston & Ehsan Ahmad"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "Anthony Kim is a professional golfer competing in LIV Golf. A three-time PGA Tour winner and member of the 2008 U.S. Ryder Cup team, he returned to professional golf in 2024 following a 12-year absence.\n\nhttps://www.youtube.com/@placeholder  \nhttps://www.anthonykimofficial.com\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nGet a free welcome kit with your first subscription of AG1 at https://drinkag1.com/joerogan\n\nSign up at https://Foxnation.com/RAF to watch RAF 15"
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "playerParams": "0gcJCbkBs75h_Tjp",
+             "videoId": "-V8jDI2-qgw",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "-V8jDI2-qgw",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 10 min"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 0,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 10 min"
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Played",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_2"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "910K views"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "3d ago"
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/-V8jDI2-qgw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mPX6Te8tudhTxMysb0uI99nXDZeg",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/-V8jDI2-qgw/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3m8yL0KYt10ozZd5AskvhSlNVFtNg",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPED-V8jDI2-qgw"
+               }
+              },
+              "text": "Joe Rogan Experience #2587 - Anthony Kim"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "Jocko Willink is a retired U.S. Navy SEAL, author, podcaster, and leadership instructor. He hosts the \"Jocko Podcast\" and authored several books, including \"Way of the Warrior Kid,\" which has been adapted into a film starring Chris Pratt. The film premieres November 25 on Apple TV.\n\nhttps://apple.co/_WayoftheWarriorKid  \nhttps://us.macmillan.com/books/9781250158611/wayofthewarriorkid/  \nhttps://www.youtube.com/@placeholder  \nhttps://echelonfront.com  \nhttps://www.jocko.com\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nUse code ROGAN at https://BlueChew.com to get 10% OFF + Free Overnight Shipping on your first order.\n\nDownload Uber Eats and order now. http://ubereats.com"
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "videoId": "4XjqOxsqjLk",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "4XjqOxsqjLk",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 30 min"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 0,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "2 hr 30 min"
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Played",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_3"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "1.1M views"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "4d ago"
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/4XjqOxsqjLk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lX6Whx0Kzm8DbcLPkpf74mx1IE_Q",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/4XjqOxsqjLk/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kvvu2vNL2qOaRGgBUMzcPiV1Nb_w",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPED4XjqOxsqjLk"
+               }
+              },
+              "text": "Joe Rogan Experience #2586 - Jocko Willink"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "continuations": [
+         {
+          "nextContinuationData": {
+           "autoloadEnabled": true,
+           "autoloadImmediately": true,
+           "continuation": "PLACEHOLDER_CONTINUATION_1"
+          }
+         }
+        ],
+        "shelfDivider": {
+         "musicShelfDividerRenderer": {
+          "hidden": true
+         }
+        }
+       }
+      }
+     ],
+     "header": {
+      "chipCloudRenderer": {
+       "chips": [
+        {
+         "chipCloudChipRenderer": {
+          "icon": {
+           "iconType": "EXPAND"
+          },
+          "navigationEndpoint": {
+           "openPopupAction": {
+            "popup": {
+             "menuPopupRenderer": {
+              "items": [
+               {
+                "menuNavigationItemRenderer": {
+                 "icon": {
+                  "iconType": "CHECK"
+                 },
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_2",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Latest"
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_3",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Oldest"
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_4",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Popular"
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "popupType": "DIALOG",
+            "reusePopup": true
+           }
+          },
+          "notSelectable": true,
+          "style": {
+           "styleType": "STYLE_ICON_SECOND"
+          },
+          "text": {
+           "runs": [
+            {
+             "text": "Latest"
+            }
+           ]
+          },
+          "uniqueId": "YTM SDP Sort Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_6",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_7",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "text": {
+           "simpleText": "In progress"
+          },
+          "uniqueId": "YTM SDP In progress Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_8",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_9",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "text": {
+           "simpleText": "Unplayed"
+          },
+          "uniqueId": "YTM SDP Unplayed Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_10",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_11",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+           }
+          },
+          "text": {
+           "simpleText": "Played"
+          },
+          "uniqueId": "YTM SDP Played Chip"
+         }
+        }
+       ],
+       "horizontalScrollable": true,
+       "selectionBehavior": "CHIP_CLOUD_SELECTION_BEHAVIOR_SINGLE_SELECT"
+      }
+     },
+     "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+    }
+   },
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "buttons": [
+            {
+             "buttonRenderer": {
+              "command": {
+               "shareEntityEndpoint": {
+                "serializedShareEntity": "EiJQTGsxU3FuX2YzM0t1V2YzdFc5QkJlXzRUUDd4OGwwbTNU",
+                "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+               }
+              },
+              "icon": {
+               "iconType": "SHARE"
+              },
+              "style": "STYLE_DARK_ON_WHITE"
+             }
+            },
+            {
+             "toggleButtonRenderer": {
+              "defaultIcon": {
+               "iconType": "BOOKMARK_BORDER"
+              },
+              "defaultNavigationEndpoint": {
+               "modalEndpoint": {
+                "modal": {
+                 "modalWithTitleAndButtonRenderer": {
+                  "button": {
+                   "buttonRenderer": {
+                    "isDisabled": false,
+                    "navigationEndpoint": {
+                     "signInEndpoint": {
+                      "hack": true
+                     }
+                    },
+                    "style": "STYLE_BLUE_TEXT",
+                    "text": {
+                     "runs": [
+                      {
+                       "text": "Sign in"
+                      }
+                     ]
+                    }
+                   }
+                  },
+                  "content": {
+                   "runs": [
+                    {
+                     "text": "Save favorites to your library after signing in"
+                    }
+                   ]
+                  },
+                  "title": {
+                   "runs": [
+                    {
+                     "text": "Save this for later"
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              },
+              "defaultText": {
+               "runs": [
+                {
+                 "text": "Save to library"
+                }
+               ]
+              },
+              "isDisabled": false,
+              "isToggled": false,
+              "toggledIcon": {
+               "iconType": "BOOKMARK"
+              },
+              "toggledText": {
+               "runs": [
+                {
+                 "text": "Saved to library"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "menuRenderer": {
+              "items": [
+               {
+                "menuServiceItemRenderer": {
+                 "icon": {
+                  "iconType": "SEARCH"
+                 },
+                 "serviceEndpoint": {
+                  "playlistFilterSearchEndpoint": {
+                   "playlistId": "PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Find in show"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "toggleMenuServiceItemRenderer": {
+                 "defaultIcon": {
+                  "iconType": "BOOKMARK_BORDER"
+                 },
+                 "defaultServiceEndpoint": {
+                  "modalEndpoint": {
+                   "modal": {
+                    "modalWithTitleAndButtonRenderer": {
+                     "button": {
+                      "buttonRenderer": {
+                       "isDisabled": false,
+                       "navigationEndpoint": {
+                        "signInEndpoint": {
+                         "hack": true
+                        }
+                       },
+                       "style": "STYLE_BLUE_TEXT",
+                       "text": {
+                        "runs": [
+                         {
+                          "text": "Sign in"
+                         }
+                        ]
+                       }
+                      }
+                     },
+                     "content": {
+                      "runs": [
+                       {
+                        "text": "Save favorites to your library after signing in"
+                       }
+                      ]
+                     },
+                     "title": {
+                      "runs": [
+                       {
+                        "text": "Save this for later"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "defaultText": {
+                  "runs": [
+                   {
+                    "text": "Save to library"
+                   }
+                  ]
+                 },
+                 "isToggled": false,
+                 "toggledIcon": {
+                  "iconType": "BOOKMARK"
+                 },
+                 "toggledServiceEndpoint": {
+                  "likeEndpoint": {
+                   "status": "INDIFFERENT",
+                   "target": {
+                    "playlistId": "PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
+                   }
+                  }
+                 },
+                 "toggledText": {
+                  "runs": [
+                   {
+                    "text": "Remove from library"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "icon": {
+                  "iconType": "SHARE"
+                 },
+                 "navigationEndpoint": {
+                  "shareEntityEndpoint": {
+                   "serializedShareEntity": "EiJQTGsxU3FuX2YzM0t1V2YzdFc5QkJlXzRUUDd4OGwwbTNU",
+                   "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Share"
+                   }
+                  ]
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "straplineTextOne": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                 }
+                },
+                "browseId": "UCzQUP1qoWDoEbmsQxvdjxgQ"
+               }
+              },
+              "text": "PowerfulJRE"
+             }
+            ]
+           },
+           "straplineThumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 48,
+                "url": "https://yt3.ggpht.com/ytc/AIdro_kIOv8XSayB3mVzdmGH6r6nOuncclc_QxWr7TYTXM4dFrs=s48-c-k-c0x00000000-no-cc-rj-rp",
+                "width": 48
+               },
+               {
+                "height": 96,
+                "url": "https://yt3.ggpht.com/ytc/AIdro_kIOv8XSayB3mVzdmGH6r6nOuncclc_QxWr7TYTXM4dFrs=s96-c-k-c0x00000000-no-cc-rj-rp",
+                "width": 96
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "subtitle": {},
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 60,
+                "url": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKDKtdgG-oaymwEICDwQPCAASFqi85f_AwYIp_bxswY&rs=AMzJL3mMPPtvfF85lXD8Wz56gdHl2eMjqQ",
+                "width": 60
+               },
+               {
+                "height": 544,
+                "url": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKDKtdgG-oaymwEKCKAEEKAEIABIWqLzl_8DBgin9vGzBg&rs=AMzJL3m85ClpEy0amhnU0oHcTl76SYnUow",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "The Joe Rogan Experience"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "targetId": "browse-feedMPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T_header"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "androidPackage": "com.google.android.apps.youtube.music",
+   "appName": "YouTube Music",
+   "description": "Podcast • PowerfulJRE",
+   "iosAppStoreId": "1017492454",
+   "ogType": "video.other",
+   "siteName": "YouTube Music",
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 544,
+      "url": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKDKtdgG-oaymwEKCKAEEKAEIABIWqLzl_8DBgin9vGzBg&rs=AMzJL3m85ClpEy0amhnU0oHcTl76SYnUow",
+      "width": 544
+     }
+    ]
+   },
+   "title": "The Joe Rogan Experience",
+   "twitterCardType": "summary",
+   "twitterSiteHandle": "@placeholder",
+   "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T&feature=applinks",
+   "urlApplinksIos": "vnd.youtube.music://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T&feature=applinks",
+   "urlApplinksWeb": "https://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T&feature=applinks",
+   "urlCanonical": "https://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T",
+   "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T&feature=twitter-deep-link",
+   "urlTwitterIos": "vnd.youtube.music://music.youtube.com/playlist?list=PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T&feature=twitter-deep-link"
+  }
+ }
+}

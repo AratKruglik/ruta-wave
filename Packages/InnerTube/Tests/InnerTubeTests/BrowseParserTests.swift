@@ -123,7 +123,14 @@ private func shelf(_ page: BrowsePage, _ title: String) throws -> Shelf {
         #expect(first.album?.browseId == "MPREb_I7uEyV5AvQL")
         let videos = try shelf(explore, "New music videos")
         #expect(videos.more == BrowseTarget(browseId: "FEmusic_new_releases_videos"))
-        #expect(videos.items.allSatisfy { if case .track(let song) = $0 { song.isVideo } else { false } })
+        #expect(videos.items.allSatisfy {
+            switch $0 {
+            case .track(let song): song.isVideo
+            case .episode: true
+            default: false
+            }
+        })
+        #expect(videos.items.contains { if case .episode = $0 { true } else { false } })
     }
 
     @Test func newReleasesHasTitleGridAndCarousels() throws {

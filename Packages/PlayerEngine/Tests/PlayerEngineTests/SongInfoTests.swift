@@ -66,4 +66,36 @@ struct SongInfoTests {
         #expect(await PlayerRules.resolveArtwork(stripped: stripped, original: original) { _ in true } == stripped)
         #expect(await PlayerRules.resolveArtwork(stripped: stripped, original: original) { _ in false } == original)
     }
+
+    private func episodeFixture() throws -> Data {
+        let url = try #require(Bundle.module.url(forResource: "player-response-episode", withExtension: "json", subdirectory: "Fixtures"))
+        return try Data(contentsOf: url)
+    }
+
+    @Test func episodeArtistIsTheChannelOwnerByDefault() throws {
+        let parsed = try #require(SongInfo.parse(try episodeFixture()))
+        #expect(parsed.song.artist == "PowerfulJRE")
+    }
+
+    @Test func episodeArtistIsTheShowWhenParticipantIsPreferred() throws {
+        let parsed = try #require(SongInfo.parse(try episodeFixture(), usePodcastParticipantAsArtist: true))
+        #expect(parsed.song.artist == "The Joe Rogan Experience")
+    }
+
+    @Test(arguments: [false, true])
+    func nonEpisodeArtistIsTheAuthorEitherWay(_ participant: Bool) throws {
+        let json = #"{"videoDetails":{"videoId":"abc","title":"T","author":"A","musicVideoType":"MUSIC_VIDEO_TYPE_ATV"},"microformat":{"microformatDataRenderer":{"pageOwnerDetails":{"name":"Owner"}}}}"#
+        #expect(SongInfo.parse(Data(json.utf8), usePodcastParticipantAsArtist: participant)?.song.artist == "A")
+    }
+
+    @Test func episodeWithoutOwnerKeepsTheAuthor() throws {
+        let json = #"{"videoDetails":{"videoId":"abc","title":"T","author":"Show","musicVideoType":"MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}}"#
+        #expect(parse(json)?.song.artist == "Show")
+    }
+
+    @Test(arguments: [#""pageOwnerDetails":"x""#, #""pageOwnerDetails":{"name":{"runs":[]}}"#, #""urlCanonical":{}"#])
+    func microformatTypeDriftStillParses(_ field: String) throws {
+        let json = #"{"videoDetails":{"videoId":"abc","title":"T","author":"Show","musicVideoType":"MUSIC_VIDEO_TYPE_PODCAST_EPISODE"},"microformat":{"microformatDataRenderer":{\#(field)}}}"#
+        #expect(parse(json)?.song.artist == "Show")
+    }
 }

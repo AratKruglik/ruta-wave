@@ -1,0 +1,489 @@
+{
+ "continuationContents": {
+  "musicShelfContinuation": {
+   "contents": [
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "Kurt Metzger and Duncan Trussell are comedians and co-hosts of the \"Mystery Boys\" podcast. They also host their respective podcasts, \"The Derp with Kurp\" and \"The Duncan Trussell Family Hour.\"\n\nhttps://www.ymhstudios.com/mystery-boys-podcast/\nhttps://www.youtube.com/@placeholder\nhttps://www.duncantrussell.com\nhttps://www.youtube.com/@placeholder\nhttps://www.kurtmetzgercomedy.com\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nGet a free welcome kit with your first subscription of AG1 at https://drinkag1.com/joerogan\n\nUse code JRE for 20% off your membership"
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "videoId": "rn6iW7XDEHc",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "rn6iW7XDEHc",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 43 min"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 43 min"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Played",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_1"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "2M views"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Oct 23"
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/rn6iW7XDEHc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lheVsc_pcYERDrTnsD9-2Dx3ySZw",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/rn6iW7XDEHc/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3mPtq-wGFbrZKyD0dEhTYyX9ua_Kg",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDrn6iW7XDEHc"
+          }
+         },
+         "text": "Joe Rogan Experience #2570 - Mystery Boys"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "Joe sits down with Robert Whittaker, a professional mixed martial artist currently competing in the UFC's light heavyweight division and host of the \"MMArcade\" podcast.\n\nhttps://www.ascendfitnessbyrob.com/\nhttps://www.musashi.com/pages/reaper-range\nhttps://www.patreon.com/cw/MMArcadePodcast\nhttps://www.youtube.com/@placeholder\nhttps://www.robwhittaker.co\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nDon’t miss out on all the action this week at DraftKings! Download the DraftKings app today! Sign-up using https://dkng.co/rogan or through my promo code ROGAN.\n\nSign up at https://Foxnation.com/RAF to stream RAF 14 LIVE on October 23 at 9p EST"
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "playerParams": "0gcJCbkBs75h_Tjp",
+        "videoId": "n4x-n8bNYhA",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "n4x-n8bNYhA",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 48 min"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 48 min"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Played",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_2"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "1.1M views"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Oct 22"
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/n4x-n8bNYhA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lGx0yiPbfUkcEDPfi5231HNCtgnw",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/n4x-n8bNYhA/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3nFxc9bAPALb8eT2RXAG9dSKH7XqA",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDn4x-n8bNYhA"
+          }
+         },
+         "text": "JRE MMA Show #187 with Robert Whittaker"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "Bill Thompson is a retired U.S. Army chief warrant officer and the founder and CEO of Spartan Forge, a company that develops AI-powered mapping and predictive tools for hunting.\n\nhttps://www.youtube.com/@placeholder\nhttps://www.spartanforge.ai\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nDon’t miss out on all the action this week at DraftKings! Download the DraftKings app today! Sign-up using https://dkng.co/rogan or through my promo code ROGAN.\n\nhttps://ketone.com/Rogan for 30% OFF, or find Ketone-IQ at Target nationwide."
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "videoId": "vamsa0e8y4Y",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "vamsa0e8y4Y",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 47 min"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "2 hr 47 min"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Played",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_3"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "761K views"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Oct 21"
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/vamsa0e8y4Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3konS389bta570PgSA5B6scZFB9LA",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/vamsa0e8y4Y/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lZUAvu2hfpEUek3uDTdKO5ZUa8BQ",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDvamsa0e8y4Y"
+          }
+         },
+         "text": "Joe Rogan Experience #2569 - Bill Thompson"
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "continuations": [
+    {
+     "nextContinuationData": {
+      "continuation": "PLACEHOLDER_CONTINUATION_1"
+     }
+    }
+   ],
+   "shelfDivider": {
+    "musicShelfDividerRenderer": {
+     "hidden": true
+    }
+   }
+  }
+ }
+}

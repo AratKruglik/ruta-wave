@@ -11,6 +11,7 @@ struct BrowseRoutingTests {
         (BrowseTarget(browseId: "VLPL1"), Route.playlist(browseId: "VLPL1")),
         (BrowseTarget(browseId: "MPREb_x"), Route.album(browseId: "MPREb_x")),
         (BrowseTarget(browseId: "MPREb_x", params: "p"), Route.album(browseId: "MPREb_x", params: "p")),
+        (BrowseTarget(browseId: "MPSPPLx"), Route.podcast(browseId: "MPSPPLx")),
         (BrowseTarget(browseId: "UCx"), Route.artist(channelId: "UCx")),
         (BrowseTarget(browseId: "UCx", params: "p"), Route.more(browseId: "UCx", params: "p")),
         (BrowseTarget(browseId: "VLOLAK1", params: "ggMCCAI="), Route.playlist(browseId: "VLOLAK1")),
@@ -30,6 +31,15 @@ struct BrowseRoutingTests {
         #expect(
             MusicItem.album(Album(browseId: "MPREb1", title: "A", params: "p")).route == .album(browseId: "MPREb1", params: "p"))
         #expect(MusicItem.artist(Artist(browseId: "UC1", name: "N")).route == .artist(channelId: "UC1"))
+    }
+
+    @Test func podcastsOpenTheirPageAndEpisodesPlay() {
+        let show = MusicItem.podcast(Podcast(browseId: "MPSPPLx", title: "Show"))
+        let episode = MusicItem.episode(Episode(videoId: "e1", title: "E"))
+        #expect(show.route == .podcast(browseId: "MPSPPLx"))
+        #expect(episode.route == nil)
+        #expect(show.id == "MPSPPLx" && episode.id == "e1")
+        #expect(!Route.podcast(browseId: "MPSPPLx").requiresAccount)
     }
 
     private func link(_ id: String, _ title: String = "Localized") -> MusicItem {

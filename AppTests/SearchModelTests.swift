@@ -160,6 +160,13 @@ struct SearchModelTests {
         ])
     }
 
+    @Test func podcastsAndEpisodesGetTheirOwnSectionsAfterPlaylists() {
+        let items: [MusicItem] = [
+            .episode(Episode(videoId: "e1", title: "E")), .podcast(Podcast(browseId: "MPSP1", title: "P")), playlist("p"), song("s"),
+        ]
+        #expect(SearchSection.sections(items, chips: []).map(\.kind) == [.songs, .playlists, .podcasts, .episodes])
+    }
+
     @Test func playlistsFallBackToFeaturedAndMissingChipsGiveNil() {
         let featuredOnly = allChips.filter { $0.title != "Community playlists" }
         #expect(SearchSection.sections([playlist("p")], chips: featuredOnly).first?.showAllParams == allChips[5].searchParams)
@@ -312,6 +319,7 @@ struct SearchModelTests {
 @Test(arguments: [
     ("EgWKAQIIAWoK", SearchSection.Kind.songs), ("EgWKAQIQAWoK", .videos), ("EgWKAQIYAWoK", .albums),
     ("EgWKAQIgAWoK", .artists), ("EgeKAQQoAEABX", .playlists), ("EgeKAQQoADgBX", .playlists),
+    ("EgWKAQJQAWoK", .podcasts), ("EgWKAQJIAWoK", .episodes),
 ])
 func filterParamsMapToTheirKind(params: String, kind: SearchSection.Kind) {
     #expect(SearchSection.Kind(filter: params) == kind)

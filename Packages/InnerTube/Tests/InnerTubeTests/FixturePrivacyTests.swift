@@ -7,7 +7,7 @@ import Testing
         ("cookie or auth key", #""(SAPISID|Authorization|Cookie)""#),
         ("email address", #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#),
         ("visitor or account key", #""(visitorData|VISITOR_DATA|responseContext|activeAccountHeaderRenderer|accountName)""#),
-        ("unscrubbed token", #""(continuation|token|feedbackToken)"\s*:\s*"(?!PLACEHOLDER_)"#),
+        ("unscrubbed token", #""(continuation|token|feedbackToken|videoPlaybackPositionFeedbackToken)"\s*:\s*"(?!PLACEHOLDER_)"#),
         ("masked name with a live channel link", #""browseId":\s*"(?!UCplaceholder)[^"]*"\s*\}\s*\},\s*"text":\s*"Placeholder Name""#),
     ]
 
@@ -27,10 +27,12 @@ import Testing
     }
 
     @Test func guardRejectsLeakedValuesAndAcceptsPlaceholders() throws {
-        let leaked = #"{"visitorData":"abc","continuation":"RealToken","mail":"a@b.com","c":"SAPISID=x","Cookie":"y","r":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCreal"}},"text":"Placeholder Name"}}"#
+        let leaked = #"{"visitorData":"abc","continuation":"RealToken","videoPlaybackPositionFeedbackToken":"RealPosition","mail":"a@b.com","c":"SAPISID=x","Cookie":"y","r":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCreal"}},"text":"Placeholder Name"}}"#
         let found = try Self.violations(in: leaked)
         #expect(found.count == Self.forbidden.count)
         #expect(try Self.violations(in: #"{"continuation":"PLACEHOLDER_CONTINUATION_1"}"#).isEmpty)
+        #expect(try Self.violations(in: #"{"videoPlaybackPositionFeedbackToken":"Real"}"#) == ["unscrubbed token"])
+        #expect(try Self.violations(in: #"{"videoPlaybackPositionFeedbackToken":"PLACEHOLDER_FEEDBACK_1"}"#).isEmpty)
     }
 
     @Test(arguments: Fixture.all)

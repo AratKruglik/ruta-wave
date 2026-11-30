@@ -10,12 +10,14 @@ final class EntityModel {
         case album(BrowseTarget)
         case artist(browseId: String)
         case playlist(browseId: String)
+        case podcast(browseId: String)
     }
 
     enum Entity {
         case album(AlbumPage)
         case artist(ArtistPage)
         case playlist(PlaylistPage)
+        case podcast(PodcastPage)
     }
 
     enum Paging: Equatable { case idle, loading, failed, done }
@@ -24,12 +26,15 @@ final class EntityModel {
     enum LibraryChange: Equatable {
         case playlist(Playlist, saved: Bool)
         case album
+        case podcast
     }
 
     struct Content {
         var entity: Entity
         /// The playlist rows; empty for an album and an artist.
         var tracks: [Track]
+        /// The podcast rows; empty for everything else.
+        var episodes: [Episode] = []
         var paging: Paging
         /// Suggestions for an own playlist, Related for any other; playlist only.
         var sections: [Shelf]
@@ -121,9 +126,15 @@ final class EntityModel {
         let captured = generation
         moreTask = Task { [loader] in
             do {
-                let page = try await loader.moreTracks(token)
-                guard !Task.isCancelled, generation == captured else { return }
-                append(page, requestedWith: token)
+                if case .podcast = kind {
+                    let page = try await loader.moreEpisodes(token)
+                    guard !Task.isCancelled, generation == captured else { return }
+                    appendEpisodes(page, requestedWith: token)
+                } else {
+                    let page = try await loader.moreTracks(token)
+                    guard !Task.isCancelled, generation == captured else { return }
+                    append(page, requestedWith: token)
+                }
             } catch {
                 guard !Task.isCancelled, generation == captured else { return }
                 update { $0.paging = .failed }
@@ -412,6 +423,7 @@ final class EntityModel {
         switch page {
         case .album(let album): album.audioPlaylistId?.rawValue
         case .playlist: canSave ? playlistId : nil
+        case .podcast(let podcast): podcast.playlistId?.rawValue
         default: nil
         }
     }
@@ -419,6 +431,7 @@ final class EntityModel {
     private func libraryChange(saved: Bool) -> LibraryChange? {
         switch (kind, page) {
         case (.album, _): return .album
+        case (.podcast, _): return .podcast
         case (.playlist(let browseId), .playlist(let playlist)?):
             return .playlist(Playlist(browseId: browseId, title: playlist.header.title, thumbnailURL: playlist.header.thumbnailURL), saved: saved)
         default: return nil
@@ -434,6 +447,7 @@ final class EntityModel {
         switch page {
         case .album(let album): album.audioPlaylistId != nil
         case .playlist(let playlist): kind != .playlist(browseId: Route.likedMusicBrowseId) && !playlist.isOwned
+        case .podcast(let podcast): podcast.playlistId != nil
         default: false
         }
     }
@@ -446,8 +460,13 @@ final class EntityModel {
         switch page {
         case .album(let album): album.header.play
         case .playlist(let playlist): playlist.header.play ?? playlistId.map { WatchTarget(playlistId: PlaylistID($0)) }
+        case .podcast(let podcast): podcast.episodes.items.first(where: \.isAvailable).map { WatchTarget(videoId: $0.videoId) }
         default: nil
         }
+    }
+
+    var isPodcast: Bool {
+        if case .podcast = kind { true } else { false }
     }
 
     var shuffleTarget: WatchTarget? {
@@ -455,7 +474,7 @@ final class EntityModel {
         case .album(let album): album.header.shuffle ?? playTarget
         case .playlist(let playlist): playlist.header.shuffle ?? playTarget
         case .artist(let artist): artist.shuffle
-        case nil: nil
+        case .podcast, nil: nil
         }
     }
 
@@ -471,6 +490,8 @@ final class EntityModel {
             components?.queryItems = [URLQueryItem(name: "list", value: id.rawValue)]
         case .playlist(let browseId):
             return PlaylistLink.shareURL(browseId: browseId)
+        case .podcast(let browseId):
+            components?.path = "/browse/" + browseId
         }
         return components?.url
     }
@@ -491,6 +512,12 @@ final class EntityModel {
                 entity: .playlist(playlist), tracks: playlist.tracks.items, paging: playlist.tracks.continuation == nil ? .done : .idle,
                 sections: [],
                 isSaved: playlist.header.isSaved, isSubscribed: nil)
+        case .podcast(let browseId):
+            let podcast = try await loader.podcast(browseId)
+            return Content(
+                entity: .podcast(podcast), tracks: [], episodes: podcast.episodes.items,
+                paging: podcast.episodes.continuation == nil ? .done : .idle, sections: [],
+                isSaved: podcast.header.isSaved, isSubscribed: nil)
         }
     }
 
@@ -499,6 +526,10 @@ final class EntityModel {
             continuation = playlist.tracks.continuation
             sectionsToken = playlist.sectionsContinuation
             seen = Set(content.tracks.map(\.rowKey))
+        } else if case .podcast(let podcast) = content.entity {
+            continuation = podcast.episodes.continuation
+            sectionsToken = nil
+            seen = Set(content.episodes.map(\.videoId.rawValue))
         } else {
             continuation = nil
             sectionsToken = nil
@@ -514,6 +545,16 @@ final class EntityModel {
         continuation = finished ? nil : page.continuation
         update {
             $0.tracks += fresh
+            $0.paging = finished ? .done : .idle
+        }
+    }
+
+    private func appendEpisodes(_ page: Page<Episode>, requestedWith token: String) {
+        let fresh = page.items.filter { seen.insert($0.videoId.rawValue).inserted }
+        let finished = fresh.isEmpty || page.continuation == nil || page.continuation == token
+        continuation = finished ? nil : page.continuation
+        update {
+            $0.episodes += fresh
             $0.paging = finished ? .done : .idle
         }
     }

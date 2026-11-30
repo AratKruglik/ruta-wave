@@ -5,6 +5,13 @@ import Testing
 import Catalog
 
 @Suite struct WatchNextParserTests {
+    @Test func podcastEpisodeRowsNeverEnterTheQueue() throws {
+        let config = #""watchEndpointMusicSupportedConfigs":{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}}"#
+        let row = try JSONDecoder().decode(JSONValue.self, from: Data(
+            #"{"title":{"runs":[{"text":"Ep"}]},"navigationEndpoint":{"watchEndpoint":{"videoId":"ep",\#(config)}}}"#.utf8))
+        #expect(ItemParser.queueItem(row) == nil)
+    }
+
     @Test func radioHasItemsCurrentMarkerChipsAndSource() throws {
         let next = try WatchNext(next: Fixture.json("next-radio"))
         #expect(next.queue.items.map(\.song.title) == ["Airbag", "Let Down", "505"])

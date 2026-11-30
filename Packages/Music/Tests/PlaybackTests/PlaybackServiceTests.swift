@@ -37,6 +37,29 @@ private func song(_ id: VideoID, playlist: PlaylistID? = nil) -> SongInfo {
     SongInfo(videoId: id, title: "T", artist: "A", duration: 200, playlistId: playlist, url: URL(string: "https://music.youtube.com")!)
 }
 
+private struct FakeCatalog: CatalogRepository {
+    let podcastPage: PodcastPage
+
+    private struct Unused: Error {}
+    func home(params: String?) async throws -> BrowsePage { throw Unused() }
+    func browse(_ target: BrowseTarget) async throws -> BrowsePage { throw Unused() }
+    func browseContinuation(_ token: String) async throws -> Page<Shelf> { throw Unused() }
+    func album(_ target: BrowseTarget) async throws -> AlbumPage { throw Unused() }
+    func artist(_ target: BrowseTarget) async throws -> ArtistPage { throw Unused() }
+    func playlist(_ target: BrowseTarget) async throws -> PlaylistPage { throw Unused() }
+    func playlistContinuation(_ token: String) async throws -> Page<Track> { throw Unused() }
+    func podcast(_ target: BrowseTarget) async throws -> PodcastPage { podcastPage }
+    func podcastContinuation(_ token: String) async throws -> Page<Episode> { throw Unused() }
+    func charts(country: String?) async throws -> ChartsPage { throw Unused() }
+    func search(_ query: String, params: String?) async throws -> SearchResults { throw Unused() }
+    func searchContinuation(_ token: String) async throws -> Page<MusicItem> { throw Unused() }
+    func searchSuggestions(_ input: String) async throws -> SearchSuggestions { throw Unused() }
+}
+
+private func show(_ episodes: [Episode]) -> PodcastPage {
+    PodcastPage(header: PageHeader(title: "Show"), playlistId: nil, episodes: Page(items: episodes, continuation: nil))
+}
+
 @MainActor
 struct PlaybackServiceTests {
     private let player = FakePlayer()
@@ -177,6 +200,43 @@ struct PlaybackServiceTests {
         undo?()
         playback.handle(.queueChanged([a, c, b]))
         #expect(player.sent == [.removeQueueItem(index: 1), .enqueue(videoIds: ["b"], playNext: false), .moveQueueItem(from: 2, to: 1)])
+    }
+
+    @Test func anEpisodePlaysWithoutAPlaylist() {
+        let playback = service()
+        playback.play(MusicItem.episode(Episode(videoId: "ep1", title: "E")))
+        playback.play(Episode(videoId: "ep2", title: "E", isAvailable: false))
+        #expect(player.sent == [.load(videoId: "ep1", playlistId: nil)])
+    }
+
+    @Test func aShowCardLoadsTheFirstAvailableEpisodeOfItsPage() async {
+        let page = show([Episode(videoId: "gone", title: "G", isAvailable: false), Episode(videoId: "ep1", title: "E")])
+        let playback = PlaybackService(player: player, settings: settings, catalog: FakeCatalog(podcastPage: page), upNext: nil)
+        playback.play(.podcast(Podcast(browseId: "MPSPPL1", title: "Show")))
+        await waitUntil { !player.sent.isEmpty }
+        #expect(player.sent == [.load(videoId: "ep1", playlistId: nil)])
+    }
+
+    @Test func aShowWithoutEpisodesCannotPlay() async {
+        var cannotPlay = 0
+        let playback = PlaybackService(player: player, settings: settings, catalog: FakeCatalog(podcastPage: show([])), upNext: nil)
+        playback.onNotice = { if case .cannotPlay = $0 { cannotPlay += 1 } }
+        playback.play(.podcast(Podcast(browseId: "MPSPPL1", title: "Show")))
+        await waitUntil { cannotPlay == 1 }
+        #expect(cannotPlay == 1 && player.sent.isEmpty)
+    }
+
+    @Test func spokenContentHasNoRadioShuffleOrQueueing() async {
+        let playback = PlaybackService(
+            player: player, settings: settings, catalog: FakeCatalog(podcastPage: show([Episode(videoId: "ep1", title: "E")])),
+            upNext: { _ in ["x"] })
+        for item in [MusicItem.episode(Episode(videoId: "ep1", title: "E")), .podcast(Podcast(browseId: "MPSPPL1", title: "Show"))] {
+            playback.startRadio(item)
+            playback.shuffle(item)
+            playback.enqueue(item, playNext: true)
+        }
+        await Task.yield()
+        #expect(player.sent.isEmpty)
     }
 
     private func waitUntil(_ condition: () -> Bool) async {

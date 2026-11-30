@@ -160,7 +160,14 @@ final class NowPlayingModel {
             if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
             lastLoad = (key, instant)
             playback.play(song)
-        case .album, .playlist, .artist, .link:
+        case .episode(let episode):
+            guard episode.isAvailable else { return }
+            let key = episode.videoId.rawValue
+            let instant = now()
+            if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
+            lastLoad = (key, instant)
+            playback.play(item)
+        case .album, .playlist, .artist, .link, .podcast:
             playback.play(item)
         }
     }
@@ -187,7 +194,8 @@ final class NowPlayingModel {
         case .album(let album): return Self.matches(current.playlistId, album.playTarget)
         case .playlist(let playlist):
             return Self.matches(current.playlistId, playlist.playTarget ?? PlaybackService.target(ofPlaylist: playlist.browseId))
-        case .artist, .link: return false
+        case .episode(let episode): return current.videoId == episode.videoId
+        case .artist, .link, .podcast: return false
         }
     }
 
@@ -287,14 +295,12 @@ final class NowPlayingModel {
             return
         }
         guard !Task.isCancelled, player.song?.videoId == song.videoId else { return }
-        guard let item = next.queue.items.first(where: { $0.song.videoId == song.videoId }) else {
-            detailsFailed = true
-            return
-        }
+        // An episode is dropped from Up next, so a video missing from the queue has no details rather than failed.
+        let item = next.queue.items.first(where: { $0.song.videoId == song.videoId })
         details = TrackDetails(
-            videoId: song.videoId, artists: item.song.artists, album: item.song.album, isVideo: item.song.isVideo,
+            videoId: song.videoId, artists: item?.song.artists ?? [], album: item?.song.album, isVideo: item?.song.isVideo ?? false,
             lyricsBrowseId: next.lyricsBrowseId, relatedBrowseId: next.relatedBrowseId)
-        albumChanged?(song.videoId, item.song.album?.name)
+        albumChanged?(song.videoId, item?.song.album?.name)
         queueInfo = QueueInfo(
             playingFrom: next.playingFrom, playlistId: next.playlistId,
             chips: next.chips.compactMap { chip in

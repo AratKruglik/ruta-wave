@@ -23,6 +23,8 @@ public struct BrowseTarget: Sendable, Equatable, Hashable {
     public static let librarySubscriptions = BrowseTarget(browseId: "FEmusic_library_corpus_artists")
     public static let history = BrowseTarget(browseId: "FEmusic_history")
     public static let likedMusic = BrowseTarget(browseId: "VLLM")
+    /// "Episodes for Later": the account's auto-playlist of saved episodes. Never a sidebar playlist.
+    public static let episodesForLater = BrowseTarget(browseId: "VLSE")
 }
 
 /// An artist (`UC…`) or album (`MPREb…`) link inside a subtitle.
@@ -187,4 +189,6 @@ public enum MusicItem: Sendable, Equatable {
     case artist(Artist)
     case playlist(Playlist)
     case link(NavigationLink)
+    case podcast(Podcast)
+    case episode(Episode)
 }

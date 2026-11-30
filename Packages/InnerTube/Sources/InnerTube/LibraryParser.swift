@@ -1,10 +1,9 @@
 import Catalog
 import Library
 extension LibraryPage {
-    // Podcasts and uploads are out of scope (#7); profiles are user channels, which have no page here.
+    // Uploads are out of scope (#7); profiles are user channels, which have no page here.
     private static func isHiddenSection(_ browseId: String) -> Bool {
-        ["FEmusic_library_non_music_audio_list", "FEmusic_library_user_profile_channels_list"].contains(browseId)
-            || browseId.hasPrefix("FEmusic_library_privately_owned_")
+        browseId == "FEmusic_library_user_profile_channels_list" || browseId.hasPrefix("FEmusic_library_privately_owned_")
     }
 
     private struct Container {
@@ -29,7 +28,7 @@ extension LibraryPage {
         self.init(
             sections: (header?["startItems"]?.array ?? []).flatMap { Self.chips($0["chipCloudRenderer"]) },
             sortOptions: (header?["endItems"]?.array ?? []).flatMap { Self.sorts($0["musicSortFilterButtonRenderer"]) },
-            items: Page(items: parseBlocks(container?.rows ?? [], ItemParser.item), continuation: container?.node.nextContinuation))
+            items: Page(items: parseBlocks(container?.rows ?? [], ItemParser.libraryItem), continuation: container?.node.nextContinuation))
     }
 
     // A chip runs a `commandExecutorCommand` whose first `browseEndpoint` is the section. The icon-only chip (back to the landing page) has no title.
@@ -64,9 +63,9 @@ extension Page where Item == MusicItem {
     init(libraryContinuation json: JSONValue) throws(InnerTubeError) {
         let continuation = json["continuationContents"]
         if let grid = continuation?["gridContinuation"] {
-            self.init(items: parseBlocks(grid["items"]?.array ?? [], ItemParser.item), continuation: grid.nextContinuation)
+            self.init(items: parseBlocks(grid["items"]?.array ?? [], ItemParser.libraryItem), continuation: grid.nextContinuation)
         } else if let shelf = continuation?["musicShelfContinuation"] {
-            self.init(items: parseBlocks(shelf["contents"]?.array ?? [], ItemParser.item), continuation: shelf.nextContinuation)
+            self.init(items: parseBlocks(shelf["contents"]?.array ?? [], ItemParser.libraryItem), continuation: shelf.nextContinuation)
         } else {
             throw .unexpectedResponse
         }
