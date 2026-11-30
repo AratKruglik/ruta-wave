@@ -405,7 +405,6 @@ enum PreviewFixtures {
         return HistoryModel(loader: loader, toasts: ToastCenter())
     }
 }
-#endif
 
 private struct PreviewFailure: ClassifiedFailure {
     let remoteFailure: RemoteFailure
@@ -413,3 +412,4 @@ private struct PreviewFailure: ClassifiedFailure {
     static let unreadable = PreviewFailure(remoteFailure: .unreadableResponse)
     static let notAvailable = PreviewFailure(remoteFailure: .notAvailable)
 }
+#endif
