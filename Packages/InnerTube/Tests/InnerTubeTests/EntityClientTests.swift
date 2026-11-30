@@ -103,7 +103,7 @@ private func body(_ request: URLRequest) throws -> JSONValue {
     }
 
     @Test func episodesForLaterBrowsesVLSE() async throws {
-        let script = Script([try .fixture("episodes-for-later"), try .fixture("episodes-for-later-continuation")])
+        let script = Script([try .fixture("episodes-for-later-mixed"), try .fixture("episodes-for-later-continuation")])
         let client = script.client(credentials)
         let page = try await client.episodesForLater()
         let next = try await client.episodesForLaterContinuation("PLACEHOLDER_CONTINUATION_1")

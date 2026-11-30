@@ -1,750 +1,622 @@
 {
-  "background": {
-    "musicThumbnailRenderer": {
-      "thumbnail": {
-        "thumbnails": [
-          {
-            "height": 60,
-            "url": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w60-h60-l90-rj",
-            "width": 60
-          },
-          {
-            "height": 544,
-            "url": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w544-h544-l90-rj",
-            "width": 544
-          }
-        ]
-      },
-      "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
-      "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
-    }
-  },
-  "contents": {
-    "twoColumnBrowseResultsRenderer": {
-      "secondaryContents": {
-        "sectionListRenderer": {
-          "contents": [
-            {
-              "musicPlaylistShelfRenderer": {
-                "collapsedItemCount": 100,
-                "contents": [
-                  {
-                    "musicResponsiveListItemRenderer": {
-                      "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
-                      "flexColumns": [
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "navigationEndpoint": {
-                                    "browseEndpoint": {
-                                      "browseEndpointContextSupportedConfigs": {
-                                        "browseEndpointContextMusicConfig": {
-                                          "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
-                                        }
-                                      },
-                                      "browseId": "MPED4XjqOxsqjLk"
-                                    }
-                                  },
-                                  "text": "Joe Rogan Experience #2586 - Jocko Willink"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "text": "4d ago"
-                                },
-                                {
-                                  "text": " • "
-                                },
-                                {
-                                  "navigationEndpoint": {
-                                    "browseEndpoint": {
-                                      "browseEndpointContextSupportedConfigs": {
-                                        "browseEndpointContextMusicConfig": {
-                                          "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
-                                        }
-                                      },
-                                      "browseId": "MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
-                                    }
-                                  },
-                                  "text": "The Joe Rogan Experience"
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ],
-                      "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL",
-                      "overlay": {
-                        "musicItemThumbnailOverlayRenderer": {
-                          "background": {
-                            "verticalGradient": {
-                              "gradientLayerColors": [
-                                "3422552064",
-                                "3422552064"
-                              ]
-                            }
-                          },
-                          "content": {
-                            "musicPlayButtonRenderer": {
-                              "activeBackgroundColor": 0,
-                              "activeScaleFactor": 1,
-                              "backgroundColor": 0,
-                              "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
-                              "iconColor": 4294967295,
-                              "iconLoadingColor": 0,
-                              "loadingIndicatorColor": 14745645,
-                              "pauseIcon": {
-                                "iconType": "PAUSE"
-                              },
-                              "playIcon": {
-                                "iconType": "PLAY_ARROW"
-                              },
-                              "playNavigationEndpoint": {
-                                "watchEndpoint": {
-                                  "params": "8gEDmAEI",
-                                  "videoId": "4XjqOxsqjLk",
-                                  "watchEndpointMusicSupportedConfigs": {
-                                    "watchEndpointMusicConfig": {
-                                      "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
-                                    }
-                                  }
-                                }
-                              },
-                              "playingIcon": {
-                                "iconType": "VOLUME_UP"
-                              },
-                              "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
-                            }
-                          },
-                          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
-                          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
-                        }
-                      },
-                      "playlistItemData": {
-                        "videoId": "4XjqOxsqjLk"
-                      },
-                      "thumbnail": {
-                        "musicThumbnailRenderer": {
-                          "thumbnail": {
-                            "thumbnails": [
-                              {
-                                "height": 225,
-                                "url": "https://i.ytimg.com/vi/4XjqOxsqjLk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lX6Whx0Kzm8DbcLPkpf74mx1IE_Q",
-                                "width": 400
-                              }
-                            ]
-                          },
-                          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
-                          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "musicResponsiveListItemRenderer": {
-                      "fixedColumns": [
-                        {
-                          "musicResponsiveListItemFixedColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
-                            "text": {
-                              "runs": [
-                                {
-                                  "text": "3:49"
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ],
-                      "flexColumns": [
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "navigationEndpoint": {
-                                    "watchEndpoint": {
-                                      "params": "8gECGAM%3D",
-                                      "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
-                                      "videoId": "OMOGaugKpzs",
-                                      "watchEndpointMusicSupportedConfigs": {
-                                        "watchEndpointMusicConfig": {
-                                          "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "text": "Every Breath You Take Video"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "navigationEndpoint": {
-                                    "browseEndpoint": {
-                                      "browseEndpointContextSupportedConfigs": {
-                                        "browseEndpointContextMusicConfig": {
-                                          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
-                                        }
-                                      },
-                                      "browseId": "UCbsRGw640UF_F7AIwHW-zmg"
-                                    }
-                                  },
-                                  "text": "The Police"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_MEDIUM",
-                            "text": {}
-                          }
-                        }
-                      ],
-                      "multiSelectCheckbox": {
-                        "checkboxRenderer": {
-                          "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED",
-                          "onSelectionChangeCommand": {
-                            "updateMultiSelectStateCommand": {
-                              "multiSelectItem": "Ch8KC09NT0dhdWdLcHpzEhA1NkI0NEY2RDEwNTU3Q0M2",
-                              "multiSelectParams": "CAISK1JEQ0xBSzV1eV9uWmlHOWVoel9NUW9XUXhZNXlFbHNMSENjRzB0djlQUmc="
-                            }
-                          }
-                        }
-                      },
-                      "overlay": {
-                        "musicItemThumbnailOverlayRenderer": {
-                          "background": {
-                            "verticalGradient": {
-                              "gradientLayerColors": [
-                                "3422552064",
-                                "3422552064"
-                              ]
-                            }
-                          },
-                          "content": {
-                            "musicPlayButtonRenderer": {
-                              "activeBackgroundColor": 0,
-                              "activeScaleFactor": 1,
-                              "backgroundColor": 0,
-                              "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
-                              "iconColor": 4294967295,
-                              "iconLoadingColor": 0,
-                              "loadingIndicatorColor": 14745645,
-                              "pauseIcon": {
-                                "iconType": "PAUSE"
-                              },
-                              "playIcon": {
-                                "iconType": "PLAY_ARROW"
-                              },
-                              "playNavigationEndpoint": {
-                                "watchEndpoint": {
-                                  "params": "8gECGAM%3D",
-                                  "playerParams": "ygYQNTZCNDRGNkQxMDU1N0NDNg%3D%3D",
-                                  "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
-                                  "playlistSetVideoId": "56B44F6D10557CC6",
-                                  "videoId": "OMOGaugKpzs",
-                                  "watchEndpointMusicSupportedConfigs": {
-                                    "watchEndpointMusicConfig": {
-                                      "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
-                                    }
-                                  }
-                                }
-                              },
-                              "playingIcon": {
-                                "iconType": "VOLUME_UP"
-                              },
-                              "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
-                            }
-                          },
-                          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
-                          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
-                        }
-                      },
-                      "playlistItemData": {
-                        "playlistSetVideoId": "56B44F6D10557CC6",
-                        "videoId": "OMOGaugKpzs"
-                      },
-                      "thumbnail": {
-                        "musicThumbnailRenderer": {
-                          "thumbnail": {
-                            "thumbnails": [
-                              {
-                                "height": 225,
-                                "url": "https://i.ytimg.com/vi/OMOGaugKpzs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOkZarObxh28dQ1yvwVBg8v2Lh6A",
-                                "width": 400
-                              }
-                            ]
-                          },
-                          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
-                          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "musicResponsiveListItemRenderer": {
-                      "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
-                      "flexColumns": [
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "navigationEndpoint": {
-                                    "browseEndpoint": {
-                                      "browseEndpointContextSupportedConfigs": {
-                                        "browseEndpointContextMusicConfig": {
-                                          "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
-                                        }
-                                      },
-                                      "browseId": "MPED48-88TXFLf0"
-                                    }
-                                  },
-                                  "text": "Joe Rogan Experience #2585 - Sam Tripoli & Eddie Bravo"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "musicResponsiveListItemFlexColumnRenderer": {
-                            "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
-                            "text": {
-                              "runs": [
-                                {
-                                  "text": "5d ago"
-                                },
-                                {
-                                  "text": " • "
-                                },
-                                {
-                                  "navigationEndpoint": {
-                                    "browseEndpoint": {
-                                      "browseEndpointContextSupportedConfigs": {
-                                        "browseEndpointContextMusicConfig": {
-                                          "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
-                                        }
-                                      },
-                                      "browseId": "MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T"
-                                    }
-                                  },
-                                  "text": "The Joe Rogan Experience"
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ],
-                      "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL",
-                      "overlay": {
-                        "musicItemThumbnailOverlayRenderer": {
-                          "background": {
-                            "verticalGradient": {
-                              "gradientLayerColors": [
-                                "3422552064",
-                                "3422552064"
-                              ]
-                            }
-                          },
-                          "content": {
-                            "musicPlayButtonRenderer": {
-                              "activeBackgroundColor": 0,
-                              "activeScaleFactor": 1,
-                              "backgroundColor": 0,
-                              "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
-                              "iconColor": 4294967295,
-                              "iconLoadingColor": 0,
-                              "loadingIndicatorColor": 14745645,
-                              "pauseIcon": {
-                                "iconType": "PAUSE"
-                              },
-                              "playIcon": {
-                                "iconType": "PLAY_ARROW"
-                              },
-                              "playNavigationEndpoint": {
-                                "watchEndpoint": {
-                                  "params": "8gEDmAEI",
-                                  "videoId": "48-88TXFLf0",
-                                  "watchEndpointMusicSupportedConfigs": {
-                                    "watchEndpointMusicConfig": {
-                                      "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
-                                    }
-                                  }
-                                }
-                              },
-                              "playingIcon": {
-                                "iconType": "VOLUME_UP"
-                              },
-                              "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
-                            }
-                          },
-                          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
-                          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
-                        }
-                      },
-                      "playlistItemData": {
-                        "videoId": "48-88TXFLf0"
-                      },
-                      "thumbnail": {
-                        "musicThumbnailRenderer": {
-                          "thumbnail": {
-                            "thumbnails": [
-                              {
-                                "height": 225,
-                                "url": "https://i.ytimg.com/vi/48-88TXFLf0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nLaTHjrS6Pl_HSMqIZicHeSdK2Qw",
-                                "width": 400
-                              }
-                            ]
-                          },
-                          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
-                          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "continuationItemRenderer": {
-                      "continuationEndpoint": {
-                        "continuationCommand": {
-                          "request": "CONTINUATION_REQUEST_TYPE_BROWSE",
-                          "token": "PLACEHOLDER_CONTINUATION_1"
-                        }
-                      },
-                      "trigger": "CONTINUATION_TRIGGER_ON_ITEM_PRESCAN_VISIBLE"
-                    }
-                  }
-                ],
-                "contentsMultiSelectable": true
-              }
-            }
-          ],
-          "continuations": [
-            {
-              "nextContinuationData": {
-                "continuation": "PLACEHOLDER_CONTINUATION_2"
-              }
-            }
-          ],
-          "targetId": "VLRDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg"
-        }
-      },
-      "tabs": [
-        {
-          "tabRenderer": {
-            "content": {
-              "sectionListRenderer": {
-                "contents": [
-                  {
-                    "musicResponsiveHeaderRenderer": {
-                      "buttons": [
-                        {
-                          "toggleButtonRenderer": {
-                            "defaultIcon": {
-                              "iconType": "BOOKMARK_BORDER"
-                            },
-                            "defaultNavigationEndpoint": {
-                              "modalEndpoint": {
-                                "modal": {
-                                  "modalWithTitleAndButtonRenderer": {
-                                    "button": {
-                                      "buttonRenderer": {
-                                        "isDisabled": false,
-                                        "navigationEndpoint": {
-                                          "signInEndpoint": {
-                                            "hack": true
-                                          }
-                                        },
-                                        "style": "STYLE_BLUE_TEXT",
-                                        "text": {
-                                          "runs": [
-                                            {
-                                              "text": "Sign in"
-                                            }
-                                          ]
-                                        }
-                                      }
-                                    },
-                                    "content": {
-                                      "runs": [
-                                        {
-                                          "text": "Save favorites to your library after signing in"
-                                        }
-                                      ]
-                                    },
-                                    "title": {
-                                      "runs": [
-                                        {
-                                          "text": "Save this for later"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "isDisabled": false,
-                            "isToggled": false,
-                            "toggledAccessibilityData": {},
-                            "toggledIcon": {
-                              "iconType": "BOOKMARK"
-                            }
-                          }
-                        },
-                        {
-                          "musicPlayButtonRenderer": {
-                            "activeBackgroundColor": 0,
-                            "activeScaleFactor": 1,
-                            "backgroundColor": 0,
-                            "iconColor": 4278387459,
-                            "iconLoadingColor": 0,
-                            "loadingIndicatorColor": 14745645,
-                            "pauseIcon": {
-                              "iconType": "PAUSE"
-                            },
-                            "playIcon": {
-                              "iconType": "PLAY_ARROW"
-                            },
-                            "playNavigationEndpoint": {
-                              "watchEndpoint": {
-                                "params": "8gECGAM%3D",
-                                "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
-                                "videoId": "OMOGaugKpzs",
-                                "watchEndpointMusicSupportedConfigs": {
-                                  "watchEndpointMusicConfig": {
-                                    "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
-                                  }
-                                }
-                              }
-                            },
-                            "playingIcon": {
-                              "iconType": "PAUSE"
-                            }
-                          }
-                        },
-                        {
-                          "menuRenderer": {
-                            "items": [
-                              {
-                                "menuNavigationItemRenderer": {
-                                  "icon": {
-                                    "iconType": "MUSIC_SHUFFLE"
-                                  },
-                                  "navigationEndpoint": {
-                                    "watchPlaylistEndpoint": {
-                                      "params": "wAEB8gECGAE%3D",
-                                      "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg"
-                                    }
-                                  },
-                                  "text": {
-                                    "runs": [
-                                      {
-                                        "text": "Shuffle play"
-                                      }
-                                    ]
-                                  }
-                                }
-                              },
-                              {
-                                "menuServiceItemRenderer": {
-                                  "icon": {
-                                    "iconType": "SEARCH"
-                                  },
-                                  "serviceEndpoint": {
-                                    "playlistFilterSearchEndpoint": {
-                                      "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg"
-                                    }
-                                  },
-                                  "text": {
-                                    "runs": [
-                                      {
-                                        "text": "Find in playlist"
-                                      }
-                                    ]
-                                  }
-                                }
-                              },
-                              {
-                                "menuNavigationItemRenderer": {
-                                  "icon": {
-                                    "iconType": "MIX"
-                                  },
-                                  "navigationEndpoint": {
-                                    "watchPlaylistEndpoint": {
-                                      "params": "wAEB",
-                                      "playlistId": "RDAMPLRDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg"
-                                    }
-                                  },
-                                  "text": {
-                                    "runs": [
-                                      {
-                                        "text": "Start mix"
-                                      }
-                                    ]
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      ],
-                      "description": {
-                        "musicDescriptionShelfRenderer": {
-                          "description": {
-                            "runs": [
-                              {
-                                "text": "Essential hits from the classic rock era, featuring long hair, big solos and singers who graduated from frontman school with honors!"
-                              }
-                            ]
-                          },
-                          "moreButton": {
-                            "toggleButtonRenderer": {
-                              "defaultIcon": {
-                                "iconType": "EXPAND"
-                              },
-                              "defaultText": {
-                                "runs": [
-                                  {
-                                    "text": "More"
-                                  }
-                                ]
-                              },
-                              "isDisabled": false,
-                              "isToggled": false,
-                              "toggledIcon": {
-                                "iconType": "COLLAPSE"
-                              },
-                              "toggledText": {
-                                "runs": [
-                                  {
-                                    "text": "Less"
-                                  }
-                                ]
-                              }
-                            }
-                          },
-                          "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
-                        }
-                      },
-                      "facepile": {
-                        "avatarStackViewModel": {
-                          "rendererContext": {},
-                          "text": {
-                            "content": "YouTube Music"
-                          }
-                        }
-                      },
-                      "secondSubtitle": {
-                        "runs": [
-                          {
-                            "text": "117 songs"
-                          },
-                          {
-                            "text": " • "
-                          },
-                          {
-                            "text": "7+ hours"
-                          }
-                        ]
-                      },
-                      "subtitle": {
-                        "runs": [
-                          {
-                            "text": "Playlist"
-                          },
-                          {
-                            "text": " • "
-                          },
-                          {
-                            "text": "2026"
-                          }
-                        ]
-                      },
-                      "thumbnail": {
-                        "musicThumbnailRenderer": {
-                          "thumbnail": {
-                            "thumbnails": [
-                              {
-                                "height": 60,
-                                "url": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w60-h60-l90-rj",
-                                "width": 60
-                              },
-                              {
-                                "height": 544,
-                                "url": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w544-h544-l90-rj",
-                                "width": 544
-                              }
-                            ]
-                          },
-                          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
-                          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
-                        }
-                      },
-                      "title": {
-                        "runs": [
-                          {
-                            "text": "Classic Rock's Greatest Hits"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ],
-                "targetId": "VLRDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg_header"
-              }
-            }
-          }
-        }
-      ]
-    }
-  },
-  "microformat": {
-    "microformatDataRenderer": {
-      "androidPackage": "com.google.android.apps.youtube.music",
-      "appName": "YouTube Music",
-      "description": "Playlist • YouTube Music",
-      "iosAppStoreId": "1017492454",
-      "ogType": "music.playlist",
-      "siteName": "YouTube Music",
-      "thumbnail": {
-        "thumbnails": [
-          {
-            "height": 544,
-            "url": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w544-h544-l90-rj",
-            "width": 544
-          }
-        ]
-      },
-      "title": "Classic Rock's Greatest Hits",
-      "twitterCardType": "summary",
-      "twitterSiteHandle": "@placeholder",
-      "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg&feature=applinks",
-      "urlApplinksIos": "vnd.youtube.music://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg&feature=applinks",
-      "urlApplinksWeb": "https://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg&feature=applinks",
-      "urlCanonical": "https://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
-      "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg&feature=twitter-deep-link",
-      "urlTwitterIos": "vnd.youtube.music://music.youtube.com/playlist?list=RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg&feature=twitter-deep-link"
-    }
+ "background": {
+  "musicThumbnailRenderer": {
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 192,
+      "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/podcast-queue-delhi-192.png",
+      "width": 192
+     },
+     {
+      "height": 1200,
+      "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/podcast-queue-delhi-1200.png",
+      "width": 1200
+     }
+    ]
+   },
+   "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+   "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
   }
+ },
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicPlaylistShelfRenderer": {
+        "collapsedItemCount": 1,
+        "contents": [
+         {
+          "musicResponsiveListItemRenderer": {
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
+              "text": {
+               "runs": [
+                {
+                 "text": "1:59:28"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                    }
+                   },
+                   "browseId": "MPED-tAON7KHPFE",
+                   "params": "ggMHmgEECgJTRQ%3D%3D"
+                  }
+                 },
+                 "text": "Вибори в США та перемога України | Валентин Краснопьоров — DOU Podcast #80"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "text": "Залишилося: 1 год 59 хв"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "27 вер. 2024 р."
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                    }
+                   },
+                   "browseId": "MPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": "DOU Podcast"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "multiSelectCheckbox": {
+            "checkboxRenderer": {
+             "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED",
+             "onSelectionChangeCommand": {
+              "updateMultiSelectStateCommand": {
+               "multiSelectItem": "Ch8KCy10QU9ON0tIUEZFEhA1NkI0NEY2RDEwNTU3Q0M2",
+               "multiSelectParams": "CAESAlNF"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "playlistSetVideoId": "56B44F6D10557CC6",
+                 "videoId": "-tAON7KHPFE",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playlistItemData": {
+            "playlistSetVideoId": "56B44F6D10557CC6",
+            "videoId": "-tAON7KHPFE",
+            "voteSortValue": 1796055581
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/-tAON7KHPFE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mXfs-Pjl7QUVRsWRVuXjbH7_QTMQ",
+                "width": 400
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           }
+          }
+         }
+        ],
+        "contentsMultiSelectable": true,
+        "contentsReorderable": true,
+        "header": {
+         "musicSideAlignedItemRenderer": {
+          "startItems": [
+           {
+            "sortFilterSubMenuRenderer": {
+             "icon": {
+              "iconType": "SORT"
+             },
+             "subMenuItems": [
+              {
+               "selected": true,
+               "serviceEndpoint": {
+                "playlistEditEndpoint": {
+                 "actions": [
+                  {
+                   "action": "ACTION_SET_PLAYLIST_VIDEO_ORDER",
+                   "playlistVideoOrder": 0
+                  }
+                 ],
+                 "params": "CAE%3D",
+                 "playlistId": "SE"
+                }
+               },
+               "title": "Вручну"
+              },
+              {
+               "selected": false,
+               "serviceEndpoint": {
+                "playlistEditEndpoint": {
+                 "actions": [
+                  {
+                   "action": "ACTION_SET_PLAYLIST_VIDEO_ORDER",
+                   "playlistVideoOrder": 1
+                  }
+                 ],
+                 "params": "CAE%3D",
+                 "playlistId": "SE"
+                }
+               },
+               "title": "Спочатку новіші"
+              },
+              {
+               "selected": false,
+               "serviceEndpoint": {
+                "playlistEditEndpoint": {
+                 "actions": [
+                  {
+                   "action": "ACTION_SET_PLAYLIST_VIDEO_ORDER",
+                   "playlistVideoOrder": 2
+                  }
+                 ],
+                 "params": "CAE%3D",
+                 "playlistId": "SE"
+                }
+               },
+               "title": "Спочатку старіші"
+              }
+             ],
+             "title": "Сортувати"
+            }
+           }
+          ]
+         }
+        },
+        "playlistId": "SE",
+        "targetId": "SE"
+       }
+      }
+     ]
+    }
+   },
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "buttons": [
+            {
+             "downloadButtonRenderer": {
+              "command": {
+               "offlinePlaylistEndpoint": {
+                "action": "ACTION_ADD",
+                "offlineability": {
+                 "offlineabilityRenderer": {
+                  "offlineable": true
+                 }
+                },
+                "onAddCommand": {
+                 "getDownloadActionCommand": {
+                  "params": "CAI%3D",
+                  "playlistId": "SE"
+                 }
+                },
+                "playlistId": "SE"
+               }
+              },
+              "style": "STYLE_DEFAULT",
+              "targetId": "playlist-download-button"
+             }
+            },
+            {
+             "musicPlayButtonRenderer": {
+              "activeBackgroundColor": 0,
+              "activeScaleFactor": 1,
+              "backgroundColor": 0,
+              "iconColor": 4278387459,
+              "iconLoadingColor": 0,
+              "loadingIndicatorColor": 14745645,
+              "pauseIcon": {
+               "iconType": "PAUSE"
+              },
+              "playIcon": {
+               "iconType": "PLAY_ARROW"
+              },
+              "playNavigationEndpoint": {
+               "watchEndpoint": {
+                "params": "wAEB8gEDmAEIigUCCEA%3D",
+                "playlistId": "SE",
+                "videoId": "-tAON7KHPFE",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                 }
+                }
+               }
+              },
+              "playingIcon": {
+               "iconType": "PAUSE"
+              }
+             }
+            },
+            {
+             "menuRenderer": {
+              "items": [
+               {
+                "menuServiceItemRenderer": {
+                 "icon": {
+                  "iconType": "SEARCH"
+                 },
+                 "serviceEndpoint": {
+                  "playlistFilterSearchEndpoint": {
+                   "playlistId": "SE"
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Знайти в списку відтворення"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "menuServiceItemRenderer": {
+                 "icon": {
+                  "iconType": "QUEUE_PLAY_NEXT"
+                 },
+                 "serviceEndpoint": {
+                  "queueAddEndpoint": {
+                   "commands": [
+                    {
+                     "addToToastAction": {
+                      "item": {
+                       "notificationTextRenderer": {
+                        "successResponseText": {
+                         "runs": [
+                          {
+                           "text": "Список відтворення гратиме після поточної композиції"
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     }
+                    }
+                   ],
+                   "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO",
+                   "queueTarget": {
+                    "onEmptyQueue": {
+                     "watchEndpoint": {
+                      "playlistId": "SE"
+                     }
+                    },
+                    "playlistId": "SE"
+                   }
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Відтворити наступним"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "menuServiceItemRenderer": {
+                 "icon": {
+                  "iconType": "ADD_TO_REMOTE_QUEUE"
+                 },
+                 "serviceEndpoint": {
+                  "queueAddEndpoint": {
+                   "commands": [
+                    {
+                     "addToToastAction": {
+                      "item": {
+                       "notificationTextRenderer": {
+                        "successResponseText": {
+                         "runs": [
+                          {
+                           "text": "Список відтворення додано в чергу"
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     }
+                    }
+                   ],
+                   "queueInsertPosition": "INSERT_AT_END",
+                   "queueTarget": {
+                    "onEmptyQueue": {
+                     "watchEndpoint": {
+                      "playlistId": "SE"
+                     }
+                    },
+                    "playlistId": "SE"
+                   }
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Додати в чергу"
+                   }
+                  ]
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "description": {
+            "musicDescriptionShelfRenderer": {
+             "description": {
+              "runs": [
+               {
+                "text": "Випуски, які ви зберегли, щоб послухати пізніше.\nЇх буде вилучено після закінчення."
+               }
+              ]
+             },
+             "moreButton": {
+              "toggleButtonRenderer": {
+               "defaultIcon": {
+                "iconType": "EXPAND"
+               },
+               "defaultText": {
+                "runs": [
+                 {
+                  "text": "Більше"
+                 }
+                ]
+               },
+               "isDisabled": false,
+               "isToggled": false,
+               "toggledIcon": {
+                "iconType": "COLLAPSE"
+               },
+               "toggledText": {
+                "runs": [
+                 {
+                  "text": "Стисло"
+                 }
+                ]
+               }
+              }
+             },
+             "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
+            }
+           },
+           "facepile": {
+            "avatarStackViewModel": {
+             "avatars": [
+              {
+               "avatarViewModel": {
+                "avatarImageSize": "AVATAR_SIZE_XS",
+                "image": {
+                 "processor": {
+                  "borderImageProcessor": {
+                   "circular": true
+                  }
+                 },
+                 "sources": [
+                  {
+                   "url": "https://yt3.googleusercontent.com/placeholder=s48"
+                  }
+                 ]
+                }
+               }
+              }
+             ],
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                   }
+                  },
+                  "browseId": "UCplaceholder0000000000000"
+                 }
+                }
+               }
+              }
+             },
+             "text": {
+              "content": "Placeholder Owner"
+             }
+            }
+           },
+           "secondSubtitle": {
+            "runs": [
+             {
+              "text": "1 серія"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "1 година і 59 хвилин"
+             }
+            ]
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Створено автоматично"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "2026"
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 192,
+                "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/podcast-queue-delhi-192.png",
+                "width": 192
+               },
+               {
+                "height": 1200,
+                "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/podcast-queue-delhi-1200.png",
+                "width": 1200
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Послухати пізніше"
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "androidPackage": "com.google.android.apps.youtube.music",
+   "appName": "YouTube Music",
+   "description": "Список відтворення • Placeholder Owner",
+   "iosAppStoreId": "1017492454",
+   "ogType": "music.playlist",
+   "siteName": "YouTube Music",
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 1200,
+      "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/podcast-queue-delhi-1200.png",
+      "width": 1200
+     }
+    ]
+   },
+   "title": "Послухати пізніше",
+   "twitterCardType": "summary",
+   "twitterSiteHandle": "@placeholder",
+   "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=SE&feature=applinks",
+   "urlApplinksIos": "vnd.youtube.music://music.youtube.com/playlist?list=SE&feature=applinks",
+   "urlApplinksWeb": "https://music.youtube.com/playlist?list=SE&feature=applinks",
+   "urlCanonical": "https://music.youtube.com/playlist?list=SE",
+   "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=SE&feature=twitter-deep-link",
+   "urlTwitterIos": "vnd.youtube.music://music.youtube.com/playlist?list=SE&feature=twitter-deep-link"
+  }
+ },
+ "onResponseReceivedActions": [
+  {
+   "playlistEditEndpoint": {
+    "actions": [
+     {
+      "action": "ACTION_REMOVE_WATCHED_VIDEOS"
+     }
+    ],
+    "params": "IAFwZA%3D%3D",
+    "playlistId": "SE"
+   }
+  }
+ ]
 }

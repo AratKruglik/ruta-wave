@@ -90,8 +90,17 @@ import Catalog
         #expect(ItemParser.libraryItem(row) == nil)
     }
 
-    @Test func episodesForLaterListsEpisodeRowsOnly() throws {
+    @Test func episodesForLaterParsesTheSignedInCapture() throws {
         let later = try Page<Episode>(episodesPlaylist: Fixture.json("episodes-for-later"))
+        let episode = try #require(later.items.first)
+        #expect(later.items.count == 1 && later.continuation == nil)
+        #expect(episode.videoId == "-tAON7KHPFE")
+        #expect(episode.title.hasPrefix("Вибори в США"))
+        #expect(episode.podcast?.name == "DOU Podcast")
+    }
+
+    @Test func episodesForLaterListsEpisodeRowsOnly() throws {
+        let later = try Page<Episode>(episodesPlaylist: Fixture.json("episodes-for-later-mixed"))
         #expect(later.items.count == 2)
         #expect(later.items[0].videoId == "4XjqOxsqjLk")
         #expect(later.items[0].title == "Joe Rogan Experience #2586 - Jocko Willink")
