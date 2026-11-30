@@ -19,23 +19,67 @@ Everything in this document is a **[decision]** unless labelled otherwise.
 | Distribution | DMG file outside the App Store | user's decision; see [03](03-roadmap.md#stage-8-building-the-dmg) |
 | Sandbox | off; Hardened Runtime on | the sandbox is only required for the App Store; Hardened Runtime is a notarization prerequisite |
 
-## 2. Modules
+## 2. Modules and bounded contexts
+
+The domain is split into bounded contexts, each a SwiftPM target in `Packages/Music`. The compiler enforces the
+boundaries: a context sees only the targets it lists as dependencies. Adapters in the other packages implement the
+contexts' ports; the App wires them together (option B+C in [11](11-ddd-architecture-review.md)).
 
 ```
 RutaWave.app
-├─ App            — entry point, scenes, routing, DI
-├─ UI             — SwiftUI screens and components; lives in `App/` (decided in 4.1: `Text("key")` resolves against the main bundle, so one String Catalog serves the whole UI and the in-app language override reaches every string)
-├─ PlayerEngine   — hidden WKWebView, JS bridge, player state
-├─ InnerTube      — HTTP client, authorization, parsers, models
-├─ Auth           — sign-in window, cookies, Keychain, session state
-├─ SystemKit      — Now Playing, media keys, notifications, menus, hotkeys
-├─ Plugins        — plugin protocol, registry, built-in plugins
-└─ AppSettings    — typed settings on top of UserDefaults
+├─ App              — entry point, scenes, routing, DI, screen models; the UI lives here too (decided in 4.1:
+│                     `Text("key")` resolves against the main bundle, so one String Catalog serves the whole UI and
+│                     the in-app language override reaches every string)
+├─ Packages/Music   — the domain
+│  ├─ SharedKernel  — typed ids (`VideoID`, `PlaylistID`, `BrowseID`, `ChannelID`), `SessionProvider`, `RemoteFailure`
+│  ├─ Catalog       — tracks, albums, artists, playlists, shelves, search; port `CatalogRepository`
+│  ├─ Playback      — player contract, `PlaybackSession`, `PlaybackService`; ports `PlayerPort`, `PlaybackSettings`
+│  ├─ Library       — library pages, history, ratings, playlist edits, `LibraryService`, `PlaylistUndo`;
+│  │                  ports `LibraryRepository`, `LibraryEditing`
+│  └─ Lyrics        — plain and timed lyrics, word timing, enhanced LRC; port `LyricsRepository`
+├─ InnerTube        — adapter: HTTP client and parsers; implements Catalog, Library and Lyrics ports
+├─ PlayerEngine     — adapter: hidden WKWebView and JS bridge; implements `PlayerPort`
+├─ Auth             — sign-in window, cookies, Keychain, session state; implements `SessionProvider`
+├─ AppSettings      — typed settings on top of UserDefaults; implements `PlaybackSettings`
+├─ SystemKit        — Now Playing, media keys, notifications, menus, hotkeys
+└─ Plugins          — plugin protocol, registry, built-in plugins
 ```
 
-Dependencies point downwards: `InnerTube → Auth`, `PlayerEngine → Auth`,
-`Plugins → PlayerEngine, InnerTube, AppSettings, SystemKit`, `SystemKit → PlayerEngine, AppSettings`.
-`InnerTube` and `PlayerEngine` do not know about each other; `Auth` and `AppSettings` are leaves.
+Dependencies point inwards, to the domain:
+
+```
+App ──► every package below
+SharedKernel                         (no dependencies)
+Catalog ──► SharedKernel
+Playback, Library ──► Catalog, SharedKernel
+Lyrics                               (no dependencies)
+
+InnerTube    ──► Catalog, Library, Lyrics, SharedKernel, Auth
+PlayerEngine ──► Playback, SharedKernel, Auth
+Auth         ──► SharedKernel
+AppSettings  ──► Playback, SharedKernel
+SystemKit    ──► PlayerEngine, Playback, AppSettings, SharedKernel
+Plugins      ──► SystemKit, Playback, AppSettings, SharedKernel
+```
+
+Contexts never import an adapter. `InnerTube` and `PlayerEngine` do not know about each other. A context's types
+cross into another context only through `Catalog` (Playback and Library build on its `Track` and `WatchTarget`) or
+`SharedKernel`.
+
+Rules that hold across contexts:
+- **Ids are typed.** An id is validated against `^[A-Za-z0-9_-]{1,64}$` once, where it enters the app (a parser, a
+  stored setting, a link), and travels as `VideoID` / `PlaylistID` / `ChannelID` / `BrowseID` after that. Typed ids
+  become `.rawValue` only at untyped sinks: JSON request bodies and the JS bridge's `[Any]` arguments, where the
+  compiler cannot catch a mistake. Playlist ids in edit requests and `browseId`s stay `String`, because both `VL…`
+  and bare ids reach them.
+- **Services own the rules, screen models own the screen.** `PlaybackService` and `LibraryService` hold the
+  scenario logic and report outcomes as notices (`PlaybackNotice`, `LibraryNotice`); the App maps those to toasts,
+  so user-facing strings stay in the one String Catalog.
+- **Failures are classified, not imported.** An adapter's error conforms to `ClassifiedFailure`, and a caller checks
+  `error.remoteFailure` (`notAvailable`, `outcomeUnknown`, `failed`) instead of matching `InnerTubeError`.
+  `outcomeUnknown` means a write may have reached the server and must not be resent.
+
+Glossary of the terms each context uses: [11 §6](11-ddd-architecture-review.md).
 
 ## 3. Why audio goes through a hidden WKWebView
 
@@ -155,23 +199,26 @@ The like write does not use the page: it goes through InnerTube `rate` (`PlayerE
 ### 4.3. Contract with Swift
 
 Mirrors the original's `peard:*` channels
-(see [01](01-reverse-engineering.md#44-player-control)).
+(see [01](01-reverse-engineering.md#44-player-control)). The contract lives in the Playback context; `PlayerEngine`
+implements it as `PlayerPort`.
 
 ```swift
 enum PlayerCommand {
     case play, pause, togglePlay, next, previous
     case seek(to: TimeInterval), skip(by: TimeInterval)   // skip, not seek(by:): Swift cannot match two cases that differ only by label
     case setVolume(Double)                                // 0…1, clamped; NaN refused
-    case toggleMute, toggleShuffle, cycleRepeat
+    case toggleMute, mute, unmute, toggleShuffle, cycleRepeat
     case setLike(LikeStatus)                              // signed-in only, through PlayerEngine.rate
     case playQueueItem(index: Int)
-    case enqueue(videoIds: [String], playNext: Bool)   // 1…200 valid ids, one batched call
+    case enqueue(videoIds: [VideoID], playNext: Bool)     // 1…200 ids, one batched call
     case removeQueueItem(index: Int)                      // the current item is refused
     case moveQueueItem(from: Int, to: Int)
-    case load(videoId: String, playlistId: String?)
+    case load(videoId: VideoID, playlistId: PlaylistID?)
+    case resume(videoId: VideoID, playlistId: PlaylistID?, at: TimeInterval)   // the last session, held paused
+    case recover                                          // reload the current target after a network outage
 }
 
-enum PlayerEvent {
+enum PlaybackEvent {
     case ready
     case songChanged(SongInfo)
     case playbackChanged(isPaused: Bool, elapsed: TimeInterval)
@@ -180,22 +227,24 @@ enum PlayerEvent {
     case likeChanged(LikeStatus)
     case repeatChanged(RepeatMode)
     case shuffleChanged(Bool)
-    case queueChanged([QueueItem])
+    case queueChanged([QueueEntry])
     case adChanged(Bool)
     case error(PlayerError)   // pageLoadFailed, playerTimeout, unavailable(videoId:), contentProcessCrashed, signInRequired
+    case stopped
+    case remoteCommand(PlayerCommand)                     // a Now Playing control asked for this
 }
 
 struct SongInfo: Equatable, Sendable {
-    var videoId: String
-    var title: String          // cleaned, see the rules below
-    var artist: String
-    var album: String?
-    var artworkURL: URL?
-    var duration: TimeInterval
-    var elapsed: TimeInterval
-    var isPaused: Bool
-    var playlistId: String?
-    var url: URL
+    let videoId: VideoID
+    let title: String          // cleaned, see the rules below
+    let artist: String
+    let album: String?
+    let artworkURL: URL?
+    let duration: TimeInterval
+    let elapsed: TimeInterval
+    let isPaused: Bool
+    let playlistId: PlaylistID?
+    let url: URL
 }
 ```
 
@@ -204,10 +253,11 @@ Commands are ignored, with a log line and no error, while the player is not star
 seeks are refused. The only refusal that emits an error is `setLike` without a signed-in session. `SongInfo.elapsed` and `isPaused` are a snapshot
 taken at `songChanged`; the live values are `PlayerEngine.elapsed` and `isPaused`, so a 4 Hz time update never invalidates observers of `song`.
 `events()` fans out to every caller, each with a 64-event buffer.
-`PlayerEngine.isBuffering` (4.1) follows the video's `waiting` and `playing` / `pause` / `seeked` events; it is an observable property with no `PlayerEvent`, and it resets on `stop()`, a new navigation and a content-process crash.
+`PlayerEngine.isBuffering` (4.1) follows the video's `waiting` and `playing` / `pause` / `seeked` events; it is an observable property with no `PlaybackEvent`, and it resets on `stop()`, a new navigation and a content-process crash.
 
-`PlayerEngine` is a `@MainActor @Observable` class: it holds the current state
-for the UI and vends an `AsyncStream<PlayerEvent>` for plugins and `SystemKit`.
+`PlayerPort` is the `@MainActor` read side (song, position, volume, like, repeat, shuffle, the queue mirror) plus
+`send(_:)` and `events()`. `PlayerEngine` is a `@MainActor @Observable` class that implements it: it holds the
+current state for the UI and vends an `AsyncStream<PlaybackEvent>` for plugins and `SystemKit`.
 
 Rules ported from the original **[bundle]**:
 - artwork is the largest thumbnail, URL without the query, with a fallback;
@@ -225,6 +275,11 @@ rejects a larger message, and any message with one invalid row, because dropping
 A queue command carries the row's index together with its `videoId` and `playlistSetVideoId`; the page refuses the
 operation when the row at that index no longer matches.
 
+The rules for editing the queue live in the `PlaybackSession` aggregate, a value built from the latest mirror: which
+rows may be removed (never the playing one, never while an ad plays or before the player is ready), how many tracks
+one enqueue may carry (1…200), where "Play next" puts a row, and which rows an earlier enqueue added.
+`PlaybackService` sends the commands it allows and owns the confirmation and Undo described below.
+
 **Undo.** The page has no insert-at-index, so Swift undoes a queue edit by matching rows in the latest mirror, never by a stored
 index. Undo of "Play next" / "Add to queue" finds the inserted rows by video id (after the current row, or at the end) and sends
 the removals in descending index order, so the earlier indices stay valid against the same mirror. Undo of a remove appends the
@@ -234,7 +289,7 @@ the `queueChanged` that confirms the change, so a refused command shows nothing.
 **Recovery.** `PlayerEngine` keeps an in-memory snapshot (target track, position without ad time). A content process crash,
 a load failure or no `song` within 15 s (a Swift timer, because a JS timer dies with the process) reloads the target through the same URL as
 `load`, at most twice, then gives up silently; the last `error` stands. After a crash the same track is re-announced
-with `songChanged` and seeked back to the snapshot position. Skipping an unavailable track is left to the UI.
+with `songChanged` and seeked back to the snapshot position. Skipping an unavailable track is left to `PlaybackService`.
 
 ## 5. InnerTube
 
@@ -278,16 +333,20 @@ Single account: the multi-account switcher (backlog 1.3) was removed. On the fir
 
 ```
 InnerTube
-├─ InnerTubeClient (actor)  — builds, signs and runs requests, follows `continuation`
-├─ Endpoints                — typed request descriptions
-├─ Parsers                  — JSON → models; one file per page type
-└─ Models                   — Song, Album, Artist, Playlist, Shelf, SearchResults, Page<T>
+├─ InnerTubeClient (actor)  — builds, signs and runs requests, follows `continuation`;
+│                             implements CatalogRepository, LibraryRepository, LibraryEditing, LyricsRepository
+├─ Mutations                — request bodies for ratings, playlist edits, subscriptions, feedback
+└─ Parsers                  — JSON → domain types of Catalog, Library and Lyrics; one file per page type
 ```
+
+InnerTube is an anti-corruption layer: it has no models of its own beyond the response details the app still reads
+directly (`WatchNext` and its up-next `QueueItem`, `AccountInfo`). Credentials come from the `SessionProvider` passed
+to its initializer, never as a method argument. `InnerTubeError` conforms to `ClassifiedFailure` (§2).
 
 InnerTube responses are deeply nested "renderer" structures that change often.
 So parsers do not use wholesale `Codable`; they walk a `JSONValue` and tolerate
-missing fields: an unknown block is skipped instead of failing the page. This is
-the only place that knows Google's format.
+missing fields: an unknown block is skipped instead of failing the page. A row
+whose id fails validation is dropped. This is the only place that knows Google's format.
 
 ## 6. Auth
 
@@ -346,7 +405,7 @@ Principles:
 | Capability | API |
 |---|---|
 | Now Playing in Control Centre | page Media Session, driven from an isolated `WKContentWorld` |
-| Media keys, headphones | Media Session action handlers → `PlayerEvent.remoteCommand` |
+| Media keys, headphones | Media Session action handlers → `PlaybackEvent.remoteCommand` |
 | Track-change notifications | the `notifications` plugin, over `UNUserNotificationCenter` with artwork |
 | App menu | SwiftUI `Commands` |
 | Menu bar item | AppKit `NSStatusItem` (`StatusMenu`): click-to-play needs the click itself, and `MenuBarExtra` has no API for it |
@@ -360,7 +419,7 @@ public way to remove it; publishing through `MPNowPlayingInfoCenter` as well gav
 two entries (stage 5). So the app owns WebKit's entry instead: a document-start
 script blocks the page's own Media Session calls, and `nowplaying.js`, injected
 into an isolated content world the page cannot reach, sets the metadata,
-position and handlers. `SystemNowPlaying` reduces `PlayerEvent`s to that state
+position and handlers. `SystemNowPlaying` reduces `PlaybackEvent`s to that state
 and routes the handlers' commands through `NowPlayingModel.perform`.
 
 Skip ±10 s is deliberately not offered. On macOS, registering
@@ -408,8 +467,8 @@ protocol Plugin: AnyObject {
 }
 
 struct PluginContext {
-    let player: any PlayerControlling       // commands and current state
-    let events: AsyncStream<PlayerEvent>    // equivalent of subscribing to SongInfo
+    let player: any PlayerPort              // commands and current state
+    let events: AsyncStream<PlaybackEvent>  // equivalent of subscribing to SongInfo
     let settings: PluginSettings            // the plugins.<id>.* key space
 }
 ```
@@ -433,12 +492,13 @@ loading of third-party code. The list and the split across stages is in
 
 | What | How |
 |---|---|
+| Domain contexts | `swift test` in `Packages/Music`: one test target per context, on fakes of the ports |
 | InnerTube parsers | unit tests on saved JSON responses (fixtures in the repository, no personal data) |
 | `SAPISIDHASH` signature | unit test on a known vector |
 | Track title cleaning | unit tests against the original's list of regular expressions |
 | Player bridge | integration test: load a track, wait for `songChanged`, check commands |
 | Screens | SwiftUI previews on fixtures; manual check in the running app |
-| Plugins | unit tests of the logic on a synthetic `PlayerEvent` stream |
+| Plugins | unit tests of the logic on a synthetic `PlaybackEvent` stream |
 
 ## 12. Repository layout
 
@@ -448,8 +508,9 @@ yt-music-mac/
 ├─ project.yml                — XcodeGen manifest
 ├─ Rutawave.xcodeproj        — generated, in .gitignore
 ├─ App/                       — the app: scenes, resources (Info.plist is generated)
-├─ AppTests/                  — host-less unit tests of the pure App files (navigation model, playback rules)
+├─ AppTests/                  — host-less unit tests of the App's screen models, run against the real services
 ├─ Packages/
+│  ├─ Music/                  — Sources/<Context>, Tests/<Context>Tests (SharedKernel, Catalog, Playback, Library, Lyrics)
 │  ├─ InnerTube/              — Sources, Tests (fixtures in Tests/InnerTubeTests/Fixtures)
 │  ├─ PlayerEngine/           — Sources, Resources/bridge.js, Tests
 │  ├─ Auth/
@@ -461,3 +522,4 @@ yt-music-mac/
 ```
 
 Packages reference each other by relative paths (`../Auth`), so renaming a package directory breaks the build.
+A new context is a new target in `Packages/Music/Package.swift` plus a `product` line for each App target in `project.yml`.
