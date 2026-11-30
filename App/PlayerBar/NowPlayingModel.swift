@@ -44,6 +44,7 @@ final class NowPlayingModel {
     enum LikePrompt { case like, dislike }
 
     let player: any PlayerPort
+    let playback: PlaybackService
     var details: TrackDetails?
     private(set) var detailsFailed = false
     var likePrompt: LikePrompt?
@@ -53,31 +54,17 @@ final class NowPlayingModel {
     private(set) var queueRefs: [VideoID: QueueRef] = [:]
 
     @ObservationIgnored private let toasts: ToastCenter
-    @ObservationIgnored private var resumesOnReconnect = false
-    @ObservationIgnored private var lastRecoverAt: ContinuousClock.Instant?
-    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
     @ObservationIgnored private let client: InnerTubeClient?
     @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
-    @ObservationIgnored private let resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])?
     @ObservationIgnored private let rateVideo: @MainActor (String, Rating) async throws -> Void
     @ObservationIgnored private var pendingQueueChange: PendingQueueChange?
     @ObservationIgnored private var pendingQueueTask: Task<Void, Never>?
     @ObservationIgnored private var pendingQueueCounter = 0
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
-    @ObservationIgnored private var playTask: Task<Void, Never>?
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
     @ObservationIgnored private var lastLoad: (key: String, at: ContinuousClock.Instant)?
     @ObservationIgnored private var ratingGeneration = 0
-    @ObservationIgnored private var skip: (videoId: VideoID, task: Task<Void, Never>)?
-    @ObservationIgnored private var unavailableStreak = 0
-    @ObservationIgnored private var syncsRepeat = false
-    @ObservationIgnored private var syncsShuffle = false
-    @ObservationIgnored private var restoresVolume = false
-    @ObservationIgnored private var hasResumed = false
-    @ObservationIgnored private var pendingLink: WatchTarget?
-    /// The position a resumed track is being brought back to; positions are not saved until the player reaches it.
-    @ObservationIgnored private var resumeTarget: LastPlayback?
     @ObservationIgnored var albumChanged: (@MainActor (_ videoId: VideoID, _ album: String?) -> Void)?
 
     init(
@@ -89,7 +76,12 @@ final class NowPlayingModel {
         now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.now = now
-        self.resolveQueue = resolveQueue
+        var upNext = resolveQueue
+        if upNext == nil, let client {
+            upNext = { target in try await client.watchNext(target).queue.items.map(\.song.videoId) }
+        }
+        playback = PlaybackService(player: player, settings: preferences, catalog: client, upNext: upNext, now: now)
+        playback.onCannotPlay = { [toasts] in toasts.show("Couldn't play this") }
         if let watchNext {
             fetchNext = watchNext
         } else if let client {
@@ -102,7 +94,6 @@ final class NowPlayingModel {
         }
         self.player = player
         self.toasts = toasts
-        self.preferences = preferences
         signedIn = isSignedIn
         self.client = client
     }
@@ -110,35 +101,16 @@ final class NowPlayingModel {
     var isSignedIn: Bool { signedIn() }
 
     func run() async {
-        player.send(.setVolume(preferences.volume))
+        playback.start()
         for await event in player.events() {
+            playback.handle(event)
             handle(event)
         }
     }
 
     private func handle(_ event: PlaybackEvent) {
         switch event {
-        case .ready:
-            syncsRepeat = true
-            syncsShuffle = true
-            restoresVolume = false
-        case .repeatChanged(let reported) where syncsRepeat:
-            syncsRepeat = false
-            let target = RepeatMode(preference: preferences.repeatMode)
-            for _ in 0..<PlaybackRules.repeatSteps(from: reported, to: target) { player.send(.cycleRepeat) }
-        case .shuffleChanged(let reported) where syncsShuffle:
-            syncsShuffle = false
-            if reported != preferences.shuffle { player.send(.toggleShuffle) }
-        case .volumeChanged(_, let isMuted) where isMuted != preferences.isMuted:
-            player.send(preferences.isMuted ? .mute : .unmute)
-        case .volumeChanged(let level, isMuted: false) where restoresVolume:
-            restoresVolume = false
-            if level != preferences.volume { player.send(.setVolume(preferences.volume)) }
         case .songChanged(let song):
-            rememberTrack(song)
-            if preferences.isMuted { player.send(.mute) }
-            unavailableStreak = 0
-            if skip?.videoId != song.videoId { cancelSkip() }
             // Loaded here rather than from a view, so Now Playing gets the album with every window closed (#82).
             detailsTask?.cancel()
             detailsTask = Task { [weak self] in await self?.loadDetails(for: song) }
@@ -147,85 +119,22 @@ final class NowPlayingModel {
             detailsTask = nil
             details = nil
             detailsFailed = false
-        case .timeChanged(let elapsed):
-            rememberPosition(elapsed, force: false)
-        case .playbackChanged(let isPaused, let elapsed):
-            if isPaused { rememberPosition(elapsed, force: true) }
         case .queueChanged(let items):
             if let pending = pendingQueueChange, pending.isApplied(items) {
                 clearPendingQueueChange()
                 pending.onApplied(items)
             }
-        case .error(.unavailable(let videoId)):
+        case .error(.unavailable):
             toasts.show("This track is unavailable")
-            unavailableStreak += 1
-            scheduleSkip(after: videoId)
         default:
             break
         }
     }
 
-    private func scheduleSkip(after videoId: VideoID) {
-        cancelSkip()
-        guard unavailableStreak < player.queue.count,
-              PlaybackRules.shouldSkipUnavailable(queue: player.queue, repeatMode: player.repeatMode) else { return }
-        let task = Task { [weak self] in
-            try? await Task.sleep(for: PlaybackRules.unavailableSkipDelay)
-            guard !Task.isCancelled, let self else { return }
-            skip = nil
-            player.send(.next)
-        }
-        skip = (videoId, task)
-    }
-
-    private func cancelSkip() {
-        skip?.task.cancel()
-        skip = nil
-    }
-
-    /// Brings back the last session's track, paused where it was. Only the first player start of a launch does this.
-    func resumeLastSession() {
-        guard !hasResumed else { return }
-        hasResumed = true
-        if let link = pendingLink {
-            pendingLink = nil
-            play(link)
-            return
-        }
-        guard preferences.resumeOnStart, player.song == nil, let last = preferences.lastPlayback else { return }
-        resumeTarget = last
-        player.send(.resume(videoId: last.videoId, playlistId: last.playlistId, at: last.elapsed))
-    }
-
-    /// A link opened before the player has started would be dropped, so it waits and replaces the resume.
-    func openLink(_ target: WatchTarget) {
-        if hasResumed { play(target) } else { pendingLink = target }
-    }
-
+    func resumeLastSession() { playback.resumeLastSession() }
+    func openLink(_ target: WatchTarget) { playback.openLink(target) }
     /// Saves the position as it is now, for quitting.
-    func savePosition() {
-        rememberPosition(player.elapsed, force: true)
-    }
-
-    private func rememberTrack(_ song: SongInfo) {
-        if let resumeTarget, resumeTarget.videoId != song.videoId { self.resumeTarget = nil }
-        let previous = preferences.lastPlayback
-        let elapsed = previous?.videoId == song.videoId ? previous?.elapsed ?? 0 : 0
-        preferences.lastPlayback = LastPlayback(videoId: song.videoId, playlistId: song.playlistId, elapsed: elapsed)
-    }
-
-    private func rememberPosition(_ elapsed: TimeInterval, force: Bool) {
-        guard !player.isAd, elapsed.isFinite, let song = player.song, var last = preferences.lastPlayback,
-              last.videoId == song.videoId else { return }
-        if let target = resumeTarget {
-            // The page starts every load at 0 before the seek lands; saving that would lose the position.
-            guard abs(elapsed - target.elapsed) < PlaybackRules.resumeTolerance else { return }
-            resumeTarget = nil
-        }
-        guard force || abs(elapsed - last.elapsed) >= PlaybackRules.positionSaveInterval else { return }
-        last.elapsed = elapsed
-        preferences.lastPlayback = last
-    }
+    func savePosition() { playback.savePosition() }
 
     func togglePlay() { perform(.togglePlay) }
     func previous() { perform(.previous) }
@@ -233,34 +142,11 @@ final class NowPlayingModel {
     func seek(to seconds: TimeInterval) { perform(.seek(to: seconds)) }
     func skip(by seconds: TimeInterval) { perform(.skip(by: seconds)) }
 
-    func setVolume(_ level: Double) {
-        if level > 0, player.isMuted {
-            if player.isReady { preferences.isMuted = false }
-            player.send(.unmute)
-        }
-        player.send(.setVolume(level))
-        if player.isReady { preferences.volume = level }
-    }
-
-    func adjustVolume(steps: Int) {
-        setVolume(PlaybackRules.volume(player.volume, steppedBy: steps))
-    }
-
-    func toggleMute() {
-        if player.isMuted { restoresVolume = true }
-        if player.isReady { preferences.isMuted = !player.isMuted }
-        player.send(.toggleMute)
-    }
-
-    func cycleRepeat() {
-        if player.isReady { preferences.repeatMode = PlaybackRules.nextRepeat(player.repeatMode).preference }
-        player.send(.cycleRepeat)
-    }
-
-    func toggleShuffle() {
-        if player.isReady { preferences.shuffle = !player.isShuffled }
-        player.send(.toggleShuffle)
-    }
+    func setVolume(_ level: Double) { playback.setVolume(level) }
+    func adjustVolume(steps: Int) { playback.adjustVolume(steps: steps) }
+    func toggleMute() { playback.toggleMute() }
+    func cycleRepeat() { playback.cycleRepeat() }
+    func toggleShuffle() { playback.toggleShuffle() }
 
     func toggleLike() { rate(.like, prompt: .like) }
     func toggleDislike() { rate(.dislike, prompt: .dislike) }
@@ -273,11 +159,7 @@ final class NowPlayingModel {
         player.send(.setLike(player.like == status ? .indifferent : status))
     }
 
-    func perform(_ command: PlayerCommand) {
-        cancelSkip()
-        resumeTarget = nil
-        player.send(command)
-    }
+    func perform(_ command: PlayerCommand) { playback.perform(command) }
 
     func play(_ item: MusicItem) {
         switch item {
@@ -288,64 +170,16 @@ final class NowPlayingModel {
             let instant = now()
             if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
             lastLoad = (key, instant)
-            perform(.load(videoId: song.videoId, playlistId: song.playlistId))
-        case .album(let album):
-            play(album.playTarget)
-        case .playlist(let playlist):
-            play(playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))))
-        case .artist, .link:
-            break
+            playback.play(song)
+        case .album, .playlist, .artist, .link:
+            playback.play(item)
         }
     }
 
-    // shortcut: RDAMVM{videoId} is the community-known radio id, unverified against a fixture; parse watchEndpoint params if radio starts fail.
-    func startRadio(_ song: Track) {
-        guard song.isAvailable else { return }
-        perform(.load(videoId: song.videoId, playlistId: song.playlistId ?? PlaylistID("RDAMVM" + song.videoId.rawValue)))
-    }
-
-    func startRadio(_ item: MusicItem) {
-        switch item {
-        case .track(let song): startRadio(song)
-        // shortcut: RDAMPL{playlistId} is the community-known playlist radio id, unverified against a fixture; fetch the page header's radio target if starts fail.
-        case .album(let album): play(album.playTarget?.playlistId.map { WatchTarget(playlistId: PlaylistID("RDAMPL" + $0.rawValue)) })
-        case .playlist(let playlist): play(WatchTarget(playlistId: PlaylistID("RDAMPL" + playlist.browseId.removingPrefix("VL"))))
-        case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: true)
-        case .link: break
-        }
-    }
-
-    /// A card has no shuffle target, so one page request finds the header's.
-    func shuffle(_ item: MusicItem) {
-        switch item {
-        case .track, .link: break
-        case .album(let album): playFetched(of: album.browseId, item: item, radio: false)
-        case .playlist(let playlist): playFetched(of: playlist.browseId, item: item, radio: false)
-        case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: false)
-        }
-    }
-
-    private func playFetched(of browseId: String, item: MusicItem, radio: Bool) {
-        playTask?.cancel()
-        playTask = Task { [weak self] in
-            guard let self, let client else { return }
-            let target = BrowseTarget(browseId: browseId)
-            let resolved: WatchTarget?
-            switch item {
-            case .artist:
-                let page = try? await client.artist(target)
-                resolved = radio ? page?.radio : page?.shuffle
-            case .album:
-                let header = try? await client.album(target).header
-                resolved = radio ? header?.radio : header?.shuffle ?? header?.play
-            default:
-                let header = try? await client.playlist(target).header
-                resolved = radio ? header?.radio : header?.shuffle ?? header?.play
-            }
-            guard !Task.isCancelled else { return }
-            play(resolved)
-        }
-    }
+    func startRadio(_ song: Track) { playback.startRadio(song) }
+    func startRadio(_ item: MusicItem) { playback.startRadio(item) }
+    func shuffle(_ item: MusicItem) { playback.shuffle(item) }
+    func play(_ target: WatchTarget?) { playback.play(target) }
 
     /// The one row of `songs` that is playing: the queue position when it lines up with the list, else the first match.
     func currentRow(in songs: [Track]) -> Int? {
@@ -363,7 +197,7 @@ final class NowPlayingModel {
         case .track(let song): return current.videoId == song.videoId
         case .album(let album): return Self.matches(current.playlistId, album.playTarget)
         case .playlist(let playlist):
-            return Self.matches(current.playlistId, playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))))
+            return Self.matches(current.playlistId, playlist.playTarget ?? PlaybackService.target(ofPlaylist: playlist.browseId))
         case .artist, .link: return false
         }
     }
@@ -384,26 +218,12 @@ final class NowPlayingModel {
         }
     }
 
-    /// Playback that was running when the network dropped is reloaded where it was once the network is back.
-    func networkChanged(isOnline: Bool) {
-        if !isOnline {
-            resumesOnReconnect = player.song != nil && !player.isPaused
-        } else if resumesOnReconnect {
-            resumesOnReconnect = false
-            let instant = now()
-            guard !player.isPaused, lastRecoverAt.map({ instant - $0 >= .seconds(30) }) ?? true else { return }
-            lastRecoverAt = instant
-            player.send(.recover)
-        }
-    }
+    func networkChanged(isOnline: Bool) { playback.networkChanged(isOnline: isOnline) }
 
     /// Called when the content identity changes: ratings, a pending collection play and the track to resume belong to
     /// the old account.
     func resetAccountState() {
-        preferences.lastPlayback = nil
-        playTask?.cancel()
-        playTask = nil
-        resumesOnReconnect = false
+        playback.resetSession()
         rowRatings = [:]
         queueInfo = nil
         queueRefs = [:]
@@ -462,7 +282,7 @@ final class NowPlayingModel {
         case .album(let album):
             enqueueCollection(album.playTarget, playNext: playNext)
         case .playlist(let playlist):
-            enqueueCollection(playlist.playTarget ?? WatchTarget(playlistId: PlaylistID(playlist.browseId.removingPrefix("VL"))), playNext: playNext)
+            enqueueCollection(playlist.playTarget ?? PlaybackService.target(ofPlaylist: playlist.browseId), playNext: playNext)
         case .artist, .link:
             break
         }
@@ -485,7 +305,7 @@ final class NowPlayingModel {
         Task { [weak self] in
             guard let self else { return }
             let captured = ratingGeneration
-            let ids = try? await queueIds(of: target)
+            let ids = try? await playback.upNextIds(of: target)
             guard ratingGeneration == captured else { return }
             guard let ids, !ids.isEmpty else {
                 toasts.show("Couldn't add to the queue")
@@ -610,38 +430,6 @@ final class NowPlayingModel {
         return playlistId == wanted
     }
 
-    // A playlist-only target has no first track yet; one `next` request finds it. The latest request wins.
-    func play(_ target: WatchTarget?) {
-        playTask?.cancel()
-        guard let target else {
-            toasts.show("Couldn't play this")
-            return
-        }
-        if let videoId = target.videoId {
-            perform(.load(videoId: videoId, playlistId: target.playlistId))
-            return
-        }
-        playTask = Task { [weak self] in
-            guard let self else { return }
-            let first = try? await firstVideo(of: target)
-            guard !Task.isCancelled else { return }
-            guard let first else {
-                toasts.show("Couldn't play this")
-                return
-            }
-            perform(.load(videoId: first, playlistId: target.playlistId))
-        }
-    }
-
-    private func firstVideo(of target: WatchTarget) async throws -> VideoID? {
-        try await queueIds(of: target).first
-    }
-
-    private func queueIds(of target: WatchTarget) async throws -> [VideoID] {
-        if let resolveQueue { return try await resolveQueue(target) }
-        return try await client?.watchNext(target).queue.items.map(\.song.videoId) ?? []
-    }
-
     func loadDetails(for song: SongInfo) async {
         details = nil
         detailsFailed = false
@@ -671,30 +459,6 @@ final class NowPlayingModel {
             })
         for entry in next.queue.items {
             queueRefs[entry.song.videoId] = QueueRef(artists: entry.song.artists, album: entry.song.album)
-        }
-    }
-}
-
-extension String {
-    fileprivate func removingPrefix(_ prefix: String) -> String {
-        hasPrefix(prefix) ? String(dropFirst(prefix.count)) : self
-    }
-}
-
-extension RepeatMode {
-    fileprivate init(preference: String) {
-        switch preference {
-        case "all": self = .all
-        case "one": self = .one
-        default: self = .off
-        }
-    }
-
-    fileprivate var preference: String {
-        switch self {
-        case .off: "off"
-        case .all: "all"
-        case .one: "one"
         }
     }
 }

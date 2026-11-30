@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import SharedKernel
 
 /// UserDefaults is thread-safe but not `Sendable`; this struct only reads and writes it.
@@ -248,15 +249,21 @@ public struct Preferences: @unchecked Sendable {
     }
 }
 
-public struct LastPlayback: Sendable, Equatable {
-    public var videoId: VideoID
-    public var playlistId: PlaylistID?
-    /// Seconds into the track.
-    public var elapsed: TimeInterval
-
-    public init(videoId: VideoID, playlistId: PlaylistID?, elapsed: TimeInterval) {
-        self.videoId = videoId
-        self.playlistId = playlistId
-        self.elapsed = elapsed
+extension Preferences: PlaybackSettings {
+    public var playbackRepeat: RepeatMode {
+        get {
+            switch repeatMode {
+            case "all": .all
+            case "one": .one
+            default: .off
+            }
+        }
+        nonmutating set {
+            switch newValue {
+            case .off: repeatMode = "off"
+            case .all: repeatMode = "all"
+            case .one: repeatMode = "one"
+            }
+        }
     }
 }
