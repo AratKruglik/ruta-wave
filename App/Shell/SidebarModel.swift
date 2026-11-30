@@ -1,6 +1,5 @@
 import Catalog
 import Foundation
-import InnerTube
 import Library
 import Observation
 import SharedKernel
@@ -103,11 +102,7 @@ final class SidebarModel {
             return .created(browseId)
         } catch {
             guard generation == captured else { return .discarded }
-            switch error {
-            case InnerTubeError.network, InnerTubeError.unexpectedResponse: return .mayExist
-            case InnerTubeError.httpStatus(let status) where status >= 500: return .mayExist
-            default: return .failed
-            }
+            return error.remoteFailure == .outcomeUnknown ? .mayExist : .failed
         }
     }
 
@@ -136,7 +131,7 @@ final class SidebarModel {
         let captured = generation
         Task {
             do {
-                _ = try await loader.edit(browseId, added.map { .remove(videoId: $0.videoId, setVideoId: $0.setVideoId) })
+                _ = try await loader.edit(browseId, PlaylistUndo.removing(added))
             } catch {
                 if generation == captured { toasts.show("Couldn't undo") }
             }

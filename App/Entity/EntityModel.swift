@@ -1,6 +1,5 @@
 import Catalog
 import Foundation
-import InnerTube
 import Library
 import Observation
 import SharedKernel
@@ -102,7 +101,7 @@ final class EntityModel {
             lastLoadFailed = false
         } catch {
             guard !Task.isCancelled, generation == captured else { return }
-            if case InnerTubeError.notAvailable = error { state = .notAvailable } else if case .loaded = state { lastLoadFailed = true } else { state = .failed }
+            if error.remoteFailure == .notAvailable { state = .notAvailable } else if case .loaded = state { lastLoadFailed = true } else { state = .failed }
         }
     }
 
@@ -289,7 +288,7 @@ final class EntityModel {
         let edits = removed.compactMap { entry in
             entry.element.playlistSetVideoId.map { PlaylistEdit.remove(videoId: entry.element.videoId, setVideoId: $0) }
         }
-        let placements = Self.placements(of: removed.map(\.offset), in: before)
+        let placements = PlaylistUndo.placements(of: removed.map(\.offset), in: before.map(\.playlistSetVideoId))
         Task { [weak self, loader] in
             guard let self else { return }
             do {
@@ -313,16 +312,6 @@ final class EntityModel {
         update { $0.tracks = before + $0.tracks.filter { !known.contains($0.rowKey) } }
     }
 
-    /// For each removed row, the set id of the next row that survives; `nil` when nothing survives after it.
-    private static func placements(of removedIndexes: [Int], in tracks: [Track]) -> [String?] {
-        let removed = Set(removedIndexes)
-        return removedIndexes.map { index in
-            tracks[(index + 1)...].enumerated().first { !removed.contains(index + 1 + $0.offset) }?.element.playlistSetVideoId
-        }
-    }
-
-    // Re-adding appends, so each row is moved before the row that followed it; rows that were last stay where the append put them.
-    // The first-to-last order keeps rows that shared a successor in order.
     private func restore(_ videoIds: [VideoID], placements: [String?]) {
         guard case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
@@ -331,13 +320,10 @@ final class EntityModel {
             do {
                 let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
                 guard generation == captured else { return }
-                guard added.count == videoIds.count else {
+                guard let moves = PlaylistUndo.restoreMoves(added: added, placements: placements) else {
                     toasts.show("Couldn't undo")
                     retry()
                     return
-                }
-                let moves = zip(added, placements).compactMap { row, before in
-                    before.map { PlaylistEdit.move(setVideoId: row.setVideoId, before: $0) }
                 }
                 if !moves.isEmpty { _ = try await loader.edit(browseId, moves) }
                 guard generation == captured else { return }

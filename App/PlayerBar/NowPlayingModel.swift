@@ -44,7 +44,7 @@ final class NowPlayingModel {
     private(set) var detailsFailed = false
     var likePrompt: LikePrompt?
     var timeShowsRemaining = false
-    private(set) var rowRatings: [VideoID: Rating] = [:]
+    let library: LibraryService
     private(set) var queueInfo: QueueInfo?
     private(set) var queueRefs: [VideoID: QueueRef] = [:]
 
@@ -52,11 +52,9 @@ final class NowPlayingModel {
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
     @ObservationIgnored private let client: InnerTubeClient?
     @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
-    @ObservationIgnored private let rateVideo: @MainActor (VideoID, Rating) async throws -> Void
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
     @ObservationIgnored private var lastLoad: (key: String, at: ContinuousClock.Instant)?
-    @ObservationIgnored private var ratingGeneration = 0
     @ObservationIgnored var albumChanged: (@MainActor (_ videoId: VideoID, _ album: String?) -> Void)?
 
     init(
@@ -81,14 +79,15 @@ final class NowPlayingModel {
         } else {
             fetchNext = nil
         }
-        self.rateVideo = rateVideo ?? { [client] videoId, rating in
+        library = LibraryService(isSignedIn: isSignedIn, rate: rateVideo ?? { [client] videoId, rating in
             try await client?.rate(videoId: videoId, rating)
-        }
+        })
         self.player = player
         self.toasts = toasts
         signedIn = isSignedIn
         self.client = client
         playback.onNotice = { [weak self] in self?.show($0) }
+        library.onNotice = { [weak self] in self?.show($0) }
     }
 
     var isSignedIn: Bool { signedIn() }
@@ -190,20 +189,11 @@ final class NowPlayingModel {
         }
     }
 
+    var rowRatings: [VideoID: Rating] { library.rowRatings }
+
     func rate(videoId: VideoID, _ rating: Rating) {
-        guard let client, signedIn() else { return }
-        let previous = rowRatings[videoId]
-        let captured = ratingGeneration
-        rowRatings[videoId] = rating
-        Task { [weak self] in
-            do {
-                try await client.rate(videoId: videoId, rating)
-            } catch {
-                guard let self, ratingGeneration == captured else { return }
-                rowRatings[videoId] = previous
-                toasts.show("Couldn't update the rating")
-            }
-        }
+        guard client != nil else { return }
+        library.rate(videoId: videoId, rating)
     }
 
     func networkChanged(isOnline: Bool) { playback.networkChanged(isOnline: isOnline) }
@@ -212,10 +202,9 @@ final class NowPlayingModel {
     /// the old account.
     func resetAccountState() {
         playback.resetSession()
-        rowRatings = [:]
+        library.reset()
         queueInfo = nil
         queueRefs = [:]
-        ratingGeneration += 1
     }
 
     /// The mirrored queue as rows. A row's `playlistSetVideoId` is `q<index>`, so a repeated video still selects as one row.
@@ -262,28 +251,12 @@ final class NowPlayingModel {
         }
     }
 
-    /// Sequential on purpose: the service rate-limits bursts, and an identity change must stop the loop.
-    /// The generation is captured before the ids resolve: paging a long playlist can outlive an account switch.
-    func rateAll(_ rating: Rating, ids: @escaping @MainActor () async -> [VideoID]) {
-        guard signedIn() else { return }
-        let captured = ratingGeneration
-        Task { [weak self] in
-            let videoIds = await ids()
-            guard self?.ratingGeneration == captured else { return }
-            var done = 0
-            for videoId in videoIds {
-                guard let self, ratingGeneration == captured else { return }
-                do {
-                    try await rateVideo(videoId, rating)
-                    guard ratingGeneration == captured else { return }
-                    rowRatings[videoId] = rating
-                    done += 1
-                } catch {
-                    continue
-                }
-            }
-            guard let self, ratingGeneration == captured else { return }
-            let total = videoIds.count
+    func rateAll(_ rating: Rating, ids: @escaping @MainActor () async -> [VideoID]) { library.rateAll(rating, ids: ids) }
+
+    private func show(_ notice: LibraryNotice) {
+        switch notice {
+        case .ratingFailed: toasts.show("Couldn't update the rating")
+        case .ratedAll(let rating, let done, let total):
             switch (rating, done == total) {
             case (.like, true): toasts.show("Liked \(done) songs")
             case (.like, false): toasts.show("Liked \(done) of \(total) songs")
