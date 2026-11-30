@@ -20,11 +20,11 @@ private struct Failure: Error {}
 
 extension SearchLoader {
     static let stub = SearchLoader(
-        suggestions: { _, _ in SearchSuggestions() },
-        search: { _, _, _ in SearchResults(chips: [], topResult: nil, items: Page(items: [], continuation: nil), correction: nil) },
-        more: { _, _ in Page(items: [], continuation: nil) },
-        feedback: { _, _ in },
-        subscribe: { _, _, _ in })
+        suggestions: { _ in SearchSuggestions() },
+        search: { _, _ in SearchResults(chips: [], topResult: nil, items: Page(items: [], continuation: nil), correction: nil) },
+        more: { _ in Page(items: [], continuation: nil) },
+        feedback: { _ in },
+        subscribe: { _, _ in })
 }
 
 private func song(_ id: String, video: Bool = false) -> MusicItem { .song(Song(videoId: id, title: id, isVideo: video)) }
@@ -54,17 +54,17 @@ private func loader(
     subscribe: @escaping @Sendable (String, Bool) async throws -> Void = { _, _ in }
 ) -> SearchLoader {
     SearchLoader(
-        suggestions: { _, _ in SearchSuggestions() },
-        search: { query, params, _ in
+        suggestions: { _ in SearchSuggestions() },
+        search: { query, params in
             calls.record(search: query)
             return try await search(query, params)
         },
-        more: { token, _ in
+        more: { token in
             calls.record(token: token)
             return try await more(token)
         },
-        feedback: { _, _ in },
-        subscribe: { id, subscribed, _ in
+        feedback: { _ in },
+        subscribe: { id, subscribed in
             calls.record(subscription: "\(id) \(subscribed)")
             try await subscribe(id, subscribed)
         })
@@ -77,7 +77,7 @@ private func makeModel(
 ) -> SearchModel {
     SearchModel(
         query: query, filter: filter, chips: chips, loader: loader, toasts: toasts,
-        credentials: { signedIn ? Credentials(cookies: []) : nil })
+        isSignedIn: { signedIn })
 }
 
 @MainActor
@@ -296,9 +296,9 @@ struct SearchModelTests {
 
     @Test func storeSeedsANewModelWithTheChipsOfTheSameQuery() async {
         let store = BrowseStore(
-            loader: BrowseLoader(page: { _, _ in throw Failure() }, more: { _, _ in throw Failure() }),
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
             searchLoader: loader(Calls(), search: { _, _ in results([song("a")], chips: allChips) }), entityLoader: .stub,
-            libraryLoader: .stub, toasts: ToastCenter(), credentials: { nil })
+            libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
         let first = store.searchModel(for: .search(query: "q", filter: nil))
         await first?.load()
         let second = store.searchModel(for: .search(query: "q", filter: allChips[0].searchParams))

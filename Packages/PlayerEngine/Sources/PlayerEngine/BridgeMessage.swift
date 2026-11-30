@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 enum BridgeMessage: Equatable {
     case ready
@@ -53,7 +54,7 @@ enum BridgeMessage: Equatable {
                   volume.isFinite, (0...100).contains(volume) else { return nil }
             return .volume(volume / 100, muted: muted)
         case "like":
-            let videoId = envelope.videoId.flatMap { PlayerRules.isValidID($0) ? $0 : nil }
+            let videoId = envelope.videoId.flatMap { VideoID($0)?.rawValue }
             return envelope.status.flatMap(LikeStatus.init(page:)).map { .like($0, videoId: videoId) }
         case "repeat":
             return envelope.repeatMode.flatMap(RepeatMode.init(page:)).map { .repeatMode($0) }
@@ -69,7 +70,7 @@ enum BridgeMessage: Equatable {
         case "buffering":
             return envelope.buffering.map { .buffering($0) }
         case "error":
-            guard envelope.kind == "unavailable", let id = envelope.videoId, PlayerRules.isValidID(id) else { return nil }
+            guard envelope.kind == "unavailable", let id = envelope.videoId, VideoID(id) != nil else { return nil }
             return .unavailable(videoId: id)
         default:
             return nil

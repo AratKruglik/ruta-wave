@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SharedKernel
 import WebKit
 
 @MainActor @Observable
@@ -152,5 +153,12 @@ extension AuthSession.State {
     public var isSignedIn: Bool {
         if case .signedIn = self { return true }
         return false
+    }
+}
+
+extension AuthSession: SessionProvider {
+    public func currentCredentials() async -> Credentials? {
+        guard case .signedIn(let cookies) = state else { return nil }
+        return Credentials(cookies: cookies)
     }
 }

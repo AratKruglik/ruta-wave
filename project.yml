@@ -7,6 +7,7 @@ options:
     icon: {file: true, buildPhase: resources}
 packages:
   Auth: {path: Packages/Auth}
+  Music: {path: Packages/Music}
   AppSettings: {path: Packages/AppSettings}
   InnerTube: {path: Packages/InnerTube}
   PlayerEngine: {path: Packages/PlayerEngine}
@@ -41,6 +42,8 @@ targets:
         SUEnableAutomaticChecks: true
     dependencies:
       - package: Auth
+      - package: Music
+        product: SharedKernel
       - package: AppSettings
       - package: InnerTube
       - package: PlayerEngine
@@ -112,6 +115,8 @@ targets:
       - App/Updates/UpdatePolicy.swift
     dependencies:
       - package: Auth
+      - package: Music
+        product: SharedKernel
       - package: PlayerEngine
       - package: InnerTube
       - package: AppSettings

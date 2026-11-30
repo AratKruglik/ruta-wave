@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SharedKernel
 @testable import InnerTube
 
 enum Step: Sendable {
@@ -20,8 +21,12 @@ final class Script: Sendable {
 
     var requests: [URLRequest] { state.withLock { $0.requests } }
 
-    func client(retryDelay: Duration = .zero) -> InnerTubeClient {
-        InnerTubeClient(transport: { [self] request in
+    func client(_ credentials: Credentials? = nil, retryDelay: Duration = .zero) -> InnerTubeClient {
+        client(session: StubSession(credentials), retryDelay: retryDelay)
+    }
+
+    func client(session: StubSession, retryDelay: Duration = .zero) -> InnerTubeClient {
+        InnerTubeClient(session: session, transport: { [self] request in
             let step = state.withLock { state in
                 state.requests.append(request)
                 return state.steps.count > 1 ? state.steps.removeFirst() : state.steps[0]

@@ -5,9 +5,12 @@ let package = Package(
     name: "InnerTube",
     platforms: [.macOS(.v14)],
     products: [.library(name: "InnerTube", targets: ["InnerTube"])],
-    dependencies: [.package(path: "../Auth")],
+    dependencies: [.package(path: "../Auth"), .package(path: "../Music")],
     targets: [
-        .target(name: "InnerTube", dependencies: [.product(name: "Auth", package: "Auth")]),
-        .testTarget(name: "InnerTubeTests", dependencies: ["InnerTube"], resources: [.copy("Fixtures")]),
+        .target(
+            name: "InnerTube",
+            dependencies: [.product(name: "Auth", package: "Auth"), .product(name: "SharedKernel", package: "Music")]),
+        .testTarget(
+            name: "InnerTubeTests", dependencies: ["InnerTube", .product(name: "SharedKernel", package: "Music")], resources: [.copy("Fixtures")]),
     ]
 )

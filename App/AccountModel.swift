@@ -20,7 +20,7 @@ final class AccountModel {
     @ObservationIgnored private let fetch: Fetch
 
     init(fetch: Fetch? = nil) {
-        let client = InnerTubeClient()
+        let client = InnerTubeClient.sessionless()
         self.fetch = fetch ?? { try await client.accountMenu(cookies: $0) }
     }
 

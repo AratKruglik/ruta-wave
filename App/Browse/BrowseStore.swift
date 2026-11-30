@@ -23,7 +23,7 @@ final class BrowseStore {
     @ObservationIgnored private let entityLoader: EntityLoader
     @ObservationIgnored private let libraryLoader: LibraryLoader
     @ObservationIgnored private let toasts: ToastCenter
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let preferences: Preferences
     // shortcut: route models are kept for the whole identity; prune by live paths if memory shows up in Instruments.
     @ObservationIgnored private var routeModels: [Route: BrowseModel] = [:]
@@ -33,19 +33,19 @@ final class BrowseStore {
 
     init(
         loader: BrowseLoader, searchLoader: SearchLoader, entityLoader: EntityLoader, libraryLoader: LibraryLoader,
-        toasts: ToastCenter, credentials: @escaping @MainActor () -> Credentials?, preferences: Preferences = Preferences()
+        toasts: ToastCenter, isSignedIn: @escaping @MainActor () -> Bool, preferences: Preferences = Preferences()
     ) {
         self.loader = loader
         self.searchLoader = searchLoader
         self.entityLoader = entityLoader
         self.libraryLoader = libraryLoader
         self.toasts = toasts
-        self.credentials = credentials
+        self.isSignedIn = isSignedIn
         self.preferences = preferences
-        home = BrowseModel(source: .home(chipParams: nil), loader: loader, credentials: credentials, preferences: preferences)
-        explore = BrowseModel(source: .browse(.explore), loader: loader, credentials: credentials, preferences: preferences)
-        library = LibraryModel(loader: libraryLoader, credentials: credentials, preferences: preferences)
-        history = HistoryModel(loader: libraryLoader, credentials: credentials, toasts: toasts)
+        home = BrowseModel(source: .home(chipParams: nil), loader: loader, preferences: preferences)
+        explore = BrowseModel(source: .browse(.explore), loader: loader, preferences: preferences)
+        library = LibraryModel(loader: libraryLoader, preferences: preferences)
+        history = HistoryModel(loader: libraryLoader, toasts: toasts)
     }
 
     func setReady(_ ready: Bool) {
@@ -77,7 +77,7 @@ final class BrowseStore {
         default: return nil
         }
         let model = EntityModel(
-            kind: kind, loader: entityLoader, credentials: credentials, toasts: toasts,
+            kind: kind, loader: entityLoader, isSignedIn: isSignedIn, toasts: toasts,
             onLibraryChange: { [weak self] change in self?.apply(change) })
         model.isReady = isReady
         entityModels[route] = model
@@ -89,7 +89,7 @@ final class BrowseStore {
         guard case .search(let query, let filter) = route else { return nil }
         if let cached = searchModels[route] { return cached }
         let chips = searchModels.first { $0.key.searchQuery == query }?.value.chips ?? []
-        let model = SearchModel(query: query, filter: filter, chips: chips, loader: searchLoader, toasts: toasts, credentials: credentials)
+        let model = SearchModel(query: query, filter: filter, chips: chips, loader: searchLoader, toasts: toasts, isSignedIn: isSignedIn)
         model.isReady = isReady
         searchModels[route] = model
         return model
@@ -116,8 +116,8 @@ final class BrowseStore {
         generation += 1
         home = makeModel(.home(chipParams: nil))
         explore = makeModel(.browse(.explore))
-        library = LibraryModel(loader: libraryLoader, credentials: credentials, preferences: preferences)
-        history = HistoryModel(loader: libraryLoader, credentials: credentials, toasts: toasts)
+        library = LibraryModel(loader: libraryLoader, preferences: preferences)
+        history = HistoryModel(loader: libraryLoader, toasts: toasts)
         lastPlaylistChange = nil
     }
 
@@ -129,7 +129,7 @@ final class BrowseStore {
     }
 
     private func makeModel(_ source: BrowseModel.Source) -> BrowseModel {
-        let model = BrowseModel(source: source, loader: loader, credentials: credentials, preferences: preferences)
+        let model = BrowseModel(source: source, loader: loader, preferences: preferences)
         model.isReady = isReady
         return model
     }

@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public enum InnerTubeError: Error, Sendable, Equatable {
     case missingSAPISID
@@ -8,7 +9,7 @@ public enum InnerTubeError: Error, Sendable, Equatable {
     case unexpectedResponse
     /// A private, deleted or non-existent playlist, album or artist: the server answers 200 without `contents`.
     case notAvailable
-    /// A mutation was called without credentials. No request was sent.
+    /// A mutation was called as a guest. No request was sent.
     case signInRequired
     /// A mutation argument failed client-side validation. No request was sent.
     case invalidArgument
@@ -24,13 +25,8 @@ extension InnerTubeError {
     }
 }
 
-/// Signed-in identity for a request. A `nil` `Credentials` means a guest.
-public struct Credentials: Sendable {
-    public let cookies: [HTTPCookie]
-
-    public init(cookies: [HTTPCookie]) {
-        self.cookies = cookies
-    }
+private struct NoSession: SessionProvider {
+    func currentCredentials() async -> Credentials? { nil }
 }
 
 private final class RejectRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -49,19 +45,26 @@ public actor InnerTubeClient {
 
     static let maxAttempts = 3
 
+    private let session: any SessionProvider
     private let transport: Transport
     private let retryDelay: Duration
 
-    public init() {
+    public init(session: any SessionProvider) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
-        let session = URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
-        self.init(transport: { try await session.data(for: $0) }, retryDelay: .milliseconds(500))
+        let urlSession = URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
+        self.init(session: session, transport: { try await urlSession.data(for: $0) }, retryDelay: .milliseconds(500))
     }
 
-    init(transport: @escaping Transport, retryDelay: Duration) {
+    /// For calls that never read the session: `refreshClientVersion`, `connectAsGuest`, `accountMenu(cookies:)` and `timedLyrics`.
+    public static func sessionless() -> InnerTubeClient {
+        InnerTubeClient(session: NoSession())
+    }
+
+    init(session: any SessionProvider, transport: @escaping Transport, retryDelay: Duration) {
+        self.session = session
         self.transport = transport
         self.retryDelay = retryDelay
     }
@@ -82,76 +85,88 @@ public actor InnerTubeClient {
         }
     }
 
-    public func home(params: String? = nil, credentials: Credentials?) async throws -> BrowsePage {
-        try await browse(BrowseTarget(browseId: BrowseTarget.home.browseId, params: params), credentials: credentials)
+    public func home(params: String? = nil) async throws -> BrowsePage {
+        try await browse(BrowseTarget(browseId: BrowseTarget.home.browseId, params: params))
     }
 
     /// Not for entity pages: `MPREb_…` goes to `album(_:)`, `UC…` without params to `artist(_:)` and every `VL…` target to `playlist(_:)`.
     /// Artist "Show all" (`MPAD…`, `UC…` with params), the Related page and other section lists parse here.
-    public func browse(_ target: BrowseTarget, credentials: Credentials?) async throws -> BrowsePage {
+    public func browse(_ target: BrowseTarget) async throws -> BrowsePage {
+        let credentials = await session.currentCredentials()
         var body: [String: any Sendable] = ["browseId": target.browseId]
         body["params"] = target.params
         return try BrowsePage(browse: await fetch("browse", body: body, credentials: credentials))
     }
 
     /// A guest continuation works only while the guest visitor is unchanged; after `resetGuestVisitor()` restart from page 1.
-    public func browseContinuation(_ token: String, credentials: Credentials?) async throws -> Page<Shelf> {
-        try BrowsePage(browse: await fetch("browse", body: ["continuation": token], credentials: credentials)).shelves
+    public func browseContinuation(_ token: String) async throws -> Page<Shelf> {
+        let credentials = await session.currentCredentials()
+        return try BrowsePage(browse: await fetch("browse", body: ["continuation": token], credentials: credentials)).shelves
     }
 
     /// `MPREb_…`, with the optional `params` of an "Other versions" card.
-    public func album(_ target: BrowseTarget, credentials: Credentials?) async throws -> AlbumPage {
-        try AlbumPage(album: await fetchBrowse(target, credentials: credentials))
+    public func album(_ target: BrowseTarget) async throws -> AlbumPage {
+        let credentials = await session.currentCredentials()
+        return try AlbumPage(album: await fetchBrowse(target, credentials: credentials))
     }
 
     /// `UC…` without params.
-    public func artist(_ target: BrowseTarget, credentials: Credentials?) async throws -> ArtistPage {
-        try ArtistPage(artist: await fetchBrowse(target, credentials: credentials))
+    public func artist(_ target: BrowseTarget) async throws -> ArtistPage {
+        let credentials = await session.currentCredentials()
+        return try ArtistPage(artist: await fetchBrowse(target, credentials: credentials))
     }
 
     /// Every `VL…` target, including `VLLM` and the `VLOLAK…` target of an artist's Top songs. Private, deleted and non-existent
     /// playlists throw `.notAvailable`.
-    public func playlist(_ target: BrowseTarget, credentials: Credentials?) async throws -> PlaylistPage {
-        try PlaylistPage(playlist: await fetchBrowse(target, credentials: credentials))
+    public func playlist(_ target: BrowseTarget) async throws -> PlaylistPage {
+        let credentials = await session.currentCredentials()
+        return try PlaylistPage(playlist: await fetchBrowse(target, credentials: credentials))
     }
 
     /// A guest continuation works only while the guest visitor is unchanged. Without the issuing visitor the server does not fail:
     /// it silently returns page 1 again. After `resetGuestVisitor()` reload page 1.
-    public func playlistContinuation(_ token: String, credentials: Credentials?) async throws -> Page<Song> {
-        try Page<Song>(playlistContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
+    public func playlistContinuation(_ token: String) async throws -> Page<Song> {
+        let credentials = await session.currentCredentials()
+        return try Page<Song>(playlistContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
     /// A guest gets an empty page.
-    public func library(_ target: BrowseTarget, credentials: Credentials?) async throws -> LibraryPage {
-        try LibraryPage(library: await fetchBrowse(target, credentials: credentials))
+    public func library(_ target: BrowseTarget) async throws -> LibraryPage {
+        let credentials = await session.currentCredentials()
+        return try LibraryPage(library: await fetchBrowse(target, credentials: credentials))
     }
 
     /// The section in the order of a `LibrarySort`.
-    public func libraryReload(_ token: String, credentials: Credentials?) async throws -> LibraryPage {
-        try LibraryPage(library: await fetch("browse", body: ["continuation": token], credentials: credentials))
+    public func libraryReload(_ token: String) async throws -> LibraryPage {
+        let credentials = await session.currentCredentials()
+        return try LibraryPage(library: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
-    public func libraryContinuation(_ token: String, credentials: Credentials?) async throws -> Page<MusicItem> {
-        try Page<MusicItem>(libraryContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
+    public func libraryContinuation(_ token: String) async throws -> Page<MusicItem> {
+        let credentials = await session.currentCredentials()
+        return try Page<MusicItem>(libraryContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
     /// The `guide` playlists, or the library playlists when the guide has none. Liked music is the entry with
     /// `browseId == BrowseTarget.likedMusic.browseId`. A guest gets an empty list.
-    public func sidebarPlaylists(credentials: Credentials?) async throws -> [Playlist] {
+    public func sidebarPlaylists() async throws -> [Playlist] {
+        let credentials = await session.currentCredentials()
         let guided = [Playlist](guide: try await fetch("guide", body: [:], credentials: credentials))
         if !guided.isEmpty { return guided }
-        return try await library(.likedPlaylists, credentials: credentials).items.items.compactMap {
+        return try LibraryPage(library: await fetchBrowse(.likedPlaylists, credentials: credentials)).items.items.compactMap {
             if case .playlist(let playlist) = $0 { playlist } else { nil }
         }
     }
 
     /// A guest gets no days.
-    public func history(credentials: Credentials?) async throws -> [HistoryDay] {
-        try [HistoryDay](history: await fetchBrowse(.history, credentials: credentials))
+    public func history() async throws -> [HistoryDay] {
+        let credentials = await session.currentCredentials()
+        return try [HistoryDay](history: await fetchBrowse(.history, credentials: credentials))
     }
 
     /// The bridge stays the source of truth for the live queue; this is for the initial display and chip switching.
-    public func watchNext(_ target: WatchTarget, credentials: Credentials?) async throws -> WatchNext {
+    public func watchNext(_ target: WatchTarget) async throws -> WatchNext {
+        let credentials = await session.currentCredentials()
         var body: [String: any Sendable] = [:]
         body["videoId"] = target.videoId
         body["playlistId"] = target.playlistId
@@ -159,13 +174,15 @@ public actor InnerTubeClient {
         return try WatchNext(next: await fetch("next", body: body, credentials: credentials))
     }
 
-    public func watchNextContinuation(_ token: String, credentials: Credentials?) async throws -> Page<QueueItem> {
-        try Page<QueueItem>(nextContinuation: await fetch("next", body: ["continuation": token], credentials: credentials))
+    public func watchNextContinuation(_ token: String) async throws -> Page<QueueItem> {
+        let credentials = await session.currentCredentials()
+        return try Page<QueueItem>(nextContinuation: await fetch("next", body: ["continuation": token], credentials: credentials))
     }
 
     /// `nil` is "Lyrics not available".
-    public func lyrics(_ browseId: String, credentials: Credentials?) async throws -> Lyrics? {
-        try LyricsParser.parse(await fetch("browse", body: ["browseId": browseId], credentials: credentials))
+    public func lyrics(_ browseId: String) async throws -> Lyrics? {
+        let credentials = await session.currentCredentials()
+        return try LyricsParser.parse(await fetch("browse", body: ["browseId": browseId], credentials: credentials))
     }
 
     /// `nil` is "no timed lyrics": none exist, or the lines carry no times. Always a guest request, so it never touches the visitor id or the session.
@@ -175,81 +192,83 @@ public actor InnerTubeClient {
     }
 
     /// `country` is a `ChartCountry.code`. Without it the server picks the country from the caller's IP address.
-    public func charts(country: String? = nil, credentials: Credentials?) async throws -> ChartsPage {
+    public func charts(country: String? = nil) async throws -> ChartsPage {
+        let credentials = await session.currentCredentials()
         var body: [String: any Sendable] = ["browseId": BrowseTarget.charts.browseId]
         if let country { body["formData"] = ["selectedValues": [country]] }
         return try ChartsPage(charts: await fetch("browse", body: body, credentials: credentials))
     }
 
-    public func search(_ query: String, params: String? = nil, credentials: Credentials?) async throws -> SearchResults {
+    public func search(_ query: String, params: String? = nil) async throws -> SearchResults {
+        let credentials = await session.currentCredentials()
         var body: [String: any Sendable] = ["query": query]
         body["params"] = params
         return try SearchResults(search: await fetch("search", body: body, credentials: credentials))
     }
 
     /// Filtered results only.
-    public func searchContinuation(_ token: String, credentials: Credentials?) async throws -> Page<MusicItem> {
-        try SearchResults(search: await fetch("search", body: ["continuation": token], credentials: credentials)).items
+    public func searchContinuation(_ token: String) async throws -> Page<MusicItem> {
+        let credentials = await session.currentCredentials()
+        return try SearchResults(search: await fetch("search", body: ["continuation": token], credentials: credentials)).items
     }
 
-    public func searchSuggestions(_ input: String, credentials: Credentials?) async throws -> SearchSuggestions {
-        SearchSuggestions(suggestions: try await fetch("music/get_search_suggestions", body: ["input": input], credentials: credentials))
+    public func searchSuggestions(_ input: String) async throws -> SearchSuggestions {
+        let credentials = await session.currentCredentials()
+        return SearchSuggestions(suggestions: try await fetch("music/get_search_suggestions", body: ["input": input], credentials: credentials))
     }
 
-    public func rate(videoId: String, _ rating: Rating, credentials: Credentials?) async throws {
+    public func rate(videoId: String, _ rating: Rating) async throws {
         guard !videoId.isEmpty else { throw InnerTubeError.invalidArgument }
-        _ = try await mutate(rating.endpoint, body: ["target": ["videoId": videoId]], credentials: credentials)
+        _ = try await mutate(rating.endpoint, body: ["target": ["videoId": videoId]])
     }
 
     /// Save to library is `.like`, remove from library is `.indifferent`. An album passes `AlbumPage.audioPlaylistId`.
-    public func rate(playlistId: String, _ rating: Rating, credentials: Credentials?) async throws {
+    public func rate(playlistId: String, _ rating: Rating) async throws {
         let id = try Self.editableId(playlistId)
-        _ = try await mutate(rating.endpoint, body: ["target": ["playlistId": id]], credentials: credentials)
+        _ = try await mutate(rating.endpoint, body: ["target": ["playlistId": id]])
     }
 
     /// Returns the bare playlist id. Not retried: after `.network` reload the playlists instead of calling again.
     public func createPlaylist(
-        title: String, description: String = "", privacy: PlaylistPrivacy = .private, videoIds: [String] = [],
-        credentials: Credentials?
+        title: String, description: String = "", privacy: PlaylistPrivacy = .private, videoIds: [String] = []
     ) async throws -> String {
         guard let title = PlaylistEdit.validTitle(title) else { throw InnerTubeError.invalidArgument }
         guard !videoIds.contains(where: \.isEmpty) else { throw InnerTubeError.invalidArgument }
         var body: [String: any Sendable] = ["title": title, "description": description, "privacyStatus": privacy.rawValue]
         if !videoIds.isEmpty { body["videoIds"] = videoIds }
-        let json = try JSONValue(response: await mutate("playlist/create", body: body, credentials: credentials))
+        let json = try JSONValue(response: await mutate("playlist/create", body: body))
         guard let id = json["playlistId"]?.string, !id.isEmpty else { throw InnerTubeError.unexpectedResponse }
         return id
     }
 
-    public func deletePlaylist(_ playlistId: String, credentials: Credentials?) async throws {
+    public func deletePlaylist(_ playlistId: String) async throws {
         let id = try Self.editableId(playlistId)
-        _ = try await mutate("playlist/delete", body: ["playlistId": id], credentials: credentials)
+        _ = try await mutate("playlist/delete", body: ["playlistId": id])
     }
 
     /// All edits go in one request, in order. The result lists the rows an `.add` created; it is empty when the response has none.
     /// `playlistSetVideoId` values are only valid for the account that fetched the playlist.
     @discardableResult
-    public func editPlaylist(_ playlistId: String, _ edits: [PlaylistEdit], credentials: Credentials?) async throws -> [AddedPlaylistRow] {
+    public func editPlaylist(_ playlistId: String, _ edits: [PlaylistEdit]) async throws -> [AddedPlaylistRow] {
         let id = try Self.editableId(playlistId)
         guard !edits.isEmpty, edits.allSatisfy(\.isValid) else { throw InnerTubeError.invalidArgument }
         let body: [String: any Sendable] = ["playlistId": id, "actions": edits.map(\.action)]
-        let json = try JSONValue(response: await mutate("browse/edit_playlist", body: body, credentials: credentials))
+        let json = try JSONValue(response: await mutate("browse/edit_playlist", body: body))
         guard json["status"]?.string == "STATUS_SUCCEEDED" else { throw InnerTubeError.unexpectedResponse }
         return [AddedPlaylistRow](editResponse: json)
     }
 
     /// `channelId` is `ArtistPage.channelId`, never the page `browseId`.
-    public func setSubscribed(_ subscribed: Bool, channelId: String, credentials: Credentials?) async throws {
+    public func setSubscribed(_ subscribed: Bool, channelId: String) async throws {
         guard !channelId.isEmpty else { throw InnerTubeError.invalidArgument }
         _ = try await mutate(
-            subscribed ? "subscription/subscribe" : "subscription/unsubscribe", body: ["channelIds": [channelId]],
-            credentials: credentials)
+            subscribed ? "subscription/subscribe" : "subscription/unsubscribe", body: ["channelIds": [channelId]])
     }
 
-    /// Tokens are bound to the account that fetched them: send only with its credentials, and cancel a delayed send (Undo window) on sign-out or account switch.
-    public func sendFeedback(_ tokens: [String], credentials: Credentials?) async throws {
+    /// Tokens are bound to the account that fetched them: cancel a delayed send (Undo window) on sign-out or account switch.
+    public func sendFeedback(_ tokens: [String]) async throws {
         guard !tokens.isEmpty, !tokens.contains(where: \.isEmpty) else { throw InnerTubeError.invalidArgument }
-        let json = try JSONValue(response: await mutate("feedback", body: ["feedbackTokens": tokens], credentials: credentials))
+        let json = try JSONValue(response: await mutate("feedback", body: ["feedbackTokens": tokens]))
         guard let responses = json["feedbackResponses"]?.array, !responses.isEmpty,
             responses.allSatisfy({ $0["isProcessed"]?.bool == true })
         else { throw InnerTubeError.unexpectedResponse }
@@ -284,8 +303,8 @@ public actor InnerTubeClient {
     }
 
     // Never retried: a resend after a timeout can duplicate a playlist or flip a toggle back.
-    private func mutate(_ endpoint: String, body: [String: any Sendable], credentials: Credentials?) async throws -> Data {
-        guard let credentials else { throw InnerTubeError.signInRequired }
+    private func mutate(_ endpoint: String, body: [String: any Sendable]) async throws -> Data {
+        guard let credentials = await session.currentCredentials() else { throw InnerTubeError.signInRequired }
         let request = try InnerTubeRequest.make(
             endpoint: endpoint, body: body, cookies: credentials.cookies,
             now: Date(), locale: .current)

@@ -46,14 +46,12 @@ private struct PlayerHostView: View {
 
     private func startPlayer() async {
         player.rate = { [session] videoId, status in
-            guard case .signedIn(let cookies) = session.state else { throw InnerTubeError.signInRequired }
             let rating: Rating = switch status {
             case .like: .like
             case .dislike: .dislike
             case .indifferent: .indifferent
             }
-            try await InnerTubeClient().rate(
-                videoId: videoId, rating, credentials: Credentials(cookies: cookies))
+            try await InnerTubeClient(session: session).rate(videoId: videoId, rating)
         }
         switch PlayerSession(session) {
         case .off:

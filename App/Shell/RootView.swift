@@ -66,11 +66,11 @@ struct RootView: View {
             _browse = State(initialValue: BrowseStore(
                 loader: PreviewFixtures.browseLoader(.guest), searchLoader: PreviewFixtures.searchLoader(.all),
                 entityLoader: PreviewFixtures.entityLoader(.playlist), libraryLoader: PreviewFixtures.libraryLoader(.playlists),
-                toasts: toasts, credentials: { nil }, preferences: preferences))
-            _trackTabs = State(initialValue: TrackTabsModel(loader: PreviewFixtures.trackTabsLoader(), credentials: { nil }))
-            _sidebar = State(initialValue: SidebarModel(loader: PreviewFixtures.sidebarLoader(.guest), credentials: { nil }, toasts: toasts))
+                toasts: toasts, isSignedIn: { false }, preferences: preferences))
+            _trackTabs = State(initialValue: TrackTabsModel(loader: PreviewFixtures.trackTabsLoader()))
+            _sidebar = State(initialValue: SidebarModel(loader: PreviewFixtures.sidebarLoader(.guest), isSignedIn: { false }, toasts: toasts))
             _searchField = State(initialValue: SearchFieldModel(
-                loader: PreviewFixtures.searchLoader(.all), credentials: { nil }, toasts: toasts))
+                loader: PreviewFixtures.searchLoader(.all), isSignedIn: { false }, toasts: toasts))
             return
         }
         #endif
@@ -85,16 +85,16 @@ struct RootView: View {
         _navigation = State(initialValue: .restored(
             from: preferences.navigationState, isSignedIn: session.state.isSignedIn,
             startingPage: isLaunch ? SidebarSection(preference: preferences.startingPage) : nil, isLaunch: isLaunch))
-        let client = InnerTubeClient()
+        let client = InnerTubeClient(session: session)
         let searchLoader = SearchLoader.live(client)
         _browse = State(initialValue: BrowseStore(
             loader: .live(client), searchLoader: searchLoader, entityLoader: .live(client), libraryLoader: .live(client),
-            toasts: toasts, credentials: { session.credentials }))
-        _trackTabs = State(initialValue: TrackTabsModel(loader: .live(client), credentials: { session.credentials }))
+            toasts: toasts, isSignedIn: { session.state.isSignedIn }))
+        _trackTabs = State(initialValue: TrackTabsModel(loader: .live(client)))
         _sidebar = State(initialValue: SidebarModel(
-            loader: .live(client), credentials: { session.credentials }, toasts: toasts))
+            loader: .live(client), isSignedIn: { session.state.isSignedIn }, toasts: toasts))
         _searchField = State(initialValue: SearchFieldModel(
-            loader: searchLoader, credentials: { session.credentials }, toasts: toasts))
+            loader: searchLoader, isSignedIn: { session.state.isSignedIn }, toasts: toasts))
     }
 
     var body: some View {

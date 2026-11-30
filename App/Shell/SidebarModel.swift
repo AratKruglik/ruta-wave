@@ -23,7 +23,7 @@ final class SidebarModel {
     private(set) var ownership: [String: Bool] = [:]
 
     @ObservationIgnored private let loader: SidebarLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
+    @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var serverList: [Playlist] = []
@@ -32,22 +32,22 @@ final class SidebarModel {
     @ObservationIgnored private var pendingRemovals: Set<String> = []
     @ObservationIgnored private var resolving: Set<String> = []
 
-    init(loader: SidebarLoader, credentials: @escaping @MainActor () -> Credentials?, toasts: ToastCenter) {
+    init(loader: SidebarLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter) {
         self.loader = loader
-        self.credentials = credentials
+        self.isSignedIn = isSignedIn
         self.toasts = toasts
     }
 
     func load() async {
         let captured = generation
-        guard let credentials = credentials() else {
+        guard isSignedIn() else {
             serverList = []
             state = .loaded([])
             return
         }
         if case .loaded = state {} else { state = .loading }
         do {
-            let list = try await loader.playlists(credentials)
+            let list = try await loader.playlists()
             guard !Task.isCancelled, generation == captured else { return }
             serverList = list
             let ids = Set(list.map(\.browseId))
@@ -86,10 +86,10 @@ final class SidebarModel {
     }
 
     func create(_ draft: NewPlaylistDraft) async -> CreateResult {
-        guard let credentials = credentials() else { return .failed }
+        guard isSignedIn() else { return .failed }
         let captured = generation
         do {
-            let id = try await loader.create(draft, credentials)
+            let id = try await loader.create(draft)
             guard generation == captured else { return .discarded }
             let browseId = "VL" + id
             let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -110,11 +110,11 @@ final class SidebarModel {
 
     /// Adds songs to one of the user's playlists. The server refuses a playlist the user does not own, which shows as an error toast.
     func add(videoIds: [String], to browseId: String) async {
-        guard !videoIds.isEmpty, let credentials = credentials() else { return }
+        guard !videoIds.isEmpty, isSignedIn() else { return }
         let captured = generation
         let title = playlistTitle(browseId)
         do {
-            let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) }, credentials)
+            let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
             guard generation == captured else { return }
             ownership[browseId] = true
             guard !added.isEmpty else {
@@ -129,11 +129,11 @@ final class SidebarModel {
     }
 
     private func undoAdd(_ added: [AddedPlaylistRow], from browseId: String, title: String) {
-        guard let credentials = credentials() else { return }
+        guard isSignedIn() else { return }
         let captured = generation
         Task {
             do {
-                _ = try await loader.edit(browseId, added.map { .remove(videoId: $0.videoId, setVideoId: $0.setVideoId) }, credentials)
+                _ = try await loader.edit(browseId, added.map { .remove(videoId: $0.videoId, setVideoId: $0.setVideoId) })
             } catch {
                 if generation == captured { toasts.show("Couldn't undo") }
             }
@@ -145,11 +145,11 @@ final class SidebarModel {
     }
 
     func delete(_ browseId: String) async -> Bool {
-        await remove(browseId) { [loader] credentials in try await loader.delete(browseId, credentials) }
+        await remove(browseId) { [loader] in try await loader.delete(browseId) }
     }
 
     func removeFromLibrary(_ browseId: String) async -> Bool {
-        await remove(browseId) { [loader] credentials in try await loader.removeFromLibrary(browseId, credentials) }
+        await remove(browseId) { [loader] in try await loader.removeFromLibrary(browseId) }
     }
 
     /// `nil` while unknown. Liked music has no ownership question; editorial, album and radio lists are never owned.
@@ -161,11 +161,11 @@ final class SidebarModel {
 
     func resolveOwnership(_ browseId: String) async {
         guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, !resolving.contains(browseId),
-              let credentials = credentials() else { return }
+              isSignedIn() else { return }
         let captured = generation
         resolving.insert(browseId)
         defer { if generation == captured { resolving.remove(browseId) } }
-        guard let owned = try? await loader.isOwned(browseId, credentials), generation == captured else { return }
+        guard let owned = try? await loader.isOwned(browseId), generation == captured else { return }
         ownership[browseId] = owned
     }
 
@@ -177,15 +177,15 @@ final class SidebarModel {
 
     private static let neverOwnedPrefixes = ["VLRDCLAK", "VLOLAK5uy", "VLRD"]
 
-    private func remove(_ browseId: String, request: @Sendable (Credentials?) async throws -> Void) async -> Bool {
-        guard let credentials = credentials() else { return false }
+    private func remove(_ browseId: String, request: @Sendable () async throws -> Void) async -> Bool {
+        guard isSignedIn() else { return false }
         let captured = generation
         let previous = pendingInserts.first { $0.browseId == browseId }
         pendingInserts.removeAll { $0.browseId == browseId }
         pendingRemovals.insert(browseId)
         publishIfLoaded()
         do {
-            try await request(credentials)
+            try await request()
             return generation == captured
         } catch {
             guard generation == captured else { return false }

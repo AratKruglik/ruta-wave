@@ -48,23 +48,22 @@ private struct Harness {
 
     init(
         signedIn: Bool = false, preferences: Preferences? = nil,
-        client: InnerTubeClient? = nil, resolve: (@MainActor (WatchTarget, Credentials?) async throws -> String?)? = nil,
-        clock: TestClock = TestClock(), rateVideo: (@MainActor (String, Rating, Credentials) async throws -> Void)? = nil,
-        watchNext: (@MainActor (WatchTarget, Credentials?) async throws -> WatchNext)? = nil
+        client: InnerTubeClient? = nil, resolve: (@MainActor (WatchTarget) async throws -> String?)? = nil,
+        clock: TestClock = TestClock(), rateVideo: (@MainActor (String, Rating) async throws -> Void)? = nil,
+        watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil
     ) {
         let prefs = preferences ?? Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         self.preferences = prefs
-        let credentials = Credentials(cookies: [])
-        var resolveQueue: (@MainActor (WatchTarget, Credentials?) async throws -> [String])?
+        var resolveQueue: (@MainActor (WatchTarget) async throws -> [String])?
         if let resolve {
-            resolveQueue = { target, credentials in
-                let first = try await resolve(target, credentials)
+            resolveQueue = { target in
+                let first = try await resolve(target)
                 return first.map { [$0] } ?? []
             }
         }
         model = NowPlayingModel(
             player: player, toasts: toasts, preferences: prefs,
-            credentials: { signedIn ? credentials : nil }, client: client,
+            isSignedIn: { signedIn }, client: client,
             resolveQueue: resolveQueue, watchNext: watchNext,
             rateVideo: rateVideo,
             now: { clock.instant })
@@ -459,7 +458,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func playlistOnlyWatchTargetResolvesItsFirstTrack() async {
-        let h = Harness(resolve: { _, _ in "first" })
+        let h = Harness(resolve: { _ in "first" })
         h.model.play(WatchTarget(playlistId: "PL1"))
         #expect(await waitUntil { !h.player.sent.isEmpty })
         #expect(h.player.sent == [.load(videoId: "first", playlistId: "PL1")])
@@ -467,7 +466,7 @@ struct NowPlayingModelTests {
 
     @Test func playlistOnlyAlbumResolvesItsFirstTrack() async {
         var requested: WatchTarget?
-        let h = Harness(resolve: { target, _ in
+        let h = Harness(resolve: { target in
             requested = target
             return "first"
         })
@@ -479,7 +478,7 @@ struct NowPlayingModelTests {
 
     @Test func playlistCardFallsBackToItsBrowseId() async {
         var requested: WatchTarget?
-        let h = Harness(resolve: { target, _ in
+        let h = Harness(resolve: { target in
             requested = target
             return "first"
         })
@@ -489,21 +488,21 @@ struct NowPlayingModelTests {
     }
 
     @Test func resetClearsRowRatings() {
-        let h = Harness(signedIn: true, client: InnerTubeClient())
+        let h = Harness(signedIn: true, client: InnerTubeClient.sessionless())
         h.model.rate(videoId: "v1", .like)
         #expect(h.model.rowRatings["v1"] == .like)
         h.model.resetAccountState()
         #expect(h.model.rowRatings.isEmpty)
     }
 
-    @Test func rateWithoutCredentialsDoesNotWrite() {
-        let h = Harness(signedIn: false, client: InnerTubeClient())
+    @Test func rateAsGuestDoesNotWrite() {
+        let h = Harness(signedIn: false, client: InnerTubeClient.sessionless())
         h.model.rate(videoId: "v1", .like)
         #expect(h.model.rowRatings.isEmpty)
     }
 
     @Test func resetCancelsAPendingCollectionPlay() async {
-        let h = Harness(resolve: { _, _ in
+        let h = Harness(resolve: { _ in
             try? await Task.sleep(for: .milliseconds(50))
             return "first"
         })
@@ -514,18 +513,18 @@ struct NowPlayingModelTests {
     }
 
     @Test func targetWithAVideoLoadsDirectly() {
-        let h = Harness(resolve: { _, _ in Issue.record("resolver must not run"); return nil })
+        let h = Harness(resolve: { _ in Issue.record("resolver must not run"); return nil })
         h.model.play(.playlist(Playlist(browseId: "RD1", title: "Mix", playTarget: WatchTarget(videoId: "v9", playlistId: "RD1"))))
         #expect(h.player.sent == [.load(videoId: "v9", playlistId: "RD1")])
     }
 
     @Test func failedOrEmptyResolveShowsAToastAndSendsNothing() async {
-        let empty = Harness(resolve: { _, _ in nil })
+        let empty = Harness(resolve: { _ in nil })
         empty.model.play(.album(Album(browseId: "MPREb1", title: "A", playTarget: WatchTarget(playlistId: "OLAK1"))))
         #expect(await waitUntil { empty.toasts.message != nil })
         #expect(empty.player.sent.isEmpty)
 
-        let failing = Harness(resolve: { _, _ in throw URLError(.notConnectedToInternet) })
+        let failing = Harness(resolve: { _ in throw URLError(.notConnectedToInternet) })
         failing.model.play(.album(Album(browseId: "MPREb1", title: "A", playTarget: WatchTarget(playlistId: "OLAK1"))))
         #expect(await waitUntil { failing.toasts.message != nil })
         #expect(failing.player.sent.isEmpty)
@@ -589,7 +588,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func rateAllReportsPartialFailure() async {
-        let h = Harness(signedIn: true, rateVideo: { id, _, _ in if id == "bad" { throw URLError(.badServerResponse) } })
+        let h = Harness(signedIn: true, rateVideo: { id, _ in if id == "bad" { throw URLError(.badServerResponse) } })
         h.model.rateAll(.like) { ["a", "bad", "c"] }
         #expect(await waitUntil { h.toasts.toast != nil })
         #expect(h.model.rowRatings["a"] == .like && h.model.rowRatings["bad"] == nil)
@@ -711,7 +710,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func aDraggedCardIsResolvedToItsTracksFirst() async {
-        var h = Harness(resolve: { target, _ in target.playlistId == "PL9" ? "first" : nil })
+        var h = Harness(resolve: { target in target.playlistId == "PL9" ? "first" : nil })
         h.player.queue = [item("a", current: true)]
         await h.start()
         h.model.enqueue(TrackDrag(playlistId: "PL9"), playNext: false)
@@ -719,7 +718,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func aCardThatResolvesToNothingShowsAnError() async {
-        let h = Harness(resolve: { _, _ in nil })
+        let h = Harness(resolve: { _ in nil })
         h.model.enqueue(TrackDrag(playlistId: "PL9"), playNext: false)
         #expect(await waitUntil { h.toasts.toast != nil })
         #expect(h.player.sent.isEmpty)
@@ -740,13 +739,13 @@ struct NowPlayingModelTests {
     }
 
     @Test func rateAllAnnouncesFullSuccess() async {
-        let h = Harness(signedIn: true, rateVideo: { _, _, _ in })
+        let h = Harness(signedIn: true, rateVideo: { _, _ in })
         h.model.rateAll(.dislike) { ["a", "b"] }
         #expect(await waitUntil { h.model.rowRatings.count == 2 && h.toasts.toast != nil })
     }
 
     @Test func rateAllDoesNothingForAGuest() async {
-        let h = Harness(rateVideo: { _, _, _ in Issue.record("must not rate") })
+        let h = Harness(rateVideo: { _, _ in Issue.record("must not rate") })
         h.model.rateAll(.like) { ["a"] }
         await h.settle()
         #expect(h.model.rowRatings.isEmpty && h.toasts.toast == nil)
@@ -754,7 +753,7 @@ struct NowPlayingModelTests {
 
     @Test func rateAllStopsWhenTheAccountChangesWhileIdsResolve() async {
         var rated = 0
-        let h = Harness(signedIn: true, rateVideo: { _, _, _ in rated += 1 })
+        let h = Harness(signedIn: true, rateVideo: { _, _ in rated += 1 })
         var release: CheckedContinuation<Void, Never>?
         h.model.rateAll(.like) {
             await withCheckedContinuation { release = $0 }
@@ -768,7 +767,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func detailsKeepTheLyricsAndRelatedBrowseIds() async {
-        let h = Harness(watchNext: { _, _ in nextResponse(for: "a", lyrics: "MPLYt_a", related: "MPTRt_a") })
+        let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: "MPLYt_a", related: "MPTRt_a") })
         h.player.song = song("a")
         await h.model.loadDetails(for: song("a"))
         #expect(h.model.details?.videoId == "a")
@@ -778,7 +777,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func unselectableLyricsLeaveDetailsWithoutAnId() async {
-        let h = Harness(watchNext: { _, _ in nextResponse(for: "a", lyrics: nil, related: "MPTRt_a") })
+        let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: nil, related: "MPTRt_a") })
         h.player.song = song("a")
         var before: TrackDetails?
         let task = Task { await h.model.loadDetails(for: song("a")) }
@@ -789,7 +788,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func aSongChangeBeforeTheResponseLeavesNothingBehind() async {
-        let h = Harness(watchNext: { _, _ in nextResponse(for: "a", lyrics: "x", related: "y") })
+        let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: "x", related: "y") })
         h.player.song = song("b")
         await h.model.loadDetails(for: song("a"))
         #expect(h.model.details == nil && !h.model.detailsFailed)
@@ -797,7 +796,7 @@ struct NowPlayingModelTests {
 
     @Test func aSongChangeLoadsDetailsWithoutAnyView() async {
         var requests: [String] = []
-        var h = Harness(watchNext: { target, _ in
+        var h = Harness(watchNext: { target in
             requests.append(target.videoId ?? "")
             return nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil)
         })
@@ -813,7 +812,7 @@ struct NowPlayingModelTests {
 
     @Test func aNewSongDropsTheEarlierDetailsLoad() async {
         var release: CheckedContinuation<Void, Never>?
-        var h = Harness(watchNext: { target, _ in
+        var h = Harness(watchNext: { target in
             if target.videoId == "a" { await withCheckedContinuation { release = $0 } }
             return nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil)
         })
@@ -830,7 +829,7 @@ struct NowPlayingModelTests {
     }
 
     @Test func stoppingThePlayerClearsTheDetails() async {
-        var h = Harness(watchNext: { target, _ in nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil) })
+        var h = Harness(watchNext: { target in nextResponse(for: target.videoId ?? "", lyrics: nil, related: nil) })
         await h.start()
         h.player.song = song("a")
         h.player.emit(.songChanged(song("a")))
@@ -844,7 +843,7 @@ struct NowPlayingModelTests {
     @Test func aFailedNextSetsTheFlagAndTheNextLoadClearsIt() async {
         struct Boom: Error {}
         let fails = FailSwitch()
-        let h = Harness(watchNext: { _, _ in
+        let h = Harness(watchNext: { _ in
             if fails.isOn { throw Boom() }
             return nextResponse(for: "a", lyrics: "x", related: "y")
         })
@@ -992,7 +991,7 @@ struct ResumeOnStartTests {
     }
 
     @Test func aPlaylistLinkResolvesItsFirstTrack() async {
-        var h = Harness(resolve: { _, _ in "first" })
+        var h = Harness(resolve: { _ in "first" })
         await h.start()
         h.model.resumeLastSession()
         h.model.openLink(WatchTarget(playlistId: "RD1"))

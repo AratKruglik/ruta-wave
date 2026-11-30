@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import SharedKernel
 import Testing
 @testable import Auth
 
@@ -134,6 +135,20 @@ private final class KeychainSpy: KeychainStore, @unchecked Sendable {
         let session = AuthSession(keychain: keychain, defaults: defaults)
         guard case .signedIn(let cookies) = session.state else { throw KeychainError(status: errSecItemNotFound) }
         return (session, cookies)
+    }
+
+    @Test func signedInSessionProvidesItsCookies() async throws {
+        let (session, cookies) = try signedInSession(KeychainSpy())
+        #expect(await session.currentCredentials()?.cookies == cookies)
+    }
+
+    @Test func signedOutAndUnavailableKeychainAreGuests() async {
+        let signedOut = AuthSession(keychain: KeychainSpy(), defaults: defaults)
+        #expect(await signedOut.currentCredentials() == nil)
+        let keychain = KeychainSpy()
+        keychain.readError = KeychainError(status: errSecInteractionNotAllowed)
+        let unavailable = AuthSession(keychain: keychain, defaults: defaults)
+        #expect(await unavailable.currentCredentials() == nil)
     }
 
     @Test func expireSessionSignsOutAndFlags() async throws {

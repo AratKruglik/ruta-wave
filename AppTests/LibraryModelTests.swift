@@ -27,11 +27,10 @@ private func serverSorts(selected: Int = 0) -> [LibrarySort] {
 
 private let landing = BrowseTarget.libraryLanding.browseId
 
-private let credentials = Credentials(cookies: [])
 
 @MainActor
 private func makeModel(_ loader: LibraryLoader, preferences: Preferences = makePreferences()) -> LibraryModel {
-    LibraryModel(loader: loader, credentials: { credentials }, preferences: preferences)
+    LibraryModel(loader: loader, preferences: preferences)
 }
 
 private func makePreferences() -> Preferences {
@@ -61,7 +60,7 @@ private func titles(_ model: LibraryModel) -> [String] {
 struct LibraryModelTests {
     @Test func playlistsAreTheDefaultAndLikedMusicIsSynthesized() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([playlist("a")]) }
+        loader.page = { _ in page([playlist("a")]) }
         let model = makeModel(loader)
         await model.load()
         let loaded = content(model)
@@ -73,15 +72,15 @@ struct LibraryModelTests {
 
     @Test func reconnectResetsFailedPagingAndReloadsAFailedRefresh() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([playlist("a")], next: "t1") }
-        loader.more = { _, _ in throw URLError(.notConnectedToInternet) }
+        loader.page = { _ in page([playlist("a")], next: "t1") }
+        loader.more = { _ in throw URLError(.notConnectedToInternet) }
         let model = makeModel(loader)
         await model.load()
         model.loadMore()
         #expect(await waitUntil { content(model)?.paging == .failed })
         model.reloadIfFailed()
         #expect(content(model)?.paging == .idle)
-        loader.page = { _, _ in throw URLError(.notConnectedToInternet) }
+        loader.page = { _ in throw URLError(.notConnectedToInternet) }
         let failing = makeModel(loader)
         await failing.load()
         let before = failing.loadKey
@@ -92,8 +91,8 @@ struct LibraryModelTests {
     @Test func likedMusicFromTheResponseIsNotDuplicatedInTheItems() async {
         var loader = LibraryLoader.stub
         let liked = MusicItem.playlist(Playlist(browseId: "VLLM", title: "Server liked", thumbnailURL: URL(string: "https://x/liked.jpg")))
-        loader.page = { _, _ in page([playlist("a"), liked, playlist("b")], next: "t1") }
-        loader.more = { _, _ in Page(items: [liked, playlist("c")], continuation: nil) }
+        loader.page = { _ in page([playlist("a"), liked, playlist("b")], next: "t1") }
+        loader.more = { _ in Page(items: [liked, playlist("c")], continuation: nil) }
         let model = makeModel(loader)
         await model.load()
         model.loadMore()
@@ -108,7 +107,7 @@ struct LibraryModelTests {
         preferences.librarySection = "FEmusic_liked_albums"
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([album("x")])
         }
@@ -124,7 +123,7 @@ struct LibraryModelTests {
         preferences.librarySection = "FEmusic_library_corpus_artists"
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([playlist("a")])
         }
@@ -138,7 +137,7 @@ struct LibraryModelTests {
         let preferences = makePreferences()
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([album(target.browseId)])
         }
@@ -154,7 +153,7 @@ struct LibraryModelTests {
 
     @Test func switchingBackToAnEarlierSectionStillReloads() async {
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in page([album(target.browseId)]) }
+        loader.page = { target in page([album(target.browseId)]) }
         let model = makeModel(loader)
         await model.load()
         model.selectSection(sectionChips[1])
@@ -167,11 +166,11 @@ struct LibraryModelTests {
         let preferences = makePreferences()
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([playlist("a")], sorts: serverSorts())
         }
-        loader.reload = { token, _ in
+        loader.reload = { token in
             calls.record(token)
             return page([playlist("b")], sorts: serverSorts(selected: Int(token.dropFirst()) ?? 0))
         }
@@ -188,8 +187,8 @@ struct LibraryModelTests {
 
     @Test func aReloadWithoutAHeaderKeepsTheOrdersAndMarksTheChosenOne() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([playlist("a")], sorts: serverSorts()) }
-        loader.reload = { _, _ in page([playlist("b")], sections: []) }
+        loader.page = { _ in page([playlist("a")], sorts: serverSorts()) }
+        loader.reload = { _ in page([playlist("b")], sections: []) }
         let model = makeModel(loader)
         await model.load()
         model.selectSort(model.sortOptions[2])
@@ -204,11 +203,11 @@ struct LibraryModelTests {
         preferences.setLibrarySort("Z to A", for: "FEmusic_liked_playlists")
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([playlist("a")], sorts: serverSorts())
         }
-        loader.reload = { token, _ in
+        loader.reload = { token in
             calls.record(token)
             return page([playlist("a")], sorts: serverSorts(selected: Int(token.dropFirst()) ?? 0))
         }
@@ -223,7 +222,7 @@ struct LibraryModelTests {
         preferences.setLibrarySort("Gone", for: "FEmusic_liked_playlists")
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             calls.record(target.browseId)
             return page([playlist("a")], sorts: serverSorts())
         }
@@ -238,7 +237,7 @@ struct LibraryModelTests {
         let preferences = makePreferences()
         preferences.librarySection = BrowseTarget.libraryArtists.browseId
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             target == .libraryLanding
                 ? page([], sections: sectionChips)
                 : page([], sections: [Chip(title: "Artists", target: .libraryArtists, isSelected: true), subscriptions])
@@ -252,7 +251,7 @@ struct LibraryModelTests {
     @Test func localSortOrdersLoadedItemsAndTogglesOff() async {
         let preferences = makePreferences()
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([album("b"), album("c"), album("a")]) }
+        loader.page = { _ in page([album("b"), album("c"), album("a")]) }
         let model = makeModel(loader, preferences: preferences)
         await model.load()
         #expect(model.sortOptions.map(\.title) == ["A to Z", "Z to A"])
@@ -270,8 +269,8 @@ struct LibraryModelTests {
         let preferences = makePreferences()
         preferences.setLibrarySort(LibraryModel.localDescending, for: "FEmusic_liked_playlists")
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([album("b"), album("a")], next: "t1") }
-        loader.more = { _, _ in Page(items: [album("c")], continuation: nil) }
+        loader.page = { _ in page([album("b"), album("a")], next: "t1") }
+        loader.more = { _ in Page(items: [album("c")], continuation: nil) }
         let model = makeModel(loader, preferences: preferences)
         await model.load()
         #expect(titles(model) == ["b", "a"])
@@ -283,8 +282,8 @@ struct LibraryModelTests {
     @Test func pagingAppendsWithoutDuplicatesAndStopsOnARepeatedToken() async {
         let pages = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([album("a"), album("b")], next: "t1") }
-        loader.more = { token, _ in
+        loader.page = { _ in page([album("a"), album("b")], next: "t1") }
+        loader.more = { token in
             pages.record(token)
             return pages.all.count == 1
                 ? Page(items: [album("b"), album("c")], continuation: "t2")
@@ -303,8 +302,8 @@ struct LibraryModelTests {
 
     @Test func aRepeatedFirstPageEndsPaging() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([album("a")], next: "t1") }
-        loader.more = { _, _ in Page(items: [album("a")], continuation: "t2") }
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { _ in Page(items: [album("a")], continuation: "t2") }
         let model = makeModel(loader)
         await model.load()
         model.loadMore()
@@ -315,8 +314,8 @@ struct LibraryModelTests {
     @Test func aPagingFailureCanBeRetried() async {
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([album("a")], next: "t1") }
-        loader.more = { _, _ in
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { _ in
             calls.record("more")
             if calls.all.count == 1 { throw Failure() }
             return Page(items: [album("b")], continuation: nil)
@@ -332,7 +331,7 @@ struct LibraryModelTests {
 
     @Test func anEmptySectionIsLoadedWithNoItems() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([]) }
+        loader.page = { _ in page([]) }
         let model = makeModel(loader, preferences: {
             let preferences = makePreferences()
             preferences.librarySection = "FEmusic_liked_videos"
@@ -346,7 +345,7 @@ struct LibraryModelTests {
     @Test func aFailedLoadCanBeRetried() async {
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in
+        loader.page = { _ in
             calls.record("page")
             if calls.all.count == 1 { throw Failure() }
             return page([album("a")])
@@ -361,7 +360,7 @@ struct LibraryModelTests {
 
     @Test func removeDropsAPlaylistFromTheItems() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in page([playlist("a"), playlist("b")]) }
+        loader.page = { _ in page([playlist("a"), playlist("b")]) }
         let model = makeModel(loader)
         await model.load()
         model.remove(browseId: "VLa")
@@ -371,7 +370,7 @@ struct LibraryModelTests {
     @Test func invalidateReloadsWhileTheContentStaysVisible() async {
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             if target == .libraryLanding { return page([]) }
             calls.record("page")
             if calls.all.count > 1 { try await Task.sleep(for: .milliseconds(50)) }
@@ -390,7 +389,7 @@ struct LibraryModelTests {
     @Test func aFailedRefreshKeepsTheContent() async {
         let calls = CallLog()
         var loader = LibraryLoader.stub
-        loader.page = { target, _ in
+        loader.page = { target in
             if target == .libraryLanding { return page([]) }
             calls.record("page")
             if calls.all.count > 1 { throw Failure() }
@@ -405,7 +404,7 @@ struct LibraryModelTests {
 
     @Test func cancelInFlightDropsLateResultsAndStopsLoading() async {
         var loader = LibraryLoader.stub
-        loader.page = { _, _ in
+        loader.page = { _ in
             try await Task.sleep(for: .milliseconds(40))
             return page([album("a")])
         }

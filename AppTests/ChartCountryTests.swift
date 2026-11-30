@@ -41,12 +41,12 @@ struct ChartCountryTests {
         let model = BrowseModel(
             source: BrowseModel.chartsSource(preferences: preferences, region: "DE"),
             loader: BrowseLoader(
-                page: { source, _ in
+                page: { source in
                     if case .charts(let country) = source { requests.record(country) }
                     return charts(selected: "US")
                 },
-                more: { _, _ in Page(items: [], continuation: nil) }),
-            credentials: { nil }, preferences: preferences)
+                more: { _ in Page(items: [], continuation: nil) }),
+            preferences: preferences)
         await model.load()
         model.selectCountry("ZZ")
         await model.load()
@@ -61,14 +61,14 @@ struct ChartCountryTests {
         let model = BrowseModel(
             source: .charts(country: "US"),
             loader: BrowseLoader(
-                page: { source, _ in
+                page: { source in
                     guard case .charts(let country) = source else { throw Failure() }
                     requests.record(country)
                     if country != nil { throw Failure() }
                     return charts(selected: "ZZ")
                 },
-                more: { _, _ in Page(items: [], continuation: nil) }),
-            credentials: { nil }, preferences: preferences)
+                more: { _ in Page(items: [], continuation: nil) }),
+            preferences: preferences)
         await model.load()
         #expect(requests.all == ["US", nil])
         guard case .loaded(let content) = model.state else { Issue.record("expected loaded"); return }
@@ -80,8 +80,8 @@ struct ChartCountryTests {
         let preferences = isolatedPreferences()
         let model = BrowseModel(
             source: .charts(country: "DE"),
-            loader: BrowseLoader(page: { _, _ in charts(selected: "ZZ") }, more: { _, _ in Page(items: [], continuation: nil) }),
-            credentials: { nil }, preferences: preferences)
+            loader: BrowseLoader(page: { _ in charts(selected: "ZZ") }, more: { _ in Page(items: [], continuation: nil) }),
+            preferences: preferences)
         await model.load()
         guard case .loaded(let content) = model.state else { Issue.record("expected loaded"); return }
         #expect(content.selectedCountry == "ZZ")

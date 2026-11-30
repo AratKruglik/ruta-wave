@@ -14,9 +14,9 @@ private struct Failure: Error {}
 
 extension EntityLoader {
     static let stub = EntityLoader(
-        album: { _, _ in throw Failure() }, artist: { _, _ in throw Failure() }, playlist: { _, _ in throw Failure() },
-        moreTracks: { _, _ in throw Failure() }, sections: { _, _ in throw Failure() }, save: { _, _, _ in },
-        subscribe: { _, _, _ in }, edit: { _, _, _ in [] })
+        album: { _ in throw Failure() }, artist: { _ in throw Failure() }, playlist: { _ in throw Failure() },
+        moreTracks: { _ in throw Failure() }, sections: { _ in throw Failure() }, save: { _, _ in },
+        subscribe: { _, _ in }, edit: { _, _ in [] })
 }
 
 private func song(_ id: String) -> Song { Song(videoId: id, title: id) }
@@ -55,7 +55,7 @@ private func makeModel(
     toasts: ToastCenter = ToastCenter(), onLibraryChange: @escaping @MainActor (EntityModel.LibraryChange) -> Void = { _ in }
 ) -> EntityModel {
     EntityModel(
-        kind: kind, loader: loader, credentials: { signedIn ? Credentials(cookies: []) : nil }, toasts: toasts,
+        kind: kind, loader: loader, isSignedIn: { signedIn }, toasts: toasts,
         onLibraryChange: onLibraryChange)
 }
 
@@ -80,9 +80,9 @@ private func trackIds(_ model: EntityModel) -> [String] { content(model)?.tracks
 struct EntityModelTests {
     @Test func albumArtistAndPlaylistMapTheirPages() async {
         var loader = EntityLoader.stub
-        loader.album = { _, _ in albumPage(saved: true) }
-        loader.artist = { _, _ in artistPage(subscribed: true) }
-        loader.playlist = { _, _ in playlistPage(next: "t1") }
+        loader.album = { _ in albumPage(saved: true) }
+        loader.artist = { _ in artistPage(subscribed: true) }
+        loader.playlist = { _ in playlistPage(next: "t1") }
         let album = makeModel(.album(BrowseTarget(browseId: "MPREb1")), loader: loader)
         await album.load()
         #expect(content(album)?.isSaved == true)
@@ -97,13 +97,13 @@ struct EntityModelTests {
 
     @Test func reconnectReloadsAFailedPageButNotAnUnavailableOne() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in throw InnerTubeError.notAvailable }
+        loader.playlist = { _ in throw InnerTubeError.notAvailable }
         let gone = makeModel(loader: loader)
         await gone.load()
         let goneKey = gone.loadKey
         gone.reloadIfFailed()
         #expect(gone.loadKey == goneKey)
-        loader.playlist = { _, _ in throw Failure() }
+        loader.playlist = { _ in throw Failure() }
         let failed = makeModel(loader: loader)
         await failed.load()
         let failedKey = failed.loadKey
@@ -114,8 +114,8 @@ struct EntityModelTests {
     @Test func reconnectResetsFailedTrackPagingWithoutRequesting() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(next: "t1") }
-        loader.moreTracks = { _, _ in
+        loader.playlist = { _ in playlistPage(next: "t1") }
+        loader.moreTracks = { _ in
             calls.record("more")
             throw Failure()
         }
@@ -131,7 +131,7 @@ struct EntityModelTests {
     @Test func unavailableAndFailedPagesAreDistinctAndRetryReloads() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { id, _ in
+        loader.playlist = { id in
             calls.record(id)
             throw calls.all.count == 1 ? InnerTubeError.notAvailable : Failure()
         }
@@ -141,7 +141,7 @@ struct EntityModelTests {
             Issue.record("expected notAvailable")
             return
         }
-        loader.playlist = { id, _ in
+        loader.playlist = { id in
             calls.record(id)
             if calls.all.count == 2 { throw Failure() }
             return playlistPage()
@@ -160,7 +160,7 @@ struct EntityModelTests {
     @Test func notReadyMakesNoRequest() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { id, _ in
+        loader.playlist = { id in
             calls.record(id)
             return playlistPage()
         }
@@ -175,8 +175,8 @@ struct EntityModelTests {
 
     @Test func pagingAppendsAndStopsOnARepeatedPage() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a", "b"], next: "t1") }
-        loader.moreTracks = { token, _ in token == "t1" ? Page(items: [song("c")], continuation: "t2") : Page(items: [song("c")], continuation: "t3") }
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
+        loader.moreTracks = { token in token == "t1" ? Page(items: [song("c")], continuation: "t2") : Page(items: [song("c")], continuation: "t3") }
         let model = makeModel(loader: loader)
         await model.load()
         model.loadMore()
@@ -189,8 +189,8 @@ struct EntityModelTests {
     @Test func aBurstOfLoadMoreSendsOneRequest() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], next: "t1") }
-        loader.moreTracks = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { _ in
             calls.record("more")
             try? await Task.sleep(for: .milliseconds(50))
             return Page(items: [song("b")], continuation: nil)
@@ -204,8 +204,8 @@ struct EntityModelTests {
 
     @Test func guestPageOneRepeatEndsPaging() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a", "b"], next: "t1") }
-        loader.moreTracks = { _, _ in Page(items: [song("a"), song("b")], continuation: "t2") }
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
+        loader.moreTracks = { _ in Page(items: [song("a"), song("b")], continuation: "t2") }
         let model = makeModel(loader: loader)
         await model.load()
         model.loadMore()
@@ -216,8 +216,8 @@ struct EntityModelTests {
     @Test func aFailedPageKeepsTheRowsAndRetryAsksForTheSameToken() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], next: "t1") }
-        loader.moreTracks = { token, _ in
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { token in
             calls.record(token)
             if calls.all.count == 1 { throw Failure() }
             return Page(items: [song("b")], continuation: nil)
@@ -236,9 +236,9 @@ struct EntityModelTests {
     @Test func sectionsLoadOnlyAfterTheLastPage() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], next: "t1", sections: "s1") }
-        loader.moreTracks = { _, _ in Page(items: [], continuation: nil) }
-        loader.sections = { token, _ in
+        loader.playlist = { _ in playlistPage(["a"], next: "t1", sections: "s1") }
+        loader.moreTracks = { _ in Page(items: [], continuation: nil) }
+        loader.sections = { token in
             calls.record(token)
             return Page(items: [Shelf(title: "Related", layout: .cards, items: [])], continuation: nil)
         }
@@ -257,9 +257,9 @@ struct EntityModelTests {
     @Test func savingSendsTheBareIdOrTheAudioPlaylistAndRevertsOnFailure() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
-        loader.album = { _, _ in albumPage() }
-        loader.save = { id, saved, _ in
+        loader.playlist = { _ in playlistPage() }
+        loader.album = { _ in albumPage() }
+        loader.save = { id, saved in
             calls.record("\(id) \(saved)")
             if id == "PL1" { throw Failure() }
         }
@@ -281,9 +281,9 @@ struct EntityModelTests {
     @Test func guestMutationsMakeNoRequestAndLeaveStateUntouched() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
-        loader.save = { _, _, _ in calls.record("save") }
-        loader.edit = { _, _, _ in calls.record("add"); return [] }
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { _, _ in calls.record("save") }
+        loader.edit = { _, _ in calls.record("add"); return [] }
         let model = makeModel(loader: loader, signedIn: false)
         await model.load()
         model.toggleSaved()
@@ -295,8 +295,8 @@ struct EntityModelTests {
     @Test func theLastSaveIntentWinsOverAnOlderFailure() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
-        loader.save = { _, _, _ in
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { _, _ in
             calls.record("save")
             if calls.all.count == 1 {
                 try await Task.sleep(for: .milliseconds(50))
@@ -317,8 +317,8 @@ struct EntityModelTests {
     @Test func subscribingUsesTheChannelIdAndRevertsOnFailure() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.artist = { _, _ in artistPage() }
-        loader.subscribe = { id, subscribed, _ in
+        loader.artist = { _ in artistPage() }
+        loader.subscribe = { id, subscribed in
             calls.record("\(id) \(subscribed)")
             if calls.all.count == 2 { throw Failure() }
         }
@@ -337,11 +337,11 @@ struct EntityModelTests {
     @Test func addingASuggestionRemovesItAndToasts() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x")), .song(song("y"))])], continuation: nil)
         }
-        loader.edit = { id, edits, _ in
+        loader.edit = { id, edits in
             guard case .add(let videoId) = edits[0] else { return [] }
             calls.record("\(id) \(videoId)")
             if videoId == "y" { throw Failure() }
@@ -364,11 +364,11 @@ struct EntityModelTests {
 
     @Test func aFailedAddLeavesTracksAndSuggestionUnchanged() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, _, _ in throw Failure() }
+        loader.edit = { _, _ in throw Failure() }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -382,11 +382,11 @@ struct EntityModelTests {
 
     @Test func aRowAddedFromSuggestionsCanBeRemovedBySetVideoId() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, edits, _ in
+        loader.edit = { _, edits in
             if case .add(let videoId) = edits[0] { return [AddedPlaylistRow(videoId: videoId, setVideoId: "s\(videoId)")] }
             return []
         }
@@ -402,11 +402,11 @@ struct EntityModelTests {
 
     @Test func addingADuplicateSuggestionLeavesTheTracks() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a", "x"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a", "x"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, _, _ in [] }
+        loader.edit = { _, _ in [] }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -422,11 +422,11 @@ struct EntityModelTests {
 
     @Test func anUnreadableAddResponseReloadsThePage() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, _, _ in [] }
+        loader.edit = { _, _ in [] }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -440,11 +440,11 @@ struct EntityModelTests {
 
     @Test func aRowAlreadyLoadedIsNotAppendedTwice() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a"], sections: "s1", owned: true) }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, _, _ in [AddedPlaylistRow(videoId: "x", setVideoId: "sx")] }
+        loader.edit = { _, _ in [AddedPlaylistRow(videoId: "x", setVideoId: "sx")] }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -460,7 +460,7 @@ struct EntityModelTests {
 
     @Test func cancelInFlightDropsALateResponse() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in
+        loader.playlist = { _ in
             try await Task.sleep(for: .milliseconds(50))
             return playlistPage()
         }
@@ -477,9 +477,9 @@ struct EntityModelTests {
 
     @Test func shareURLsFollowThePageKind() async {
         var loader = EntityLoader.stub
-        loader.album = { _, _ in albumPage() }
-        loader.artist = { _, _ in artistPage() }
-        loader.playlist = { _, _ in playlistPage() }
+        loader.album = { _ in albumPage() }
+        loader.artist = { _ in artistPage() }
+        loader.playlist = { _ in playlistPage() }
         let album = makeModel(.album(BrowseTarget(browseId: "MPREb1")), loader: loader)
         await album.load()
         #expect(album.shareURL?.absoluteString == "https://music.youtube.com/playlist?list=OLAK1")
@@ -492,7 +492,7 @@ struct EntityModelTests {
         let liked = makeModel(.playlist(browseId: "VLLM"), loader: loader)
         await liked.load()
         #expect(liked.shareURL == nil)
-        loader.album = { _, _ in albumPage(audio: nil) }
+        loader.album = { _ in albumPage(audio: nil) }
         let bare = makeModel(.album(BrowseTarget(browseId: "MPREb2")), loader: loader)
         await bare.load()
         #expect(bare.shareURL == nil)
@@ -500,7 +500,7 @@ struct EntityModelTests {
 
     @Test func saveIsHiddenForLikedMusicAndOwnPlaylists() async {
         var loader = EntityLoader.stub
-        loader.playlist = { id, _ in playlistPage(owned: id == "VLOWN") }
+        loader.playlist = { id in playlistPage(owned: id == "VLOWN") }
         let liked = makeModel(.playlist(browseId: "VLLM"), loader: loader)
         await liked.load()
         let own = makeModel(.playlist(browseId: "VLOWN"), loader: loader)
@@ -514,7 +514,7 @@ struct EntityModelTests {
 
     @Test func aPlaylistWithoutAPlayButtonPlaysItsOwnId() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
+        loader.playlist = { _ in playlistPage() }
         let model = makeModel(.playlist(browseId: "VLOLAK1"), loader: loader)
         await model.load()
         #expect(model.playTarget == WatchTarget(playlistId: "OLAK1"))
@@ -523,8 +523,8 @@ struct EntityModelTests {
 
     @Test func storeCachesResetsAndPropagatesReadiness() {
         let store = BrowseStore(
-            loader: BrowseLoader(page: { _, _ in throw Failure() }, more: { _, _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), credentials: { nil })
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
         let route = Route.album(browseId: "MPREb1")
         let model = store.entityModel(for: route)
         #expect(model != nil)
@@ -538,8 +538,8 @@ struct EntityModelTests {
 
     @Test func resetBumpsTheStoreGeneration() {
         let store = BrowseStore(
-            loader: BrowseLoader(page: { _, _ in throw Failure() }, more: { _, _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), credentials: { nil })
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
         let before = store.generation
         store.reset()
         #expect(store.generation == before + 1)
@@ -548,11 +548,11 @@ struct EntityModelTests {
     @Test func aRetiredModelIgnoresLateResultsAndMutations() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in
+        loader.playlist = { _ in
             try await Task.sleep(for: .milliseconds(50))
             return playlistPage()
         }
-        loader.save = { id, _, _ in calls.record(id) }
+        loader.save = { id, _ in calls.record(id) }
         let model = makeModel(loader: loader)
         let task = Task { await model.load() }
         try? await Task.sleep(for: .milliseconds(10))
@@ -572,7 +572,7 @@ struct EntityModelTests {
     @Test func savingAPlaylistReportsTheChangeOnlyAfterSuccess() async {
         let changes = Changes()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
+        loader.playlist = { _ in playlistPage() }
         let model = makeModel(loader: loader, onLibraryChange: { changes.record($0) })
         await model.load()
         model.toggleSaved()
@@ -583,7 +583,7 @@ struct EntityModelTests {
     @Test func savingAnAlbumReportsAnAlbumChange() async {
         let changes = Changes()
         var loader = EntityLoader.stub
-        loader.album = { _, _ in albumPage() }
+        loader.album = { _ in albumPage() }
         let model = makeModel(.album(BrowseTarget(browseId: "MPREb1")), loader: loader, onLibraryChange: { changes.record($0) })
         await model.load()
         model.toggleSaved()
@@ -594,8 +594,8 @@ struct EntityModelTests {
         let changes = Changes()
         let toasts = ToastCenter()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
-        loader.save = { _, _, _ in throw Failure() }
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { _, _ in throw Failure() }
         let model = makeModel(loader: loader, toasts: toasts, onLibraryChange: { changes.record($0) })
         await model.load()
         model.toggleSaved()
@@ -606,8 +606,8 @@ struct EntityModelTests {
     @Test func aDeletedPlaylistIsNotAvailableAndCannotBeEdited() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
-        loader.save = { id, _, _ in calls.record(id) }
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { id, _ in calls.record(id) }
         let model = makeModel(loader: loader)
         await model.load()
         model.playlistRemoved(deleted: true)
@@ -620,7 +620,7 @@ struct EntityModelTests {
 
     @Test func aRemovedPlaylistShowsAsUnsaved() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(saved: true) }
+        loader.playlist = { _ in playlistPage(saved: true) }
         let model = makeModel(loader: loader)
         await model.load()
         model.playlistRemoved(deleted: false)
@@ -630,8 +630,8 @@ struct EntityModelTests {
 
     @Test func storeReplacesAndCancelsTheLibraryModelsOnReset() {
         let store = BrowseStore(
-            loader: BrowseLoader(page: { _, _ in throw Failure() }, more: { _, _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), credentials: { nil })
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
         let library = store.library
         let history = store.history
         store.reset()
@@ -641,11 +641,11 @@ struct EntityModelTests {
 
     @Test func storeForwardsAPlaylistSaveAndRemovalToTheSidebarChannel() async {
         var entityLoader = EntityLoader.stub
-        entityLoader.playlist = { _, _ in playlistPage() }
+        entityLoader.playlist = { _ in playlistPage() }
         let store = BrowseStore(
-            loader: BrowseLoader(page: { _, _ in throw Failure() }, more: { _, _ in throw Failure() }),
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
             searchLoader: .stub, entityLoader: entityLoader, libraryLoader: .stub, toasts: ToastCenter(),
-            credentials: { Credentials(cookies: []) })
+            isSignedIn: { true })
         let route = Route.playlist(browseId: "VLPL1")
         let model = store.entityModel(for: route)
         await model?.load()
@@ -667,8 +667,8 @@ private final class Changes {
     @Test func editDetailsSendsOnlyChangedFieldsAndUndoSendsThePreviousValues() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in ownPage(["a"]) }
-        loader.edit = { _, edits, _ in calls.record("\(edits)"); return [] }
+        loader.playlist = { _ in ownPage(["a"]) }
+        loader.edit = { _, edits in calls.record("\(edits)"); return [] }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -684,8 +684,8 @@ private final class Changes {
 
     @Test func removeRowsIsOptimisticAndRollsBackOnFailure() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in ownPage(["a", "b", "c"]) }
-        loader.edit = { _, _, _ in throw Failure() }
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.edit = { _, _ in throw Failure() }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
@@ -697,8 +697,8 @@ private final class Changes {
     @Test func removeUndoReAddsThenMovesEachRowBeforeItsSurvivingSuccessor() async {
         let calls = Calls()
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in ownPage(["a", "b", "c", "d"]) }
-        loader.edit = { _, edits, _ in
+        loader.playlist = { _ in ownPage(["a", "b", "c", "d"]) }
+        loader.edit = { _, edits in
             calls.record("\(edits)")
             return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id) } else { nil } }
         }
@@ -716,8 +716,8 @@ private final class Changes {
 
     @Test func moveRowReordersOptimisticallyAndRollsBack() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in ownPage(["a", "b", "c"]) }
-        loader.edit = { _, _, _ in throw Failure() }
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.edit = { _, _ in throw Failure() }
         let model = makeModel(loader: loader)
         await model.load()
         model.moveRow("sc", before: "sa")
@@ -727,11 +727,11 @@ private final class Changes {
 
     @Test func aFailedRemoveKeepsARowAddedMeanwhile() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in ownPage(["a", "b"], sections: "s1") }
-        loader.sections = { _, _ in
+        loader.playlist = { _ in ownPage(["a", "b"], sections: "s1") }
+        loader.sections = { _ in
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
         }
-        loader.edit = { _, edits, _ in
+        loader.edit = { _, edits in
             if case .add(let id) = edits[0] { return [AddedPlaylistRow(videoId: id, setVideoId: "s" + id)] }
             try await Task.sleep(for: .milliseconds(100))
             throw Failure()
@@ -750,7 +750,7 @@ private final class Changes {
 
     @Test func guestOrNonOwnerCannotEdit() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage() }
+        loader.playlist = { _ in playlistPage() }
         let model = makeModel(loader: loader)
         await model.load()
         #expect(!model.canEdit)
@@ -760,8 +760,8 @@ private final class Changes {
 
     @Test func allTrackIdsPagesToTheEnd() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a", "b"], next: "t1") }
-        loader.moreTracks = { _, _ in Page(items: [song("c"), song("a")], continuation: nil) }
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
+        loader.moreTracks = { _ in Page(items: [song("c"), song("a")], continuation: nil) }
         let model = makeModel(loader: loader)
         await model.load()
         #expect(await model.allTrackIds() == ["a", "b", "c"])
@@ -769,9 +769,9 @@ private final class Changes {
 
     @Test func allTrackIdsIsEmptyWhenRetiredWhilePaging() async {
         var loader = EntityLoader.stub
-        loader.playlist = { _, _ in playlistPage(["a", "b"], next: "t1") }
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
         var model: EntityModel!
-        loader.moreTracks = { _, _ in
+        loader.moreTracks = { _ in
             await MainActor.run { model.cancelInFlight() }
             return Page(items: [song("c")], continuation: nil)
         }

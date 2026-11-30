@@ -46,7 +46,6 @@ final class LibraryModel {
     private(set) var section = LibraryModel.defaultSection
 
     @ObservationIgnored private let loader: LibraryLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private var requestedSection: String?
     @ObservationIgnored private var requestedSort: String?
@@ -62,9 +61,8 @@ final class LibraryModel {
     @ObservationIgnored private var serverSorts: [LibrarySort] = []
     @ObservationIgnored private var moreTask: Task<Void, Never>?
 
-    init(loader: LibraryLoader, credentials: @escaping @MainActor () -> Credentials?, preferences: Preferences = Preferences()) {
+    init(loader: LibraryLoader, preferences: Preferences = Preferences()) {
         self.loader = loader
-        self.credentials = credentials
         self.preferences = preferences
     }
 
@@ -141,10 +139,9 @@ final class LibraryModel {
         content.paging = .loading
         state = .loaded(content)
         let captured = generation
-        let credentials = credentials()
         moreTask = Task { [loader] in
             do {
-                let page = try await loader.more(token, credentials)
+                let page = try await loader.more(token)
                 guard !Task.isCancelled, generation == captured else { return }
                 append(page, requestedWith: token)
             } catch {
@@ -196,24 +193,23 @@ final class LibraryModel {
     }
 
     private func fetchFirstPage() async throws -> Fetched {
-        let credentials = credentials()
         let isExplicit = requestedSection != nil
         var section = requestedSection ?? preferences.librarySection ?? Self.defaultSection
         var page: LibraryPage
         if let id = requestedSort, let sort = serverSorts.first(where: { $0.title == id }) {
-            page = Self.keepingSorts(of: try await loader.reload(sort.continuation, credentials), selected: id, from: serverSorts)
+            page = Self.keepingSorts(of: try await loader.reload(sort.continuation), selected: id, from: serverSorts)
         } else {
-            page = try await loader.page(BrowseTarget(browseId: section), credentials)
+            page = try await loader.page(BrowseTarget(browseId: section))
         }
         // A section page offers only its own chips (Artists adds Subscriptions); the landing page lists every section.
         var sections = sectionChips
         if sections.isEmpty {
-            sections = try await loader.page(.libraryLanding, credentials).sections
+            sections = try await loader.page(.libraryLanding).sections
         }
         sections = Self.merge(sections, page.sections)
         if !isExplicit, !sections.isEmpty, !sections.contains(where: { $0.target?.browseId == section }) {
             section = Self.defaultSection
-            page = try await loader.page(BrowseTarget(browseId: section), credentials)
+            page = try await loader.page(BrowseTarget(browseId: section))
         }
         let remembered = preferences.librarySort(for: section)
         var applied: String?
@@ -222,7 +218,7 @@ final class LibraryModel {
         } else {
             if requestedSort == nil, let remembered,
                let sort = page.sortOptions.first(where: { $0.title == remembered }), !sort.isSelected {
-                page = Self.keepingSorts(of: try await loader.reload(sort.continuation, credentials), selected: remembered, from: page.sortOptions)
+                page = Self.keepingSorts(of: try await loader.reload(sort.continuation), selected: remembered, from: page.sortOptions)
             }
             applied = page.sortOptions.first(where: \.isSelected)?.title
         }

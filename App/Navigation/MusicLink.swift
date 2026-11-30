@@ -1,6 +1,7 @@
 import Foundation
 import InnerTube
 import Observation
+import SharedKernel
 
 /// What a `rutawave://` or `https://music.youtube.com/…` link asks for. Links are untrusted input, so anything
 /// that is not a known path, or fails an ID check, is `nil`.
@@ -51,7 +52,6 @@ enum MusicLink: Equatable {
 
     private static func link(segments: [String], query: [String: String]) -> MusicLink? {
         guard let head = segments.first else { return .section(.home) }
-        let id = segments.count == 2 && isID(segments[1]) ? segments[1] : nil
         switch (head, segments.count) {
         case ("explore", 1): return .section(.explore)
         case ("library", 1): return .section(.library)
@@ -61,22 +61,22 @@ enum MusicLink: Equatable {
         case ("moods_and_genres", 1): return .route(.explore(.moods))
         case ("watch", 1): return watch(query)
         case ("playlist", 1): return playlist(query["list"])
-        case ("browse", 2): return id.flatMap(browse)
-        case ("channel", 2): return id.flatMap { $0.hasPrefix("UC") ? .route(.artist(channelId: $0)) : nil }
-        case ("podcast", 2): return id.flatMap { webURL("podcast/" + $0).map(MusicLink.openInBrowser) }
+        case ("browse", 2): return BrowseID(segments[1]).flatMap { browse($0.rawValue) }
+        case ("channel", 2): return ChannelID(segments[1]).flatMap { $0.rawValue.hasPrefix("UC") ? .route(.artist(channelId: $0.rawValue)) : nil }
+        case ("podcast", 2): return BrowseID(segments[1]).flatMap { webURL("podcast/" + $0.rawValue).map(MusicLink.openInBrowser) }
         case ("search", 1): return search(query["q"])
         default: return nil
         }
     }
 
     private static func watch(_ query: [String: String]) -> MusicLink? {
-        guard let videoId = query["v"], isID(videoId) else { return nil }
-        if let list = query["list"], !isID(list) { return nil }
+        guard let videoId = query["v"], VideoID(videoId) != nil else { return nil }
+        if let list = query["list"], PlaylistID(list) == nil { return nil }
         return .play(WatchTarget(videoId: videoId, playlistId: query["list"]))
     }
 
     private static func playlist(_ list: String?) -> MusicLink? {
-        guard let list, isID(list) else { return nil }
+        guard let list, PlaylistID(list) != nil else { return nil }
         return list.hasPrefix("RD") ? .play(WatchTarget(playlistId: list)) : .route(.playlist(browseId: "VL" + list))
     }
 
@@ -97,12 +97,6 @@ enum MusicLink: Equatable {
 
     private static func webURL(_ path: String) -> URL? {
         URL(string: "https://\(webHost)/\(path)")
-    }
-
-    /// Same rule as the player's own ID check: 1 to 64 ASCII letters, digits, `-` or `_`.
-    private static func isID(_ value: String) -> Bool {
-        (1...64).contains(value.utf8.count)
-            && value.utf8.allSatisfy { ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A) || $0 == 0x2D || $0 == 0x5F }
     }
 }
 

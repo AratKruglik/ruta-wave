@@ -15,29 +15,27 @@ private final class Recorder: @unchecked Sendable {
 
 private struct Failure: Error {}
 
-private let signedIn = Credentials(cookies: [])
-
 private func entry(_ query: String) -> SearchHistoryEntry { SearchHistoryEntry(query: query, feedbackToken: "t-\(query)") }
 
 @MainActor
 private func makeModel(
-    _ recorder: Recorder, credentials: Credentials? = signedIn, toasts: ToastCenter = ToastCenter(),
+    _ recorder: Recorder, isSignedIn: Bool = true, toasts: ToastCenter = ToastCenter(),
     suggestions: @escaping @Sendable (String) async throws -> SearchSuggestions = { _ in SearchSuggestions() },
     feedback: @escaping @Sendable (String) async throws -> Void = { _ in }
 ) -> SearchFieldModel {
     SearchFieldModel(
         loader: SearchLoader(
-            suggestions: { input, _ in
+            suggestions: { input in
                 recorder.record(input: input)
                 return try await suggestions(input)
             },
-            search: { _, _, _ in throw Failure() }, more: { _, _ in throw Failure() },
-            feedback: { token, _ in
+            search: { _, _ in throw Failure() }, more: { _ in throw Failure() },
+            feedback: { token in
                 recorder.record(token: token)
                 try await feedback(token)
             },
-            subscribe: { _, _, _ in }),
-        credentials: { credentials }, toasts: toasts, sleep: { _ in })
+            subscribe: { _, _ in }),
+        isSignedIn: { isSignedIn }, toasts: toasts, sleep: { _ in })
 }
 
 @MainActor
@@ -75,7 +73,7 @@ struct SearchFieldModelTests {
 
     @Test func aGuestWithEmptyTextSendsNothingAndShowsNoDropdown() async {
         let recorder = Recorder()
-        let model = makeModel(recorder, credentials: nil, suggestions: { _ in rich(["x"]) })
+        let model = makeModel(recorder, isSignedIn: false, suggestions: { _ in rich(["x"]) })
         model.open()
         await model.suggest()
         #expect(recorder.inputs.isEmpty)

@@ -37,7 +37,7 @@ struct RutawaveApp: App {
         #endif
         // SecItemDelete can block on a Keychain prompt for the old binary's item, so this must stay off the main actor.
         Task.detached(priority: .utility) { LegacyStores.remove() }
-        Task.detached(priority: .utility) { await InnerTubeClient().refreshClientVersion() }
+        Task.detached(priority: .utility) { await InnerTubeClient.sessionless().refreshClientVersion() }
     }
 
     var body: some Scene {
@@ -104,12 +104,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         if isFixture {
             nowPlaying = NowPlayingModel(
-                player: PreviewPlayer(), toasts: toasts, preferences: UITestFixtures.preferences, credentials: { nil }, client: nil)
+                player: PreviewPlayer(), toasts: toasts, preferences: UITestFixtures.preferences, isSignedIn: { false }, client: nil)
         } else {
-            nowPlaying = NowPlayingModel(player: player, toasts: toasts, credentials: { session.credentials })
+            nowPlaying = NowPlayingModel(
+                player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session))
         }
         #else
-        nowPlaying = NowPlayingModel(player: player, toasts: toasts, credentials: { session.credentials })
+        nowPlaying = NowPlayingModel(
+            player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session))
         #endif
         let systemNowPlaying = SystemNowPlaying(
             send: { [nowPlaying] in nowPlaying.perform($0) }, publish: { [player] in player.publishNowPlaying($0) })

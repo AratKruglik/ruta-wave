@@ -44,23 +44,23 @@ enum PreviewFixtures {
     static func nowPlaying(_ player: PreviewPlayer = PreviewPlayer(), signedIn: Bool = true) -> NowPlayingModel {
         NowPlayingModel(
             player: player, toasts: ToastCenter(), preferences: preferences,
-            credentials: { signedIn ? Credentials(cookies: []) : nil }, client: nil)
+            isSignedIn: { signedIn }, client: nil)
     }
 
     static func trackTabs() -> TrackTabsModel {
-        TrackTabsModel(loader: trackTabsLoader(), credentials: { nil })
+        TrackTabsModel(loader: trackTabsLoader())
     }
 
     static func trackTabsLoader() -> TrackTabsLoader {
         let shelves = shelves
         return TrackTabsLoader(
-                lyrics: { _, _ in Lyrics(text: "First line\nSecond line\n\nChorus line", source: "Source: LyricFind") },
+                lyrics: { _ in Lyrics(text: "First line\nSecond line\n\nChorus line", source: "Source: LyricFind") },
                 timedLyrics: { _ in
                     TimedLyrics(
                         lines: (0..<8).map { TimedLyrics.Line(text: "Preview lyric line \($0 + 1)", start: Double($0) * 10 + 60) },
                         source: "Source: Musixmatch")
                 },
-                related: { _, _ in
+                related: { _ in
                     BrowsePage(
                         title: nil, chips: [], shelves: Page(items: shelves, continuation: nil),
                         about: DescriptionShelf(title: "About the artist", text: String(repeating: "A long biography sentence. ", count: 12)))
@@ -111,7 +111,7 @@ enum PreviewFixtures {
     enum BrowseVariant { case signedIn, guest, loading, failing, empty }
 
     static func browseModel(_ variant: BrowseVariant) -> BrowseModel {
-        BrowseModel(source: .home(chipParams: nil), loader: browseLoader(variant), credentials: { nil }, preferences: preferences)
+        BrowseModel(source: .home(chipParams: nil), loader: browseLoader(variant), preferences: preferences)
     }
 
     static func browseLoader(_ variant: BrowseVariant) -> BrowseLoader {
@@ -122,14 +122,14 @@ enum PreviewFixtures {
         }
         let pageChips = items.isEmpty ? [] : chips
         return BrowseLoader(
-            page: { _, _ in
+            page: { _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failing { throw InnerTubeError.unexpectedResponse }
                 return ChartsPage(
                     page: BrowsePage(title: nil, chips: pageChips, shelves: Page(items: items, continuation: nil)),
                     countries: [], selectedCountry: nil)
             },
-            more: { _, _ in Page(items: [], continuation: nil) })
+            more: { _ in Page(items: [], continuation: nil) })
     }
 
     enum EntityVariant { case album, artist, playlist, ownPlaylist, guest, loading, notAvailable, partialError }
@@ -142,7 +142,7 @@ enum PreviewFixtures {
         }
         let isGuest = variant == .guest
         return EntityModel(
-            kind: kind, loader: entityLoader(variant), credentials: { isGuest ? nil : Credentials(cookies: []) }, toasts: ToastCenter())
+            kind: kind, loader: entityLoader(variant), isSignedIn: { !isGuest }, toasts: ToastCenter())
     }
 
     static func entityLoader(_ variant: EntityVariant) -> EntityLoader {
@@ -157,13 +157,13 @@ enum PreviewFixtures {
         let isOwned = variant == .ownPlaylist
         let isPartial = variant == .partialError
         return EntityLoader(
-            album: { _, _ in
+            album: { _ in
                 AlbumPage(
                     header: header, type: "Album", year: "1997", audioPlaylistId: "OLAK1",
                     tracks: tracks.enumerated().map { AlbumTrack(number: $0 + 1, song: $1) },
                     shelves: [Shelf(title: "Other versions", layout: .cards, items: cards)])
             },
-            artist: { _, _ in
+            artist: { _ in
                 ArtistPage(
                     name: "Test Artist", thumbnailURL: nil, subscriberCountText: "1.2M subscribers", isSubscribed: false,
                     channelId: "UCpreview", shuffle: WatchTarget(playlistId: "RDshuffle"), radio: WatchTarget(playlistId: "RDradio"),
@@ -173,7 +173,7 @@ enum PreviewFixtures {
                     ],
                     description: String(repeating: "A long description sentence. ", count: 12), viewCountText: "12,345,678 views")
             },
-            playlist: { _, _ in
+            playlist: { _ in
                 switch variant {
                 case .loading: try await Task.sleep(for: .seconds(3600))
                 case .notAvailable: throw InnerTubeError.notAvailable
@@ -183,11 +183,11 @@ enum PreviewFixtures {
                     header: header, tracks: Page(items: tracks, continuation: isPartial ? "t1" : nil), sectionsContinuation: "s1",
                     isOwned: isOwned)
             },
-            moreTracks: { _, _ in throw InnerTubeError.unexpectedResponse },
-            sections: { _, _ in
+            moreTracks: { _ in throw InnerTubeError.unexpectedResponse },
+            sections: { _ in
                 Page(items: [Shelf(title: "Suggestions", layout: .list, items: tracks.suffix(3).map(MusicItem.song))], continuation: nil)
             },
-            save: { _, _, _ in }, subscribe: { _, _, _ in }, edit: { _, _, _ in [] })
+            save: { _, _ in }, subscribe: { _, _ in }, edit: { _, _ in [] })
     }
 
     enum SearchVariant { case all, filtered, loading, empty, failing }
@@ -204,7 +204,7 @@ enum PreviewFixtures {
         let filtered = variant == .filtered
         return SearchModel(
             query: "radiohead", filter: filtered ? searchChips[0].searchParams : nil, chips: variant == .loading ? searchChips : [],
-            loader: searchLoader(variant), toasts: ToastCenter(), credentials: { nil })
+            loader: searchLoader(variant), toasts: ToastCenter(), isSignedIn: { false })
     }
 
     static func searchLoader(_ variant: SearchVariant) -> SearchLoader {
@@ -217,8 +217,8 @@ enum PreviewFixtures {
         let topResult = MusicItem.artist(
             Artist(browseId: "UC1", name: "Test Artist", subtitle: "1.2M subscribers", isSubscribed: false, channelId: "UCchannel1"))
         return SearchLoader(
-            suggestions: { _, _ in SearchSuggestions() },
-            search: { _, _, _ in
+            suggestions: { _ in SearchSuggestions() },
+            search: { _, _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failing { throw InnerTubeError.unexpectedResponse }
                 let page = variant == .empty ? [] : (filtered ? filteredItems : items)
@@ -227,8 +227,8 @@ enum PreviewFixtures {
                     correction: variant == .all
                         ? SearchCorrection(correctedQuery: "radiohead", originalQuery: "radioheed", originalParams: "EgIQAQ%3D%3D") : nil)
             },
-            more: { _, _ in Page(items: [], continuation: nil) }, feedback: { _, _ in },
-            subscribe: { _, _, _ in })
+            more: { _ in Page(items: [], continuation: nil) }, feedback: { _ in },
+            subscribe: { _, _ in })
     }
 
     enum SearchFieldVariant { case empty, history, suggestions }
@@ -239,11 +239,11 @@ enum PreviewFixtures {
             items: variant == .suggestions ? [cardItems[2], cardItems[0]] : [],
             history: variant == .history ? ["daft punk", "boards of canada", "burial"].map { SearchHistoryEntry(query: $0, feedbackToken: $0) } : [])
         let loader = SearchLoader(
-            suggestions: { _, _ in suggestions }, search: { _, _, _ in throw InnerTubeError.unexpectedResponse },
-            more: { _, _ in Page(items: [], continuation: nil) }, feedback: { _, _ in },
-            subscribe: { _, _, _ in })
+            suggestions: { _ in suggestions }, search: { _, _ in throw InnerTubeError.unexpectedResponse },
+            more: { _ in Page(items: [], continuation: nil) }, feedback: { _ in },
+            subscribe: { _, _ in })
         let model = SearchFieldModel(
-            loader: loader, credentials: { Credentials(cookies: []) }, toasts: ToastCenter(), sleep: { _ in })
+            loader: loader, isSignedIn: { true }, toasts: ToastCenter(), sleep: { _ in })
         model.open()
         return model
     }
@@ -252,25 +252,25 @@ enum PreviewFixtures {
 
     static func sidebarModel(_ variant: SidebarVariant) -> SidebarModel {
         SidebarModel(
-            loader: sidebarLoader(variant), credentials: { variant == .guest ? nil : Credentials(cookies: []) }, toasts: ToastCenter())
+            loader: sidebarLoader(variant), isSignedIn: { variant != .guest }, toasts: ToastCenter())
     }
 
     static func sidebarLoader(_ variant: SidebarVariant) -> SidebarLoader {
         let list = playlists
         return SidebarLoader(
-            playlists: { _ in
+            playlists: {
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failed { throw InnerTubeError.unexpectedResponse }
                 return list
             },
-            create: { _, _ in "VLNEW" }, edit: { _, _, _ in [] }, delete: { _, _ in }, removeFromLibrary: { _, _ in }, isOwned: { _, _ in false })
+            create: { _ in "VLNEW" }, edit: { _, _ in [] }, delete: { _ in }, removeFromLibrary: { _ in }, isOwned: { _ in false })
     }
 
     enum LibraryVariant { case playlists, songs, albums, artists, empty, loading, failed }
 
     static func libraryModel(_ variant: LibraryVariant) -> LibraryModel {
         preferences.librarySection = librarySection(variant).browseId
-        return LibraryModel(loader: libraryLoader(variant), credentials: { Credentials(cookies: []) }, preferences: preferences)
+        return LibraryModel(loader: libraryLoader(variant), preferences: preferences)
     }
 
     private static func librarySection(_ variant: LibraryVariant) -> BrowseTarget {
@@ -306,13 +306,13 @@ enum PreviewFixtures {
                 LibrarySort(title: $1, continuation: "p\($0)", isSelected: $0 == 0)
             } : []
         return LibraryLoader(
-            page: { _, _ in
+            page: { _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failed { throw InnerTubeError.unexpectedResponse }
                 return LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil))
             },
-            reload: { _, _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
-            more: { _, _ in Page(items: [], continuation: nil) }, history: { _ in [] }, feedback: { _, _ in })
+            reload: { _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
+            more: { _ in Page(items: [], continuation: nil) }, history: { [] }, feedback: { _ in })
     }
 
     enum HistoryVariant { case loaded, empty, loading, failed }
@@ -323,14 +323,14 @@ enum PreviewFixtures {
             HistoryDay(title: "Yesterday", entries: songs.dropFirst(3).prefix(3).map { HistoryEntry(song: $0, feedbackToken: nil) }),
         ]
         let loader = LibraryLoader(
-            page: { _, _ in throw InnerTubeError.unexpectedResponse }, reload: { _, _ in throw InnerTubeError.unexpectedResponse }, more: { _, _ in throw InnerTubeError.unexpectedResponse },
-            history: { _ in
+            page: { _ in throw InnerTubeError.unexpectedResponse }, reload: { _ in throw InnerTubeError.unexpectedResponse }, more: { _ in throw InnerTubeError.unexpectedResponse },
+            history: {
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failed { throw InnerTubeError.unexpectedResponse }
                 return variant == .empty ? [] : days
             },
-            feedback: { _, _ in })
-        return HistoryModel(loader: loader, credentials: { Credentials(cookies: []) }, toasts: ToastCenter())
+            feedback: { _ in })
+        return HistoryModel(loader: loader, toasts: ToastCenter())
     }
 }
 #endif

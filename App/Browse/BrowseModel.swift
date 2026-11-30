@@ -4,22 +4,22 @@ import InnerTube
 import Observation
 
 struct BrowseLoader: Sendable {
-    var page: @Sendable (BrowseModel.Source, Credentials?) async throws -> ChartsPage
-    var more: @Sendable (String, Credentials?) async throws -> Page<Shelf>
+    var page: @Sendable (BrowseModel.Source) async throws -> ChartsPage
+    var more: @Sendable (String) async throws -> Page<Shelf>
 
     static func live(_ client: InnerTubeClient) -> BrowseLoader {
         BrowseLoader(
-            page: { source, credentials in
+            page: { source in
                 switch source {
                 case .home(let params):
-                    ChartsPage(page: try await client.home(params: params, credentials: credentials), countries: [], selectedCountry: nil)
+                    ChartsPage(page: try await client.home(params: params), countries: [], selectedCountry: nil)
                 case .browse(let target):
-                    ChartsPage(page: try await client.browse(target, credentials: credentials), countries: [], selectedCountry: nil)
+                    ChartsPage(page: try await client.browse(target), countries: [], selectedCountry: nil)
                 case .charts(let country):
-                    try await client.charts(country: country, credentials: credentials)
+                    try await client.charts(country: country)
                 }
             },
-            more: { token, credentials in try await client.browseContinuation(token, credentials: credentials) })
+            more: { token in try await client.browseContinuation(token) })
     }
 }
 
@@ -62,7 +62,6 @@ final class BrowseModel {
     var scrollAnchor: Int?
 
     @ObservationIgnored private let loader: BrowseLoader
-    @ObservationIgnored private let credentials: @MainActor () -> Credentials?
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
@@ -72,12 +71,9 @@ final class BrowseModel {
     @ObservationIgnored private var moreTask: Task<Void, Never>?
 
     init(
-        source: Source, loader: BrowseLoader, credentials: @escaping @MainActor () -> Credentials?,
-        preferences: Preferences = Preferences()
-    ) {
+        source: Source, loader: BrowseLoader, preferences: Preferences = Preferences()) {
         self.source = source
         self.loader = loader
-        self.credentials = credentials
         self.preferences = preferences
     }
 
@@ -119,10 +115,9 @@ final class BrowseModel {
         content.paging = .loading
         state = .loaded(content)
         let captured = generation
-        let credentials = credentials()
         moreTask = Task { [loader] in
             do {
-                let page = try await loader.more(token, credentials)
+                let page = try await loader.more(token)
                 guard !Task.isCancelled, generation == captured else { return }
                 append(page, requestedWith: token)
             } catch {
@@ -153,12 +148,11 @@ final class BrowseModel {
 
     // A rejected country is retried once without it (AC-5.3); the stored pick is left alone.
     private func fetch() async throws -> ChartsPage {
-        let credentials = credentials()
         do {
-            return try await loader.page(source, credentials)
+            return try await loader.page(source)
         } catch where !Task.isCancelled {
             guard case .charts(let country) = source, country != nil else { throw error }
-            return try await loader.page(.charts(country: nil), credentials)
+            return try await loader.page(.charts(country: nil))
         }
     }
 
