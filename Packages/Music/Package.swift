@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "Catalog", targets: ["Catalog"]),
         .library(name: "Playback", targets: ["Playback"]),
         .library(name: "Library", targets: ["Library"]),
+        .library(name: "Lyrics", targets: ["Lyrics"]),
     ],
     dependencies: [],
     targets: [
@@ -16,8 +17,10 @@ let package = Package(
         .target(name: "Catalog", dependencies: ["SharedKernel"]),
         .target(name: "Playback", dependencies: ["SharedKernel", "Catalog"]),
         .target(name: "Library", dependencies: ["SharedKernel", "Catalog"]),
+        .target(name: "Lyrics", dependencies: []),
         .testTarget(name: "SharedKernelTests", dependencies: ["SharedKernel"]),
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", "Catalog", "SharedKernel"]),
         .testTarget(name: "LibraryTests", dependencies: ["Library", "SharedKernel"]),
+        .testTarget(name: "LyricsTests", dependencies: ["Lyrics"]),
     ]
 )

@@ -1,4 +1,4 @@
-import InnerTube
+import Lyrics
 import Playback
 import SwiftUI
 

@@ -1,5 +1,6 @@
 import Catalog
 import InnerTube
+import Lyrics
 import Observation
 
 @MainActor @Observable

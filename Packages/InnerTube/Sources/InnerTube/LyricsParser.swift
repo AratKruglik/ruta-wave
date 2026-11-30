@@ -1,4 +1,5 @@
 import Foundation
+import Lyrics
 
 enum LyricsParser {
     /// `nil` is "Lyrics not available".

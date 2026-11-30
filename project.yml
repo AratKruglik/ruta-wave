@@ -50,6 +50,8 @@ targets:
         product: Playback
       - package: Music
         product: Library
+      - package: Music
+        product: Lyrics
       - package: AppSettings
       - package: InnerTube
       - package: PlayerEngine
@@ -128,6 +130,8 @@ targets:
         product: Playback
       - package: Music
         product: Library
+      - package: Music
+        product: Lyrics
       - package: PlayerEngine
       - package: InnerTube
       - package: AppSettings
