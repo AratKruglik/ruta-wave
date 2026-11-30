@@ -2,11 +2,13 @@ import AppKit
 import AppSettings
 import Catalog
 import Foundation
-import InnerTube
 import Library
 import Observation
 import Playback
 import SharedKernel
+
+/// The adapter the player bar reads up-next details, catalog pages and ratings from.
+typealias NowPlayingClient = CatalogRepository & UpNextRepository & LibraryEditing
 
 struct TrackDetails: Equatable {
     let videoId: VideoID
@@ -50,7 +52,7 @@ final class NowPlayingModel {
 
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
-    @ObservationIgnored private let client: InnerTubeClient?
+    @ObservationIgnored private let client: (any NowPlayingClient)?
     @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
@@ -59,7 +61,7 @@ final class NowPlayingModel {
 
     init(
         player: any PlayerPort, toasts: ToastCenter, preferences: Preferences = Preferences(),
-        isSignedIn: @escaping @MainActor () -> Bool, client: InnerTubeClient?,
+        isSignedIn: @escaping @MainActor () -> Bool, client: (any NowPlayingClient)?,
         resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
         rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,

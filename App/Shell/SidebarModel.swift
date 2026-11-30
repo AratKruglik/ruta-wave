@@ -102,7 +102,7 @@ final class SidebarModel {
             return .created(browseId)
         } catch {
             guard generation == captured else { return .discarded }
-            return error.remoteFailure == .outcomeUnknown ? .mayExist : .failed
+            return error.remoteFailure.isOutcomeUnknown ? .mayExist : .failed
         }
     }
 

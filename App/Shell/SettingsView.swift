@@ -382,7 +382,7 @@ private struct ShortcutsSettings: View {
 
 private struct AccountSettings: View {
     let session: AuthSession
-    @State private var account = AccountModel()
+    @State private var account = AccountModel.live()
 
     var body: some View {
         Form {
