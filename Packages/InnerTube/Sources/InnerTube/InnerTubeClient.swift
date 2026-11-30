@@ -27,6 +27,17 @@ extension InnerTubeError {
     }
 }
 
+extension InnerTubeError: ClassifiedFailure {
+    public var remoteFailure: RemoteFailure {
+        switch self {
+        case .notAvailable: .notAvailable
+        case .network, .unexpectedResponse: .outcomeUnknown
+        case .httpStatus(let status) where status >= 500: .outcomeUnknown
+        default: .failed
+        }
+    }
+}
+
 private struct NoSession: SessionProvider {
     func currentCredentials() async -> Credentials? { nil }
 }

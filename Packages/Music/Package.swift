@@ -18,5 +18,6 @@ let package = Package(
         .target(name: "Library", dependencies: ["SharedKernel", "Catalog"]),
         .testTarget(name: "SharedKernelTests", dependencies: ["SharedKernel"]),
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", "Catalog", "SharedKernel"]),
+        .testTarget(name: "LibraryTests", dependencies: ["Library", "SharedKernel"]),
     ]
 )
