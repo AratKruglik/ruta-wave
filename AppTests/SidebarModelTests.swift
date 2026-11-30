@@ -1,5 +1,6 @@
 import Catalog
 import InnerTube
+import Library
 import Testing
 
 private struct Failure: Error {}

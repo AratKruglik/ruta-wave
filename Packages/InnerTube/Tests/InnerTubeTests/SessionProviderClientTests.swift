@@ -34,7 +34,7 @@ private let signedIn = Credentials(
 
     @Test func aGuestMutationWithABadArgumentIsInvalidNotSignInRequired() async {
         let script = Script([.status(200, "{}")])
-        await #expect(throws: InnerTubeError.invalidArgument) { try await script.client().rate(videoId: "", .like) }
+        await #expect(throws: InnerTubeError.invalidArgument) { try await script.client().deletePlaylist("LM") }
         #expect(script.requests.isEmpty)
     }
 

@@ -232,10 +232,10 @@ private struct PlaylistList: View {
 
     /// Liked music rates the songs; a playlist the user is known not to own takes nothing.
     private func drop(_ drags: [TrackDrag], on playlist: Playlist) -> Bool {
-        let ids = drags.flatMap(\.videoIds)
+        let ids = drags.flatMap(\.videoIds).compactMap(VideoID.init)
         guard !ids.isEmpty, model.ownership(of: playlist.browseId) != false || playlist.browseId == Route.likedMusicBrowseId else { return false }
         if playlist.browseId == Route.likedMusicBrowseId {
-            nowPlaying.rateAll(.like) { ids.compactMap(VideoID.init) }
+            nowPlaying.rateAll(.like) { ids }
         } else {
             Task { await model.add(videoIds: ids, to: playlist.browseId) }
         }

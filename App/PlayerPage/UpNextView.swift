@@ -1,4 +1,5 @@
 import Catalog
+import SharedKernel
 import SwiftUI
 
 struct UpNextView: View {
@@ -93,7 +94,7 @@ struct UpNextView: View {
             popover = .signIn(reason: String(localized: "Sign in to add songs to playlists"))
             return
         }
-        let ids = songs.filter(\.isAvailable).map(\.videoId.rawValue)
+        let ids = songs.filter(\.isAvailable).map(\.videoId)
         if newPlaylist { navigation.requestNewPlaylist(videoIds: ids) } else { popover = .addToPlaylist(videoIds: ids) }
     }
 

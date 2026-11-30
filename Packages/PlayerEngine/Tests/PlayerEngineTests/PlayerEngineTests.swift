@@ -142,7 +142,7 @@ struct PlayerEngineTests {
     @Test func signedInLikeGoesThroughRate() async {
         let engine = makeEngine()
         engine.isEphemeral = false
-        var rated: [String] = []
+        var rated: [VideoID] = []
         engine.rate = { id, _ in rated.append(id) }
         engine.commit(makeSong("abc"))
         var iterator = engine.events().makeAsyncIterator()

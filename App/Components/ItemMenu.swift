@@ -1,5 +1,6 @@
 import AppKit
 import Catalog
+import SharedKernel
 import SwiftUI
 
 @MainActor
@@ -54,7 +55,7 @@ struct ItemMenu: View {
     /// Handles the actions only the host can do (removals, editing, whole-list rating, queue positions). Others run here.
     var onHostAction: ((ItemAction) -> Void)?
     /// Rows the "Add to playlist…" action applies to; the item's own song when `nil`.
-    var videoIds: [String]?
+    var videoIds: [VideoID]?
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
@@ -102,8 +103,8 @@ struct ItemMenu: View {
         }
     }
 
-    private var songIds: [String] {
-        if case .track(let song) = item { [song.videoId.rawValue] } else { [] }
+    private var songIds: [VideoID] {
+        if case .track(let song) = item { [song.videoId] } else { [] }
     }
 }
 

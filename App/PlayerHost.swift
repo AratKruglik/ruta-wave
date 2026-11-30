@@ -1,6 +1,7 @@
 import AppKit
 import Auth
 import InnerTube
+import Library
 import PlayerEngine
 import SharedKernel
 import SwiftUI

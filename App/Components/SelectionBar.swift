@@ -108,7 +108,7 @@ private struct TrackSelectionModifier: ViewModifier {
             }
             barButton(.playlist, help: "Add to playlist…", disabled: queueable.isEmpty) {
                 popover = nowPlaying.isSignedIn
-                    ? .addToPlaylist(videoIds: queueable.map(\.rawValue)) : .signIn(reason: String(localized: "Sign in to add songs to playlists"))
+                    ? .addToPlaylist(videoIds: queueable) : .signIn(reason: String(localized: "Sign in to add songs to playlists"))
             }
             .itemPopover($popover)
             if onRemove != nil {

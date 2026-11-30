@@ -1,5 +1,6 @@
 import Testing
 @testable import InnerTube
+import Library
 
 @Suite struct HistoryParserTests {
     @Test func daysKeepOrderAndTitles() throws {

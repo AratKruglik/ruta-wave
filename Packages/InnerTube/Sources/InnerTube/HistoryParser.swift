@@ -1,3 +1,6 @@
+import Catalog
+import Library
+
 extension Array where Element == HistoryDay {
     /// One day per shelf, in server order. A guest gets a sign-in message and so no days.
     init(history json: JSONValue) throws(InnerTubeError) {

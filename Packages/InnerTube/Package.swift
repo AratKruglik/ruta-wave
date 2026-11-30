@@ -13,6 +13,7 @@ let package = Package(
                 .product(name: "Auth", package: "Auth"),
                 .product(name: "SharedKernel", package: "Music"),
                 .product(name: "Catalog", package: "Music"),
+                .product(name: "Library", package: "Music"),
             ]),
         .testTarget(
             name: "InnerTubeTests",
@@ -20,6 +21,7 @@ let package = Package(
                 "InnerTube",
                 .product(name: "SharedKernel", package: "Music"),
                 .product(name: "Catalog", package: "Music"),
+                .product(name: "Library", package: "Music"),
             ],
             resources: [.copy("Fixtures")]),
     ]

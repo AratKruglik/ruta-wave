@@ -23,7 +23,7 @@ public final class PlayerEngine {
     public private(set) var isAd = false
     public private(set) var isBuffering = false
     /// Set by the app: the engine has no InnerTube dependency, so a like is written through this closure.
-    @ObservationIgnored public var rate: (@MainActor (_ videoId: String, _ status: LikeStatus) async throws -> Void)?
+    @ObservationIgnored public var rate: (@MainActor (_ videoId: VideoID, _ status: LikeStatus) async throws -> Void)?
 
     @ObservationIgnored private var continuations: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
     @ObservationIgnored private var songTask: Task<Void, Never>?
@@ -220,7 +220,7 @@ public final class PlayerEngine {
         }
         Task {
             do {
-                try await rate(videoId.rawValue, status)
+                try await rate(videoId, status)
                 ratedLike = (videoId, status)
                 guard song?.videoId == videoId else { return }
                 like = status

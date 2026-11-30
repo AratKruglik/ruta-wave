@@ -1,5 +1,6 @@
 import Catalog
-import InnerTube
+import Library
+import SharedKernel
 
 struct EntityLoader: Sendable {
     var album: @Sendable (BrowseTarget) async throws -> AlbumPage
@@ -10,11 +11,11 @@ struct EntityLoader: Sendable {
     /// Playlist id (an album passes its `audioPlaylistId`), then save or remove.
     var save: @Sendable (String, Bool) async throws -> Void
     /// The channel id, never the page's browse id, then subscribe or unsubscribe.
-    var subscribe: @Sendable (String, Bool) async throws -> Void
+    var subscribe: @Sendable (ChannelID, Bool) async throws -> Void
     /// Playlist id, then all edits in one request. The result lists the rows an `.add` created.
     var edit: @Sendable (String, [PlaylistEdit]) async throws -> [AddedPlaylistRow]
 
-    static func live(catalog: any CatalogRepository, client: InnerTubeClient) -> EntityLoader {
+    static func live(catalog: any CatalogRepository, editing: any LibraryEditing) -> EntityLoader {
         EntityLoader(
             album: { target in try await catalog.album(target) },
             artist: { id in try await catalog.artist(BrowseTarget(browseId: id)) },
@@ -22,11 +23,11 @@ struct EntityLoader: Sendable {
             moreTracks: { token in try await catalog.playlistContinuation(token) },
             sections: { token in try await catalog.browseContinuation(token) },
             save: { id, saved in
-                try await client.rate(playlistId: id, saved ? .like : .indifferent)
+                try await editing.rate(playlistId: id, saved ? .like : .indifferent)
             },
             subscribe: { id, subscribed in
-                try await client.setSubscribed(subscribed, channelId: id)
+                try await editing.setSubscribed(subscribed, channelId: id)
             },
-            edit: { id, edits in try await client.editPlaylist(id, edits) })
+            edit: { id, edits in try await editing.editPlaylist(id, edits) })
     }
 }

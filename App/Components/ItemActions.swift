@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import SharedKernel
 
 extension MusicItem {
     var canPlay: Bool {
@@ -55,7 +56,7 @@ enum ItemAction: Equatable {
 
 enum ItemPopover: Equatable {
     case signIn(reason: String)
-    case addToPlaylist(videoIds: [String])
+    case addToPlaylist(videoIds: [VideoID])
 }
 
 enum ItemActions {

@@ -1,6 +1,6 @@
 import AppKit
 import Catalog
-import InnerTube
+import Library
 import SwiftUI
 
 struct CircleIconButton: View {

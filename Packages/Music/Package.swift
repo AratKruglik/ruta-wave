@@ -8,12 +8,14 @@ let package = Package(
         .library(name: "SharedKernel", targets: ["SharedKernel"]),
         .library(name: "Catalog", targets: ["Catalog"]),
         .library(name: "Playback", targets: ["Playback"]),
+        .library(name: "Library", targets: ["Library"]),
     ],
     dependencies: [],
     targets: [
         .target(name: "SharedKernel", dependencies: []),
         .target(name: "Catalog", dependencies: ["SharedKernel"]),
         .target(name: "Playback", dependencies: ["SharedKernel", "Catalog"]),
+        .target(name: "Library", dependencies: ["SharedKernel", "Catalog"]),
         .testTarget(name: "SharedKernelTests", dependencies: ["SharedKernel"]),
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", "Catalog", "SharedKernel"]),
     ]

@@ -1,5 +1,5 @@
 import Foundation
-import InnerTube
+import Library
 import Observation
 
 @MainActor @Observable

@@ -1,11 +1,12 @@
 import Catalog
-import InnerTube
+import Library
+import SharedKernel
 
 struct NewPlaylistDraft: Equatable, Sendable {
     var title = ""
     var description = ""
     var privacy = PlaylistPrivacy.private
-    var videoIds: [String] = []
+    var videoIds: [VideoID] = []
 
     var isValid: Bool { PlaylistEdit.validTitle(title) != nil }
 

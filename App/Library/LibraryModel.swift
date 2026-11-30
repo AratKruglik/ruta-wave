@@ -1,7 +1,7 @@
 import AppSettings
 import Catalog
 import Foundation
-import InnerTube
+import Library
 import Observation
 
 @MainActor @Observable

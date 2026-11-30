@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class NavigationModel {
@@ -8,7 +9,7 @@ final class NavigationModel {
     private(set) var scrollToTopRequests: [SidebarSection: Int] = [:]
     private(set) var searchFocusRequests = 0
     private(set) var newPlaylistRequests = 0
-    private(set) var pendingPlaylistVideoIds: [String] = []
+    private(set) var pendingPlaylistVideoIds: [VideoID] = []
     var isSearchFocused = false
     private var paths: [SidebarSection: [Route]] = [:]
     /// The first route is the next one forward.
@@ -104,7 +105,7 @@ final class NavigationModel {
         searchFocusRequests += 1
     }
 
-    func requestNewPlaylist(videoIds: [String] = []) {
+    func requestNewPlaylist(videoIds: [VideoID] = []) {
         pendingPlaylistVideoIds = videoIds
         newPlaylistRequests += 1
     }

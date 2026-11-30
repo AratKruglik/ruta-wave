@@ -1,5 +1,5 @@
 import Catalog
-import InnerTube
+import Library
 
 struct LibraryLoader: Sendable {
     var page: @Sendable (BrowseTarget) async throws -> LibraryPage
@@ -10,12 +10,12 @@ struct LibraryLoader: Sendable {
     /// Removes one history entry by its feedback token.
     var feedback: @Sendable (String) async throws -> Void
 
-    static func live(_ client: InnerTubeClient) -> LibraryLoader {
+    static func live(library: any LibraryRepository, editing: any LibraryEditing) -> LibraryLoader {
         LibraryLoader(
-            page: { target in try await client.library(target) },
-            reload: { token in try await client.libraryReload(token) },
-            more: { token in try await client.libraryContinuation(token) },
-            history: { try await client.history() },
-            feedback: { token in try await client.sendFeedback([token]) })
+            page: { target in try await library.library(target) },
+            reload: { token in try await library.libraryReload(token) },
+            more: { token in try await library.libraryContinuation(token) },
+            history: { try await library.history() },
+            feedback: { token in try await editing.sendFeedback([token]) })
     }
 }
