@@ -10,12 +10,11 @@ struct UpNextView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popover: ItemPopover?
 
-    // queueSongs formats durations as m:ss only; the player's own value goes through the shared formatter.
-    private var songs: [Song] {
+    private var songs: [Track] {
         zip(nowPlaying.queueSongs, nowPlaying.player.queue).map { song, item in
-            Song(
+            Track(
                 videoId: song.videoId, title: song.title, artists: song.artists, album: song.album,
-                duration: PlaybackRules.formatTime(item.duration), thumbnailURL: song.thumbnailURL,
+                duration: .seconds(item.duration), thumbnailURL: song.thumbnailURL,
                 playlistSetVideoId: song.playlistSetVideoId)
         }
     }
@@ -94,7 +93,7 @@ struct UpNextView: View {
             popover = .signIn(reason: String(localized: "Sign in to add songs to playlists"))
             return
         }
-        let ids = songs.filter(\.isAvailable).map(\.videoId)
+        let ids = songs.filter(\.isAvailable).map(\.videoId.rawValue)
         if newPlaylist { navigation.requestNewPlaylist(videoIds: ids) } else { popover = .addToPlaylist(videoIds: ids) }
     }
 

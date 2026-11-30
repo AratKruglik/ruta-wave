@@ -1,4 +1,5 @@
 import Catalog
+import SharedKernel
 extension ArtistPage {
     init(artist json: JSONValue) throws(InnerTubeError) {
         guard json["contents"] != nil else { throw .notAvailable }
@@ -12,7 +13,7 @@ extension ArtistPage {
             thumbnailURL: header["thumbnail"]?["musicThumbnailRenderer"]?["thumbnail"].flatMap(lastThumbnailURL),
             subscriberCountText: subscribe?["longSubscriberCountText"].flatMap(text),
             isSubscribed: subscribe?["subscribed"]?.bool,
-            channelId: subscribe?["channelId"]?.string,
+            channelId: subscribe?["channelId"]?.string.flatMap(ChannelID.init),
             shuffle: header["playButton"]?["buttonRenderer"]?["navigationEndpoint"].flatMap(ItemParser.watchTarget),
             radio: header["startRadioButton"]?["buttonRenderer"]?["navigationEndpoint"].flatMap(ItemParser.watchTarget),
             shelves: parseBlocks(blocks.filter { $0["musicDescriptionShelfRenderer"] == nil }, ItemParser.section),

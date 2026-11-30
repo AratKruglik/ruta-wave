@@ -52,7 +52,7 @@ struct TrackSelectionTests {
     }
 
     @Test func songRowKeyPrefersTheSetVideoId() {
-        #expect(Song(videoId: "v", title: "T").rowKey == "v")
+        #expect(Track(videoId: "v", title: "T").rowKey == "v")
     }
 
     private func selecting(_ keys: [String]) -> TrackSelection {

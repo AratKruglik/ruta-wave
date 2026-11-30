@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import SharedKernel
 import Testing
 
 private final class Calls: @unchecked Sendable {
@@ -27,7 +28,7 @@ extension SearchLoader {
         subscribe: { _, _ in })
 }
 
-private func song(_ id: String, video: Bool = false) -> MusicItem { .song(Song(videoId: id, title: id, isVideo: video)) }
+private func song(_ id: String, video: Bool = false) -> MusicItem { .track(Track(videoId: VideoID(stringLiteral: id), title: id, isVideo: video)) }
 private func album(_ id: String) -> MusicItem { .album(Album(browseId: id, title: id)) }
 private func artist(_ id: String) -> MusicItem { .artist(Artist(browseId: id, name: id)) }
 private func playlist(_ id: String) -> MusicItem { .playlist(Playlist(browseId: id, title: id)) }

@@ -28,7 +28,7 @@ extension PlaylistPage {
     }
 }
 
-extension Page where Item == Song {
+extension Page where Item == Track {
     init(playlistContinuation json: JSONValue) throws(InnerTubeError) {
         guard let rows = json["onResponseReceivedActions"]?.array?.lazy.compactMap({
             $0["appendContinuationItemsAction"]?["continuationItems"]?.array

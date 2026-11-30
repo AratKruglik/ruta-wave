@@ -29,12 +29,12 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
     @Test func greyedOutRowIsKeptButUnavailable() throws {
         let policy = #","musicItemRendererDisplayPolicy":"MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT""#
         let ids = #","playlistItemData":{"videoId":"v9","playlistSetVideoId":"s9"}"#
-        guard case .song(let grey)? = try ItemParser.item(json(row(extra: ids + policy))) else {
+        guard case .track(let grey)? = try ItemParser.item(json(row(extra: ids + policy))) else {
             Issue.record("expected song")
             return
         }
         #expect(grey.videoId == "v9" && !grey.isAvailable)
-        guard case .song(let normal)? = try ItemParser.item(json(row(endpoint: watch("v1")))) else {
+        guard case .track(let normal)? = try ItemParser.item(json(row(endpoint: watch("v1")))) else {
             Issue.record("expected song")
             return
         }
@@ -80,10 +80,10 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
     }
 
     @Test func watchEndpointDecidesSongOrVideo() throws {
-        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v1", type: "MUSIC_VIDEO_TYPE_ATV")))) == .song(Song(videoId: "v1", title: "Title")))
-        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v2")))) == .song(Song(videoId: "v2", title: "Title")))
+        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v1", type: "MUSIC_VIDEO_TYPE_ATV")))) == .track(Track(videoId: "v1", title: "Title")))
+        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v2")))) == .track(Track(videoId: "v2", title: "Title")))
         for type in ["MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_UGC"] {
-            #expect(try ItemParser.item(json(twoRow(endpoint: watch("v3", type: type)))) == .song(Song(videoId: "v3", title: "Title", isVideo: true)))
+            #expect(try ItemParser.item(json(twoRow(endpoint: watch("v3", type: type)))) == .track(Track(videoId: "v3", title: "Title", isVideo: true)))
         }
         #expect(try ItemParser.item(json(twoRow(endpoint: watch("v4", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE")))) == nil)
     }
@@ -106,14 +106,14 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
     @Test func menuEndpointsDoNotChangeTheKind() throws {
         let menu = #","menu":{"menuRenderer":{"items":[{"menuNavigationItemRenderer":{"navigationEndpoint":\#(browse("UCmenu", "MUSIC_PAGE_TYPE_ARTIST"))}},{"menuNavigationItemRenderer":{"navigationEndpoint":\#(browse("MPREbmenu", "MUSIC_PAGE_TYPE_ALBUM"))}}]}}"#
         let song = try ItemParser.item(json(row(titleRun: #"{"text":"Title","navigationEndpoint":\#(watch("v1", type: "MUSIC_VIDEO_TYPE_ATV"))}"#, extra: menu)))
-        #expect(song == .song(Song(videoId: "v1", title: "Title")))
+        #expect(song == .track(Track(videoId: "v1", title: "Title")))
     }
 
     @Test func listRowUsesItsOwnEndpointsInOrder() throws {
         let overlay = #","overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":\#(watch("ov", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"))}}}}"#
         #expect(try ItemParser.item(json(row(extra: overlay))) == nil)
         #expect(try ItemParser.item(json(row(endpoint: browse("UC1", "MUSIC_PAGE_TYPE_ARTIST"), extra: overlay))) == .artist(Artist(browseId: "UC1", name: "Title")))
-        #expect(try ItemParser.item(json(row(extra: #","playlistItemData":{"videoId":"pl"}"#))) == .song(Song(videoId: "pl", title: "Title")))
+        #expect(try ItemParser.item(json(row(extra: #","playlistItemData":{"videoId":"pl"}"#))) == .track(Track(videoId: "pl", title: "Title")))
         #expect(try ItemParser.item(json(row())) == nil)
     }
 
@@ -137,13 +137,28 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Title"}]}}},
         {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist"},{"text":" • "},{"text":"12M plays"},{"text":" • "},{"text":"1:02:03"}]}}}]\#(badge)}}
         """#
-        guard case .song(let song) = try ItemParser.item(json(renderer)) else {
+        guard case .track(let song) = try ItemParser.item(json(renderer)) else {
             Issue.record("expected song")
             return
         }
         #expect(song.isExplicit)
-        #expect(song.duration == "1:02:03")
+        #expect(song.duration == .seconds(3723))
         #expect(song.subtitle == "Artist • 12M plays • 1:02:03")
+    }
+
+    @Test(arguments: [("0:59", 59), ("4:48", 288), ("1:02:03", 3723), ("9999:59:59", 35_999_999)])
+    func durationTextBecomesSeconds(text: String, seconds: Int) {
+        #expect(ItemParser.parseDuration(text) == .seconds(seconds))
+    }
+
+    @Test(arguments: ["", "12M plays", "4:8", "1:2:3:4:5", "99999:00", "1:02:03:04"])
+    func textThatIsNotADurationIsIgnored(text: String) {
+        #expect(ItemParser.parseDuration(text) == nil)
+    }
+
+    @Test func rowWithAnInvalidVideoIdIsDropped() throws {
+        #expect(try ItemParser.item(json(row(endpoint: watch("bad id")))) == nil)
+        #expect(try ItemParser.item(json(row(endpoint: watch(String(repeating: "a", count: 65))))) == nil)
     }
 
     @Test func subtitleLinksBecomeArtistsAndAlbum() throws {
@@ -154,7 +169,7 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         {"text":"Bob","navigationEndpoint":\#(browse("UCb", "MUSIC_PAGE_TYPE_ARTIST"))},{"text":" • "},
         {"text":"Disc","navigationEndpoint":\#(browse("MPREb_d", "MUSIC_PAGE_TYPE_ALBUM"))}]}
         """#
-        guard case .song(let song) = try ItemParser.item(json(twoRow(endpoint: watch("v1"), extra: subtitle))) else {
+        guard case .track(let song) = try ItemParser.item(json(twoRow(endpoint: watch("v1"), extra: subtitle))) else {
             Issue.record("expected song")
             return
         }
@@ -182,7 +197,7 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
     @Test(arguments: [("ARROW_DROP_UP", ChartRank.Trend.up), ("ARROW_DROP_DOWN", .down), ("ARROW_CHART_NEUTRAL", .neutral)])
     func rankTrendFromIcon(_ icon: String, _ trend: ChartRank.Trend) throws {
         let index = #","customIndexColumn":{"musicCustomIndexColumnRenderer":{"text":{"runs":[{"text":"7"}]},"icon":{"iconType":"\#(icon)"}}}"#
-        guard case .song(let song) = try ItemParser.item(json(row(endpoint: watch("v1"), extra: index))) else {
+        guard case .track(let song) = try ItemParser.item(json(row(endpoint: watch("v1"), extra: index))) else {
             Issue.record("expected song")
             return
         }
@@ -191,7 +206,7 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
 
     @Test func rankWithoutIconHasNoTrend() throws {
         let index = #","customIndexColumn":{"musicCustomIndexColumnRenderer":{"text":{"runs":[{"text":"3"}]}}}"#
-        guard case .song(let song) = try ItemParser.item(json(row(endpoint: watch("v1"), extra: index))) else {
+        guard case .track(let song) = try ItemParser.item(json(row(endpoint: watch("v1"), extra: index))) else {
             Issue.record("expected song")
             return
         }

@@ -141,7 +141,7 @@ struct SearchScreen: View {
     private func sectionBody(_ section: SearchSection) -> some View {
         switch section.kind {
         case .songs, .videos:
-            let songs = section.items.compactMap { if case .song(let song) = $0 { song } else { nil } }
+            let songs = section.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
             let order = songs.map(\.rowKey)
             VStack(spacing: 0) {
                 ForEach(Array(songs.enumerated()), id: \.offset) { _, song in
@@ -166,7 +166,7 @@ struct SearchScreen: View {
     @ViewBuilder
     private func filtered(_ content: SearchModel.Content) -> some View {
         let items = content.items
-        let songs = items.compactMap { if case .song(let song) = $0 { song } else { nil } }
+        let songs = items.compactMap { if case .track(let song) = $0 { song } else { nil } }
         if songs.count == items.count {
             let order = songs.map(\.rowKey)
             LazyVStack(spacing: 0) {

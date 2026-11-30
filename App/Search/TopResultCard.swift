@@ -48,7 +48,7 @@ struct TopResultCard: View {
     @ViewBuilder
     private var actions: some View {
         switch item {
-        case .song:
+        case .track:
             pills(primary: ("Play", { nowPlaying.play(item) }), secondary: ("Radio", { nowPlaying.startRadio(item) }))
         case .album, .playlist:
             pills(primary: ("Play", { nowPlaying.play(item) }), secondary: ("Shuffle", { nowPlaying.shuffle(item) }))

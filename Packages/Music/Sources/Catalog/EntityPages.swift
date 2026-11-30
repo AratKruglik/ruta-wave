@@ -1,12 +1,13 @@
 import Foundation
+import SharedKernel
 
 /// The target of a `watchEndpoint` or `watchPlaylistEndpoint`. It starts playback and is the input of the up-next queue.
 public struct WatchTarget: Sendable, Equatable, Hashable {
-    public let videoId: String?
-    public let playlistId: String?
+    public let videoId: VideoID?
+    public let playlistId: PlaylistID?
     public let params: String?
 
-    public init(videoId: String? = nil, playlistId: String? = nil, params: String? = nil) {
+    public init(videoId: VideoID? = nil, playlistId: PlaylistID? = nil, params: String? = nil) {
         self.videoId = videoId
         self.playlistId = playlistId
         self.params = params
@@ -51,11 +52,11 @@ public struct PageHeader: Sendable, Equatable {
 /// `song.artists` is usually empty on album rows: show `PageHeader.artists`.
 public struct AlbumTrack: Sendable, Equatable {
     public let number: Int?
-    public let song: Song
+    public let track: Track
 
-    public init(number: Int?, song: Song) {
+    public init(number: Int?, track: Track) {
         self.number = number
-        self.song = song
+        self.track = track
     }
 }
 
@@ -65,12 +66,12 @@ public struct AlbumPage: Sendable, Equatable {
     public let type: String?
     public let year: String?
     /// The `OLAK5uy_…` audio playlist.
-    public let audioPlaylistId: String?
+    public let audioPlaylistId: PlaylistID?
     public let tracks: [AlbumTrack]
     public let shelves: [Shelf]
 
     public init(
-        header: PageHeader, type: String?, year: String?, audioPlaylistId: String?, tracks: [AlbumTrack], shelves: [Shelf]
+        header: PageHeader, type: String?, year: String?, audioPlaylistId: PlaylistID?, tracks: [AlbumTrack], shelves: [Shelf]
     ) {
         self.header = header
         self.type = type
@@ -88,7 +89,7 @@ public struct ArtistPage: Sendable, Equatable {
     /// `nil` only when the page has no subscribe button. A guest gets `false`.
     public let isSubscribed: Bool?
     /// The channel to subscribe to. It differs from the page's `browseId`.
-    public let channelId: String?
+    public let channelId: ChannelID?
     public let shuffle: WatchTarget?
     public let radio: WatchTarget?
     /// In server order. "Top songs" is the `.list` shelf, whose `more` is a `VL…` playlist target.
@@ -97,7 +98,7 @@ public struct ArtistPage: Sendable, Equatable {
     public let viewCountText: String?
 
     public init(
-        name: String, thumbnailURL: URL?, subscriberCountText: String?, isSubscribed: Bool?, channelId: String?,
+        name: String, thumbnailURL: URL?, subscriberCountText: String?, isSubscribed: Bool?, channelId: ChannelID?,
         shuffle: WatchTarget?, radio: WatchTarget?, shelves: [Shelf], description: String?, viewCountText: String?
     ) {
         self.name = name
@@ -115,7 +116,7 @@ public struct ArtistPage: Sendable, Equatable {
 
 public struct PlaylistPage: Sendable, Equatable {
     public let header: PageHeader
-    public let tracks: Page<Song>
+    public let tracks: Page<Track>
     /// Pass to `CatalogRepository.browseContinuation(_:)` for Suggestions or Related playlists.
     public let sectionsContinuation: String?
     /// The signed-in account owns and can edit the playlist.
@@ -124,7 +125,7 @@ public struct PlaylistPage: Sendable, Equatable {
     public let privacy: PlaylistPrivacy?
 
     public init(
-        header: PageHeader, tracks: Page<Song>, sectionsContinuation: String?, isOwned: Bool = false, privacy: PlaylistPrivacy? = nil
+        header: PageHeader, tracks: Page<Track>, sectionsContinuation: String?, isOwned: Bool = false, privacy: PlaylistPrivacy? = nil
     ) {
         self.header = header
         self.tracks = tracks

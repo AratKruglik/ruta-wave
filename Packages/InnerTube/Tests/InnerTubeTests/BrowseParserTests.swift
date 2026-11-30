@@ -28,7 +28,7 @@ private func shelf(_ page: BrowsePage, _ title: String) throws -> Shelf {
             Issue.record("expected playlist")
             return
         }
-        #expect(playlist.playTarget?.playlistId?.hasPrefix("RDCLAK") == true)
+        #expect(playlist.playTarget?.playlistId?.rawValue.hasPrefix("RDCLAK") == true)
         #expect(playlist.playTarget?.videoId == nil)
     }
 
@@ -36,7 +36,7 @@ private func shelf(_ page: BrowsePage, _ title: String) throws -> Shelf {
         let releases = try page("new-releases").shelves.items.flatMap(\.items)
         let albums = releases.compactMap { item -> Album? in if case .album(let album) = item { album } else { nil } }
         #expect(!albums.isEmpty)
-        #expect(albums.allSatisfy { $0.playTarget?.playlistId?.hasPrefix("OLAK5uy") == true })
+        #expect(albums.allSatisfy { $0.playTarget?.playlistId?.rawValue.hasPrefix("OLAK5uy") == true })
     }
 
     @Test func moodLinksCarryStripeColors() throws {
@@ -114,7 +114,7 @@ private func shelf(_ page: BrowsePage, _ title: String) throws -> Shelf {
         let trending = try shelf(explore, "Trending")
         #expect(trending.layout == .rows)
         #expect(trending.more?.browseId.hasPrefix("VL") == true)
-        guard case .song(let first) = trending.items[0] else {
+        guard case .track(let first) = trending.items[0] else {
             Issue.record("expected song")
             return
         }
@@ -123,7 +123,7 @@ private func shelf(_ page: BrowsePage, _ title: String) throws -> Shelf {
         #expect(first.album?.browseId == "MPREb_I7uEyV5AvQL")
         let videos = try shelf(explore, "New music videos")
         #expect(videos.more == BrowseTarget(browseId: "FEmusic_new_releases_videos"))
-        #expect(videos.items.allSatisfy { if case .song(let song) = $0 { song.isVideo } else { false } })
+        #expect(videos.items.allSatisfy { if case .track(let song) = $0 { song.isVideo } else { false } })
     }
 
     @Test func newReleasesHasTitleGridAndCarousels() throws {

@@ -27,11 +27,11 @@ public struct LibraryPage: Sendable, Equatable {
 }
 
 public struct HistoryEntry: Sendable, Equatable {
-    public let song: Song
+    public let song: Track
     /// For the remove-from-history mutation. `nil` means the row is not removable.
     public let feedbackToken: String?
 
-    public init(song: Song, feedbackToken: String?) {
+    public init(song: Track, feedbackToken: String?) {
         self.song = song
         self.feedbackToken = feedbackToken
     }
@@ -48,12 +48,12 @@ public struct HistoryDay: Sendable, Equatable {
 }
 
 public struct QueueItem: Sendable, Equatable {
-    public let song: Song
+    public let song: Track
     public let isCurrent: Bool
     /// The other version of the track (video for a song or the reverse). Only present for signed-in callers in practice.
-    public let counterpart: Song?
+    public let counterpart: Track?
 
-    public init(song: Song, isCurrent: Bool, counterpart: Song?) {
+    public init(song: Track, isCurrent: Bool, counterpart: Track?) {
         self.song = song
         self.isCurrent = isCurrent
         self.counterpart = counterpart

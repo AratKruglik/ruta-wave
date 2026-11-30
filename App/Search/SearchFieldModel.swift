@@ -13,7 +13,7 @@ final class SearchFieldModel {
     enum Action: Equatable {
         case search(String)
         case open(Route)
-        case radio(Song)
+        case radio(Track)
         case play(MusicItem)
     }
 
@@ -121,7 +121,7 @@ final class SearchFieldModel {
             return .search(query)
         case .item(let item):
             if let route = item.route { return .open(route) }
-            if case .song(let song) = item { return .radio(song) }
+            if case .track(let song) = item { return .radio(song) }
             return .play(item)
         }
     }

@@ -70,14 +70,15 @@ enum MusicLink: Equatable {
     }
 
     private static func watch(_ query: [String: String]) -> MusicLink? {
-        guard let videoId = query["v"], VideoID(videoId) != nil else { return nil }
-        if let list = query["list"], PlaylistID(list) == nil { return nil }
-        return .play(WatchTarget(videoId: videoId, playlistId: query["list"]))
+        guard let videoId = query["v"].flatMap(VideoID.init) else { return nil }
+        let playlistId = query["list"].flatMap(PlaylistID.init)
+        if query["list"] != nil, playlistId == nil { return nil }
+        return .play(WatchTarget(videoId: videoId, playlistId: playlistId))
     }
 
     private static func playlist(_ list: String?) -> MusicLink? {
-        guard let list, PlaylistID(list) != nil else { return nil }
-        return list.hasPrefix("RD") ? .play(WatchTarget(playlistId: list)) : .route(.playlist(browseId: "VL" + list))
+        guard let id = list.flatMap(PlaylistID.init) else { return nil }
+        return id.rawValue.hasPrefix("RD") ? .play(WatchTarget(playlistId: id)) : .route(.playlist(browseId: "VL" + id.rawValue))
     }
 
     private static func browse(_ id: String) -> MusicLink? {

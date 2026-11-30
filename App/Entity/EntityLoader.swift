@@ -5,7 +5,7 @@ struct EntityLoader: Sendable {
     var album: @Sendable (BrowseTarget) async throws -> AlbumPage
     var artist: @Sendable (String) async throws -> ArtistPage
     var playlist: @Sendable (String) async throws -> PlaylistPage
-    var moreTracks: @Sendable (String) async throws -> Page<Song>
+    var moreTracks: @Sendable (String) async throws -> Page<Track>
     var sections: @Sendable (String) async throws -> Page<Shelf>
     /// Playlist id (an album passes its `audioPlaylistId`), then save or remove.
     var save: @Sendable (String, Bool) async throws -> Void

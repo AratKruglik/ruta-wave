@@ -12,7 +12,7 @@ import Catalog
         #expect(page.header.artists == [ItemRef(name: "YouTube Music", browseId: nil)])
         #expect(page.tracks.items.map(\.title) == ["Every Breath You Take Video", "Dream On", "Thunderstruck"])
         #expect(page.tracks.items.map(\.isVideo) == [true, false, true])
-        #expect(page.tracks.items[1].duration == "4:28")
+        #expect(page.tracks.items[1].duration == .seconds(268))
         #expect(page.tracks.items[1].artists.map(\.name) == ["Aerosmith"])
         #expect(page.tracks.continuation == "PLACEHOLDER_CONTINUATION_1")
         #expect(page.sectionsContinuation == "PLACEHOLDER_CONTINUATION_2")
@@ -21,7 +21,7 @@ import Catalog
     @Test func playlistRowsCarryTheirSetVideoId() throws {
         let own = try PlaylistPage(playlist: Fixture.json("playlist-own"))
         #expect(own.tracks.items.map(\.playlistSetVideoId) == ["289F4A46DF0A30D2", "56B44F6D10557CC6"])
-        let next = try Page<Song>(playlistContinuation: Fixture.json("playlist-continuation"))
+        let next = try Page<Track>(playlistContinuation: Fixture.json("playlist-continuation"))
         #expect(next.items.map(\.playlistSetVideoId) == ["780605BC69C6C250", "4949B9D0837AA5B0", "BC50DB7391B7A3A4"])
     }
 
@@ -74,7 +74,7 @@ import Catalog
     }
 
     @Test func lastPageHasNoContinuation() throws {
-        let page = try Page<Song>(playlistContinuation: Fixture.json("playlist-continuation"))
+        let page = try Page<Track>(playlistContinuation: Fixture.json("playlist-continuation"))
         #expect(page.items.count == 3)
         #expect(page.continuation == nil)
     }
@@ -111,7 +111,7 @@ import Catalog
     }
 
     @Test func continuationWithoutTheAppendActionIsNotNotAvailable() {
-        #expect(throws: InnerTubeError.unexpectedResponse) { try Page<Song>(playlistContinuation: JSONValue.object([:])) }
+        #expect(throws: InnerTubeError.unexpectedResponse) { try Page<Track>(playlistContinuation: JSONValue.object([:])) }
     }
 
     @Test func guestLikedMusicIsUnexpected() throws {

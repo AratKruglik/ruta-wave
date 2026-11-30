@@ -13,7 +13,7 @@ import Catalog
         #expect(artist.channelId == "UCq19-LqvG35A-30oyAiPiqA")
         #expect(artist.channelId != "UCr_iyUANcn9OX_yy9piYoLw")
         #expect(artist.shuffle?.videoId != nil || artist.shuffle?.playlistId != nil)
-        #expect(artist.radio?.playlistId?.hasPrefix("RD") == true)
+        #expect(artist.radio?.playlistId?.rawValue.hasPrefix("RD") == true)
     }
 
     @Test func topSongsIsTheListShelfWithAPlaylistTarget() throws {

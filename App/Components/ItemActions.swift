@@ -4,7 +4,7 @@ import Foundation
 extension MusicItem {
     var canPlay: Bool {
         switch self {
-        case .song, .album, .playlist: true
+        case .track, .album, .playlist: true
         case .artist, .link: false
         }
     }
@@ -13,13 +13,13 @@ extension MusicItem {
     var shareURL: URL? {
         var components = URLComponents(string: "https://music.youtube.com")
         switch self {
-        case .song(let song):
+        case .track(let song):
             components?.path = "/watch"
-            components?.queryItems = [URLQueryItem(name: "v", value: song.videoId)]
+            components?.queryItems = [URLQueryItem(name: "v", value: song.videoId.rawValue)]
         case .album(let album):
             guard let id = album.playTarget?.playlistId else { return nil }
             components?.path = "/playlist"
-            components?.queryItems = [URLQueryItem(name: "list", value: id)]
+            components?.queryItems = [URLQueryItem(name: "list", value: id.rawValue)]
         case .playlist(let playlist):
             return PlaylistLink.shareURL(browseId: playlist.browseId)
         case .artist(let artist):
@@ -71,7 +71,7 @@ enum ItemActions {
     static func actions(for item: MusicItem, at place: ItemPlace) -> [ItemAction] {
         var result: [ItemAction]
         switch item {
-        case .song(let song): result = songActions(song, at: place)
+        case .track(let song): result = songActions(song, at: place)
         case .album, .playlist: result = collectionActions(item, at: place)
         case .artist: result = [.open, .shuffle, .startRadio]
         case .link: result = [.open]
@@ -82,7 +82,7 @@ enum ItemActions {
         return result
     }
 
-    private static func songActions(_ song: Song, at place: ItemPlace) -> [ItemAction] {
+    private static func songActions(_ song: Track, at place: ItemPlace) -> [ItemAction] {
         var result: [ItemAction] = []
         let canQueue = song.isAvailable
         switch place {

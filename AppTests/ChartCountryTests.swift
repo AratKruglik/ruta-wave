@@ -20,7 +20,7 @@ private func isolatedPreferences() -> Preferences {
 private func charts(selected: String?) -> ChartsPage {
     ChartsPage(
         page: BrowsePage(
-            title: nil, chips: [], shelves: Page(items: [Shelf(title: "Top", layout: .list, items: [.song(Song(videoId: "v", title: "T"))])], continuation: nil)),
+            title: nil, chips: [], shelves: Page(items: [Shelf(title: "Top", layout: .list, items: [.track(Track(videoId: "v", title: "T"))])], continuation: nil)),
         countries: [ChartCountry(code: "US", name: "United States"), ChartCountry(code: "ZZ", name: "Global")],
         selectedCountry: selected)
 }

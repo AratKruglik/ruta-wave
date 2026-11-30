@@ -87,23 +87,23 @@ struct ItemMenu: View {
         case .shuffle: nowPlaying.shuffle(item)
         case .open: if let route = item.route { navigation.push(route) }
         case .addToPlaylist: popover = .addToPlaylist(videoIds: videoIds ?? songIds)
-        case .goToAlbum: if case .song(let song) = item, let id = song.album?.browseId { navigation.push(.album(browseId: id)) }
+        case .goToAlbum: if case .track(let song) = item, let id = song.album?.browseId { navigation.push(.album(browseId: id)) }
         case .goToArtist:
-            if case .song(let song) = item, let id = song.artists.compactMap(\.browseId).first { navigation.push(.artist(channelId: id)) }
+            if case .track(let song) = item, let id = song.artists.compactMap(\.browseId).first { navigation.push(.artist(channelId: id)) }
         case .copyLink:
             if let url = item.shareURL {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
                 toasts.show("Link copied")
             }
-        case .like: if case .song(let song) = item { nowPlaying.rate(videoId: song.videoId, .like) }
+        case .like: if case .track(let song) = item { nowPlaying.rate(videoId: song.videoId.rawValue, .like) }
         case .share: break
         case .removeFromPlaylist, .removeFromHistory, .removeFromQueue, .edit, .likeAll, .dislikeAll: break
         }
     }
 
     private var songIds: [String] {
-        if case .song(let song) = item { [song.videoId] } else { [] }
+        if case .track(let song) = item { [song.videoId.rawValue] } else { [] }
     }
 }
 

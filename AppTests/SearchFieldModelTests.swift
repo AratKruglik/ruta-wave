@@ -140,11 +140,11 @@ struct SearchFieldModelTests {
         let model = makeModel(Recorder())
         let artist = MusicItem.artist(Artist(browseId: "UC1", name: "A"))
         let album = MusicItem.album(Album(browseId: "MPREb1", title: "B"))
-        let song = Song(videoId: "v", title: "S")
+        let song = Track(videoId: "v", title: "S")
         let mix = MusicItem.playlist(Playlist(browseId: "RDCLAK1", title: "Mix"))
         #expect(model.activate(.item(artist)) == .open(.artist(channelId: "UC1")))
         #expect(model.activate(.item(album)) == .open(.album(browseId: "MPREb1")))
-        #expect(model.activate(.item(.song(song))) == .radio(song))
+        #expect(model.activate(.item(.track(song))) == .radio(song))
         #expect(model.activate(.item(mix)) == .play(mix))
     }
 

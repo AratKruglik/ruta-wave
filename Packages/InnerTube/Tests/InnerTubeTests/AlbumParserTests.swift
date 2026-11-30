@@ -14,7 +14,7 @@ import Catalog
         #expect(album.header.thumbnailURL?.host == "yt3.googleusercontent.com")
         #expect(album.type == "Album")
         #expect(album.year == "1997")
-        #expect(album.audioPlaylistId?.hasPrefix("OLAK5uy_") == true)
+        #expect(album.audioPlaylistId?.rawValue.hasPrefix("OLAK5uy_") == true)
         #expect(album.header.play == WatchTarget(playlistId: album.audioPlaylistId))
     }
 
@@ -22,17 +22,17 @@ import Catalog
         let header = try AlbumPage(album: Fixture.json("album")).header
         #expect(header.shuffle?.playlistId == header.play?.playlistId)
         #expect(header.shuffle?.params != nil)
-        #expect(header.radio?.playlistId?.hasPrefix("RDAMPL") == true)
+        #expect(header.radio?.playlistId?.rawValue.hasPrefix("RDAMPL") == true)
     }
 
     @Test func tracksAreNumberedAndTakeTheirDurationFromTheFixedColumn() throws {
         let tracks = try AlbumPage(album: Fixture.json("album")).tracks
         #expect(tracks.map(\.number) == [1, 2, 3])
-        #expect(tracks.map(\.song.title) == ["Airbag", "Paranoid Android", "Subterranean Homesick Alien"])
-        #expect(tracks[0].song.duration == "4:48")
-        #expect(tracks[0].song.videoId == "jNY_wLukVW0")
-        #expect(tracks[0].song.artists.isEmpty)
-        #expect(tracks.map(\.song.isVideo) == [false, true, false])
+        #expect(tracks.map(\.track.title) == ["Airbag", "Paranoid Android", "Subterranean Homesick Alien"])
+        #expect(tracks[0].track.duration == .seconds(288))
+        #expect(tracks[0].track.videoId == "jNY_wLukVW0")
+        #expect(tracks[0].track.artists.isEmpty)
+        #expect(tracks.map(\.track.isVideo) == [false, true, false])
     }
 
     @Test func otherShelvesAreKeptInOrderWithoutTheTrackList() throws {
@@ -44,7 +44,7 @@ import Catalog
     @Test func rowsCarryTheAudioPlaylistAndOtherVersionsCarryParams() throws {
         let album = try AlbumPage(album: Fixture.json("album"))
         #expect(album.header.isSaved == false)
-        #expect(album.tracks.allSatisfy { $0.song.playlistId == album.audioPlaylistId })
+        #expect(album.tracks.allSatisfy { $0.track.playlistId == album.audioPlaylistId })
         let versions = album.shelves.flatMap(\.items).compactMap { item -> Album? in
             if case .album(let value) = item, value.browseId == "MPREb_b9Yfli6Cg79" { value } else { nil }
         }

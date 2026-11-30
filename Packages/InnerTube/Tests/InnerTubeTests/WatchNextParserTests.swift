@@ -8,7 +8,7 @@ import Catalog
         let next = try WatchNext(next: Fixture.json("next-radio"))
         #expect(next.queue.items.map(\.song.title) == ["Airbag", "Let Down", "505"])
         #expect(next.queue.items.map(\.isCurrent) == [true, false, false])
-        #expect(next.queue.items[0].song.duration == "4:48")
+        #expect(next.queue.items[0].song.duration == .seconds(288))
         #expect(next.queue.items[0].song.artists.map(\.name) == ["Radiohead"])
         #expect(next.queue.items[0].song.album?.name == "OK Computer")
         #expect(next.queue.items.allSatisfy { $0.counterpart == nil })
@@ -53,7 +53,7 @@ import Catalog
         #expect(next.queue.continuation == nil)
         #expect(next.chips.isEmpty)
         #expect(next.playingFrom == "OK Computer")
-        #expect(next.automix?.playlistId?.hasPrefix("RDAMPL") == true)
+        #expect(next.automix?.playlistId?.rawValue.hasPrefix("RDAMPL") == true)
         #expect(next.automix?.params != nil)
     }
 

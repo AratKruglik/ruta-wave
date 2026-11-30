@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public struct BrowseTarget: Sendable, Equatable, Hashable {
     public let browseId: String
@@ -47,14 +48,14 @@ public struct ChartRank: Sendable, Equatable {
     }
 }
 
-public struct Song: Sendable, Equatable {
-    public let videoId: String
-    public let playlistId: String?
+public struct Track: Sendable, Equatable {
+    public let videoId: VideoID
+    public let playlistId: PlaylistID?
     public let title: String
     public let subtitle: String?
     public let artists: [ItemRef]
     public let album: ItemRef?
-    public let duration: String?
+    public let duration: Duration?
     public let thumbnailURL: URL?
     public let isExplicit: Bool
     public let isVideo: Bool
@@ -66,8 +67,8 @@ public struct Song: Sendable, Equatable {
     public let isAvailable: Bool
 
     public init(
-        videoId: String, playlistId: String? = nil, title: String, subtitle: String? = nil,
-        artists: [ItemRef] = [], album: ItemRef? = nil, duration: String? = nil, thumbnailURL: URL? = nil,
+        videoId: VideoID, playlistId: PlaylistID? = nil, title: String, subtitle: String? = nil,
+        artists: [ItemRef] = [], album: ItemRef? = nil, duration: Duration? = nil, thumbnailURL: URL? = nil,
         isExplicit: Bool = false, isVideo: Bool = false, rank: ChartRank? = nil, isAvailable: Bool = true,
         playlistSetVideoId: String? = nil
     ) {
@@ -87,7 +88,7 @@ public struct Song: Sendable, Equatable {
     }
 
     /// For a row the add-to-playlist response just created.
-    public func withPlaylistSetVideoId(_ setVideoId: String) -> Song {
+    public func withPlaylistSetVideoId(_ setVideoId: String) -> Track {
         var song = self
         song.playlistSetVideoId = setVideoId
         return song
@@ -130,11 +131,11 @@ public struct Artist: Sendable, Equatable {
     /// Only a search top-result card carries these. `nil` when the card has no subscribe button.
     public let isSubscribed: Bool?
     /// The channel to subscribe to. It differs from `browseId`.
-    public let channelId: String?
+    public let channelId: ChannelID?
 
     public init(
         browseId: String, name: String, subtitle: String? = nil, thumbnailURL: URL? = nil, rank: ChartRank? = nil,
-        isSubscribed: Bool? = nil, channelId: String? = nil
+        isSubscribed: Bool? = nil, channelId: ChannelID? = nil
     ) {
         self.browseId = browseId
         self.name = name
@@ -181,7 +182,7 @@ public struct NavigationLink: Sendable, Equatable {
 }
 
 public enum MusicItem: Sendable, Equatable {
-    case song(Song)
+    case track(Track)
     case album(Album)
     case artist(Artist)
     case playlist(Playlist)

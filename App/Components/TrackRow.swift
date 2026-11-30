@@ -8,13 +8,13 @@ struct RowSelection {
     let isSelected: Bool
     let onSelect: (NSEvent.ModifierFlags) -> Void
     /// What a drag of this (selected) row carries: the whole selection.
-    var selectedSongs: () -> [Song] = { [] }
+    var selectedSongs: () -> [Track] = { [] }
 }
 
 struct TrackRow: View {
     enum Density { case compact, detailed, numbered }
 
-    let song: Song
+    let song: Track
     let density: Density
     var knownRating: Rating?
     var selection: RowSelection?
@@ -42,10 +42,11 @@ struct TrackRow: View {
     @State private var popover: ItemPopover?
     @FocusState private var focus: Field?
 
-    private var item: MusicItem { .song(song) }
+    private var item: MusicItem { .track(song) }
     private var isCurrent: Bool { isCurrentRow ?? nowPlaying.isPlaying(item) }
     private var showsActions: Bool { isHovering || focus != nil || selection?.isSelected == true }
-    private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating }
+    private var rating: Rating? { nowPlaying.rowRatings[song.videoId.rawValue] ?? knownRating }
+    private var durationText: String? { song.duration.map { PlaybackRules.formatDuration(TimeInterval($0.components.seconds)) } }
 
     private var height: CGFloat {
         switch density {
@@ -73,8 +74,8 @@ struct TrackRow: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if let duration = song.duration {
-                        Text(duration)
+                    if let durationText {
+                        Text(durationText)
                             .font(.rwBody)
                             .foregroundStyle(.textSecondary)
                             .monospacedDigit()
@@ -109,7 +110,7 @@ struct TrackRow: View {
     private func dragPayload() -> TrackDrag {
         let songs = selection?.isSelected == true ? (selection?.selectedSongs()).flatMap { $0.isEmpty ? nil : $0 } ?? [song] : [song]
         return TrackDrag(
-            videoIds: songs.map(\.videoId), sourcePlaylistId: sourcePlaylistId, setVideoIds: songs.compactMap(\.playlistSetVideoId))
+            videoIds: songs.map(\.videoId.rawValue), sourcePlaylistId: sourcePlaylistId, setVideoIds: songs.compactMap(\.playlistSetVideoId))
     }
 
     @ViewBuilder private var menu: some View {
@@ -252,11 +253,11 @@ struct TrackRow: View {
             popover = .signIn(reason: String(localized: target == .like ? "Sign in to like songs" : "Sign in to dislike songs"))
             return
         }
-        nowPlaying.rate(videoId: song.videoId, rating == target ? .indifferent : target)
+        nowPlaying.rate(videoId: song.videoId.rawValue, rating == target ? .indifferent : target)
     }
 
     private var accessibilityLabel: String {
-        var parts = [number.map(String.init), song.title, artistLine, song.album?.name, song.duration]
+        var parts = [number.map(String.init), song.title, artistLine, song.album?.name, durationText]
         if isCurrent { parts.append(String(localized: "Now playing")) }
         if isCurrent && isPaused { parts.append(String(localized: "Paused")) }
         if !song.isAvailable { parts.append(String(localized: "Unavailable")) }

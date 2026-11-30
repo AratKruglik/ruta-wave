@@ -13,7 +13,7 @@ extension AlbumPage {
             audioPlaylistId: header.play?.playlistId,
             tracks: parseBlocks(rows) { row in
                 ItemParser.song(row).map {
-                    AlbumTrack(number: row["musicResponsiveListItemRenderer"]?["index"].flatMap(text).flatMap(Int.init), song: $0)
+                    AlbumTrack(number: row["musicResponsiveListItemRenderer"]?["index"].flatMap(text).flatMap(Int.init), track: $0)
                 }
             },
             shelves: parseBlocks(sections.filter { $0["musicShelfRenderer"] == nil }, ItemParser.section))

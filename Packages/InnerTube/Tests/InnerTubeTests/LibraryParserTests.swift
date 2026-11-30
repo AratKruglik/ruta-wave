@@ -23,7 +23,7 @@ private func library(_ name: String) throws -> LibraryPage {
 
     private static func kind(_ item: MusicItem) -> String {
         switch item {
-        case .song: "song"
+        case .track: "song"
         case .album: "album"
         case .artist: "artist"
         case .playlist: "playlist"

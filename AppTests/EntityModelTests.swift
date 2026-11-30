@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import InnerTube
+import SharedKernel
 import Testing
 
 private final class Calls: @unchecked Sendable {
@@ -20,7 +21,7 @@ extension EntityLoader {
         subscribe: { _, _ in }, edit: { _, _ in [] })
 }
 
-private func song(_ id: String) -> Song { Song(videoId: id, title: id) }
+private func song(_ id: String) -> Track { Track(videoId: VideoID(stringLiteral: id), title: id) }
 
 private func playlistPage(
     _ ids: [String] = ["a", "b"], next: String? = nil, sections: String? = nil, owned: Bool = false, saved: Bool = false,
@@ -31,13 +32,13 @@ private func playlistPage(
         sectionsContinuation: sections, isOwned: owned)
 }
 
-private func albumPage(audio: String? = "OLAK1", saved: Bool = false) -> AlbumPage {
+private func albumPage(audio: PlaylistID? = "OLAK1", saved: Bool = false) -> AlbumPage {
     AlbumPage(
         header: PageHeader(title: "A", play: WatchTarget(playlistId: "OLAK1"), isSaved: saved), type: "Album", year: "1997",
         audioPlaylistId: audio, tracks: [], shelves: [])
 }
 
-private func artistPage(subscribed: Bool? = false, channel: String? = "UCchan") -> ArtistPage {
+private func artistPage(subscribed: Bool? = false, channel: ChannelID? = "UCchan") -> ArtistPage {
     ArtistPage(
         name: "N", thumbnailURL: nil, subscriberCountText: nil, isSubscribed: subscribed, channelId: channel,
         shuffle: WatchTarget(playlistId: "RDshuffle"), radio: nil, shelves: [], description: nil, viewCountText: nil)
@@ -46,7 +47,7 @@ private func artistPage(subscribed: Bool? = false, channel: String? = "UCchan") 
 private func ownPage(_ ids: [String], privacy: PlaylistPrivacy? = .private, sections: String? = nil) -> PlaylistPage {
     PlaylistPage(
         header: PageHeader(title: "Mine", description: "d"),
-        tracks: Page(items: ids.map { Song(videoId: $0, title: $0, playlistSetVideoId: "s" + $0) }, continuation: nil),
+        tracks: Page(items: ids.map { Track(videoId: VideoID(stringLiteral: $0), title: $0, playlistSetVideoId: "s" + $0) }, continuation: nil),
         sectionsContinuation: sections, isOwned: true, privacy: privacy)
 }
 
@@ -75,7 +76,7 @@ private func content(_ model: EntityModel) -> EntityModel.Content? {
 }
 
 @MainActor
-private func trackIds(_ model: EntityModel) -> [String] { content(model)?.tracks.map(\.videoId) ?? [] }
+private func trackIds(_ model: EntityModel) -> [String] { content(model)?.tracks.map(\.videoId.rawValue) ?? [] }
 
 @MainActor
 struct EntityModelTests {
@@ -340,7 +341,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x")), .song(song("y"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x")), .track(song("y"))])], continuation: nil)
         }
         loader.edit = { id, edits in
             guard case .add(let videoId) = edits[0] else { return [] }
@@ -367,7 +368,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, _ in throw Failure() }
         let toasts = ToastCenter()
@@ -385,7 +386,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, edits in
             if case .add(let videoId) = edits[0] { return [AddedPlaylistRow(videoId: videoId, setVideoId: "s\(videoId)")] }
@@ -405,7 +406,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a", "x"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, _ in [] }
         let toasts = ToastCenter()
@@ -425,7 +426,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, _ in [] }
         let toasts = ToastCenter()
@@ -443,7 +444,7 @@ struct EntityModelTests {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a"], sections: "s1", owned: true) }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, _ in [AddedPlaylistRow(videoId: "x", setVideoId: "sx")] }
         let toasts = ToastCenter()
@@ -730,7 +731,7 @@ private final class Changes {
         var loader = EntityLoader.stub
         loader.playlist = { _ in ownPage(["a", "b"], sections: "s1") }
         loader.sections = { _ in
-            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.song(song("x"))])], continuation: nil)
+            Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, edits in
             if case .add(let id) = edits[0] { return [AddedPlaylistRow(videoId: id, setVideoId: "s" + id)] }
