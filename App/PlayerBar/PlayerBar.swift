@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import PlayerEngine
 import SwiftUI
 

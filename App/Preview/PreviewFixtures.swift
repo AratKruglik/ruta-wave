@@ -1,5 +1,6 @@
 #if DEBUG
 import AppSettings
+import Catalog
 import Foundation
 import InnerTube
 import Observation

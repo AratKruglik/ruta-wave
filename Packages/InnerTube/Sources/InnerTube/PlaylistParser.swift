@@ -1,3 +1,4 @@
+import Catalog
 extension PlaylistPage {
     // Both the two-column page (album-like header) and the single-column page (artist Top songs, Videos) are playlists.
     init(playlist json: JSONValue) throws(InnerTubeError) {

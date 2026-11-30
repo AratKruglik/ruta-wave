@@ -222,7 +222,7 @@ Packages/
 
 1. **`SharedKernel` і типи ID.** Створити пакет `Packages/Music` з target `SharedKernel`: `VideoID`, `PlaylistID`, `BrowseID`, `ChannelID`, `Duration`, `Artwork`, протокол `SessionProvider`. Нічого не ламається.
 2. **Сесія замість `Credentials?`.** `Auth` реалізує `SessionProvider`, `InnerTubeClient` отримує його в ініціалізатор і прибирає параметр `credentials:` з усіх методів.
-3. **Контекст `Catalog`.** Сутності `Track`, `Album`, `Artist`, порт `CatalogRepository`, перенести `BrowseTarget`, `ItemRef`, `ChartRank`. `InnerTube` реалізує репозиторій і перетворює DTO в доменні типи. Мігрувати екрани по одному: Search → Entity → Browse.
+3. **Контекст `Catalog`.** Сутності `Track`, `Album`, `Artist`, порт `CatalogRepository`, перенести `BrowseTarget`, `ItemRef`, `ChartRank`. `InnerTube` реалізує репозиторій і перетворює DTO в доменні типи. Мігрувати екрани по одному: Search → Entity → Browse. Виконується двома PR: 3a переносить типи й порт без змін поведінки (назви `Song`, `duration: String?` лишаються), 3b перейменовує `Song → Track` і вводить типізовані ID та `Duration`.
 4. **Контекст `Playback`.** Агрегат `PlaybackSession`, `QueueEntry`, порт `PlayerPort` (реалізація в `PlayerEngine`), `PlaybackService` з подіями. Сюди переходять `PlaybackRules` і логіка з `NowPlayingModel`; `NowPlayingModel` стає тонким `@Observable`-адаптером. Перетворення `Catalog.Track → QueueEntry` лежить у `Playback`. Плагіни переходять на події.
 5. **Контекст `Library`.** Бібліотека, історія, плейлисти, `PlaylistEditing`. Розвантажити `LibraryModel` і `EntityModel`.
 6. **Контекст `Lyrics`.** Перенести парсери текстів пісень за портом `LyricsRepository`. Якщо контекст вийде надто малим, його можна залишити папкою в `Catalog` і винести пізніше.

@@ -1,4 +1,5 @@
 import Foundation
+import Catalog
 
 public enum Rating: Sendable {
     case like, dislike, indifferent
@@ -10,12 +11,6 @@ public enum Rating: Sendable {
         case .indifferent: "like/removelike"
         }
     }
-}
-
-public enum PlaylistPrivacy: String, Sendable {
-    case `public` = "PUBLIC"
-    case unlisted = "UNLISTED"
-    case `private` = "PRIVATE"
 }
 
 public enum PlaylistEdit: Sendable, Equatable {

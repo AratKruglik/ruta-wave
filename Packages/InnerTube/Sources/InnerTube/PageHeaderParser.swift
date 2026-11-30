@@ -1,4 +1,5 @@
 import Foundation
+import Catalog
 
 extension JSONValue {
     // An own playlist wraps the header in `musicEditablePlaylistDetailHeaderRenderer`.

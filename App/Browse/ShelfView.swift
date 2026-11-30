@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 struct ShelfView: View {
@@ -127,7 +127,7 @@ struct ShelfView: View {
         }
     }
 
-    private var links: [InnerTube.NavigationLink] {
+    private var links: [Catalog.NavigationLink] {
         shelf.items.compactMap { if case .link(let link) = $0 { link } else { nil } }
     }
 

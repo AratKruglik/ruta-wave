@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 
 extension Song {
     /// Keyed by the row's id in the playlist: the same video can legitimately appear twice.

@@ -86,9 +86,9 @@ struct RootView: View {
             from: preferences.navigationState, isSignedIn: session.state.isSignedIn,
             startingPage: isLaunch ? SidebarSection(preference: preferences.startingPage) : nil, isLaunch: isLaunch))
         let client = InnerTubeClient(session: session)
-        let searchLoader = SearchLoader.live(client)
+        let searchLoader = SearchLoader.live(catalog: client, client: client)
         _browse = State(initialValue: BrowseStore(
-            loader: .live(client), searchLoader: searchLoader, entityLoader: .live(client), libraryLoader: .live(client),
+            loader: .live(client), searchLoader: searchLoader, entityLoader: .live(catalog: client, client: client), libraryLoader: .live(client),
             toasts: toasts, isSignedIn: { session.state.isSignedIn }))
         _trackTabs = State(initialValue: TrackTabsModel(loader: .live(client)))
         _sidebar = State(initialValue: SidebarModel(

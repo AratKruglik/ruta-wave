@@ -1,4 +1,5 @@
 import AppKit
+import Catalog
 import InnerTube
 import SwiftUI
 

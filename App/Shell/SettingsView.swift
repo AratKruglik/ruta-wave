@@ -1,6 +1,7 @@
 import AppKit
 import AppSettings
 import Auth
+import Catalog
 import Plugins
 import ServiceManagement
 import SwiftUI

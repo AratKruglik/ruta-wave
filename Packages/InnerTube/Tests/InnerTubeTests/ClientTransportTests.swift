@@ -2,6 +2,7 @@ import Foundation
 import os
 import Testing
 @testable import InnerTube
+import Catalog
 
 private let ok = Step.status(200, #"{"responseContext":{}}"#)
 private let visitor = "CgtTWU5USEVUSUMxMjM%3D"

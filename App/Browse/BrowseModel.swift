@@ -1,25 +1,25 @@
 import AppSettings
+import Catalog
 import Foundation
-import InnerTube
 import Observation
 
 struct BrowseLoader: Sendable {
     var page: @Sendable (BrowseModel.Source) async throws -> ChartsPage
     var more: @Sendable (String) async throws -> Page<Shelf>
 
-    static func live(_ client: InnerTubeClient) -> BrowseLoader {
+    static func live(_ catalog: any CatalogRepository) -> BrowseLoader {
         BrowseLoader(
             page: { source in
                 switch source {
                 case .home(let params):
-                    ChartsPage(page: try await client.home(params: params), countries: [], selectedCountry: nil)
+                    ChartsPage(page: try await catalog.home(params: params), countries: [], selectedCountry: nil)
                 case .browse(let target):
-                    ChartsPage(page: try await client.browse(target), countries: [], selectedCountry: nil)
+                    ChartsPage(page: try await catalog.browse(target), countries: [], selectedCountry: nil)
                 case .charts(let country):
-                    try await client.charts(country: country)
+                    try await catalog.charts(country: country)
                 }
             },
-            more: { token in try await client.browseContinuation(token) })
+            more: { token in try await catalog.browseContinuation(token) })
     }
 }
 

@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import Testing
 
 private let song = Song(

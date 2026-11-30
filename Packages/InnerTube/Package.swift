@@ -9,8 +9,18 @@ let package = Package(
     targets: [
         .target(
             name: "InnerTube",
-            dependencies: [.product(name: "Auth", package: "Auth"), .product(name: "SharedKernel", package: "Music")]),
+            dependencies: [
+                .product(name: "Auth", package: "Auth"),
+                .product(name: "SharedKernel", package: "Music"),
+                .product(name: "Catalog", package: "Music"),
+            ]),
         .testTarget(
-            name: "InnerTubeTests", dependencies: ["InnerTube", .product(name: "SharedKernel", package: "Music")], resources: [.copy("Fixtures")]),
+            name: "InnerTubeTests",
+            dependencies: [
+                "InnerTube",
+                .product(name: "SharedKernel", package: "Music"),
+                .product(name: "Catalog", package: "Music"),
+            ],
+            resources: [.copy("Fixtures")]),
     ]
 )

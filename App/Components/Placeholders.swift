@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 
 extension Song {
     static let placeholder = Song(

@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 
 extension BrowseTarget {
     static let moodCategoryId = "FEmusic_moods_and_genres_category"

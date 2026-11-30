@@ -1,5 +1,6 @@
 import Testing
 @testable import InnerTube
+import Catalog
 
 @Suite struct ChartsParserTests {
     private func charts() throws -> ChartsPage {

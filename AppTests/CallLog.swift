@@ -1,5 +1,4 @@
 import Foundation
-import InnerTube
 
 final class CallLog: @unchecked Sendable {
     private let lock = NSLock()

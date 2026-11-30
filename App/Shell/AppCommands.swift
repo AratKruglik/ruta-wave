@@ -1,3 +1,4 @@
+import Catalog
 import SwiftUI
 
 struct AppCommands: Commands {

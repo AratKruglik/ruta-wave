@@ -2,6 +2,7 @@ import Foundation
 import SharedKernel
 import Testing
 @testable import InnerTube
+import Catalog
 
 private let credentials = Credentials(
     cookies: [HTTPCookie(properties: [.name: "SAPISID", .value: "test-sapisid", .domain: ".youtube.com", .path: "/"])!])

@@ -44,6 +44,8 @@ targets:
       - package: Auth
       - package: Music
         product: SharedKernel
+      - package: Music
+        product: Catalog
       - package: AppSettings
       - package: InnerTube
       - package: PlayerEngine
@@ -117,6 +119,8 @@ targets:
       - package: Auth
       - package: Music
         product: SharedKernel
+      - package: Music
+        product: Catalog
       - package: PlayerEngine
       - package: InnerTube
       - package: AppSettings

@@ -1,5 +1,5 @@
+import Catalog
 import Foundation
-import InnerTube
 import Observation
 import SharedKernel
 

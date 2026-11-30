@@ -1,4 +1,4 @@
-import InnerTube
+import Catalog
 import SwiftUI
 
 struct EntityScreen: View {

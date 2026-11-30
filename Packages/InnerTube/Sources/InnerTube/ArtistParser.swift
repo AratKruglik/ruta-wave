@@ -1,3 +1,4 @@
+import Catalog
 extension ArtistPage {
     init(artist json: JSONValue) throws(InnerTubeError) {
         guard json["contents"] != nil else { throw .notAvailable }

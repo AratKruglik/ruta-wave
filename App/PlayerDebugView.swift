@@ -1,4 +1,5 @@
 #if DEBUG
+import Catalog
 import PlayerEngine
 import SwiftUI
 
