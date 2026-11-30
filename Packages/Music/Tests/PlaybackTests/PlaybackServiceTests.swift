@@ -1,0 +1,144 @@
+import Catalog
+import Foundation
+import Playback
+import SharedKernel
+import Testing
+
+@MainActor
+private final class FakePlayer: PlayerPort {
+    var song: SongInfo?
+    var elapsed: TimeInterval = 0
+    var isPaused = true
+    var isReady = true
+    var isBuffering = false
+    var isAd = false
+    var volume = 0.5
+    var isMuted = false
+    var like: LikeStatus = .indifferent
+    var repeatMode: RepeatMode = .off
+    var isShuffled = false
+    var queue: [QueueEntry] = []
+    private(set) var sent: [PlayerCommand] = []
+
+    func send(_ command: PlayerCommand) { sent.append(command) }
+    func events() -> AsyncStream<PlaybackEvent> { AsyncStream { $0.finish() } }
+}
+
+private final class FakeSettings: PlaybackSettings {
+    var volume = 0.7
+    var isMuted = false
+    var playbackRepeat: RepeatMode = .off
+    var shuffle = false
+    var resumeOnStart = true
+    var lastPlayback: LastPlayback?
+}
+
+private func song(_ id: VideoID, playlist: PlaylistID? = nil) -> SongInfo {
+    SongInfo(videoId: id, title: "T", artist: "A", duration: 200, playlistId: playlist, url: URL(string: "https://music.youtube.com")!)
+}
+
+@MainActor
+struct PlaybackServiceTests {
+    private let player = FakePlayer()
+    private let settings = FakeSettings()
+
+    private func service(upNext: (@MainActor (WatchTarget) async throws -> [VideoID])? = nil) -> PlaybackService {
+        PlaybackService(player: player, settings: settings, catalog: nil, upNext: upNext)
+    }
+
+    @Test func startRestoresTheSavedVolume() {
+        service().start()
+        #expect(player.sent == [.setVolume(0.7)])
+    }
+
+    @Test func resumeBringsBackTheLastTrackOnce() {
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: "PL1", elapsed: 42)
+        let playback = service()
+        playback.resumeLastSession()
+        playback.resumeLastSession()
+        #expect(player.sent == [.resume(videoId: "abc", playlistId: "PL1", at: 42)])
+    }
+
+    @Test func positionsAreNotSavedUntilTheResumedTrackReachesItsPosition() {
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 42)
+        let playback = service()
+        playback.resumeLastSession()
+        player.song = song("abc")
+        playback.handle(.songChanged(song("abc")))
+        playback.handle(.playbackChanged(isPaused: true, elapsed: 0))
+        #expect(settings.lastPlayback?.elapsed == 42)
+        playback.handle(.timeChanged(43))
+        playback.handle(.playbackChanged(isPaused: true, elapsed: 43))
+        #expect(settings.lastPlayback?.elapsed == 43)
+    }
+
+    @Test func timeTicksSaveOnlyEveryFewSeconds() {
+        let playback = service()
+        player.song = song("abc")
+        playback.handle(.songChanged(song("abc")))
+        playback.handle(.timeChanged(2))
+        #expect(settings.lastPlayback?.elapsed == 0)
+        playback.handle(.timeChanged(PlaybackRules.positionSaveInterval))
+        #expect(settings.lastPlayback?.elapsed == PlaybackRules.positionSaveInterval)
+    }
+
+    @Test func aReadyPlayerIsBroughtToTheSavedRepeatAndShuffle() {
+        settings.playbackRepeat = .one
+        settings.shuffle = true
+        let playback = service()
+        playback.handle(.ready)
+        playback.handle(.repeatChanged(.off))
+        playback.handle(.shuffleChanged(false))
+        playback.handle(.repeatChanged(.off))
+        #expect(player.sent == [.cycleRepeat, .cycleRepeat, .toggleShuffle])
+    }
+
+    @Test func userChangesAreSavedOnlyWhileThePlayerIsReady() {
+        let playback = service()
+        playback.cycleRepeat()
+        #expect(settings.playbackRepeat == .all)
+        player.isReady = false
+        playback.toggleShuffle()
+        #expect(!settings.shuffle)
+        #expect(player.sent == [.cycleRepeat, .toggleShuffle])
+    }
+
+    @Test func aPlaylistOnlyTargetLoadsItsFirstTrack() async {
+        let playback = service(upNext: { _ in ["first", "second"] })
+        playback.play(WatchTarget(playlistId: "PL1"))
+        await waitUntil { !player.sent.isEmpty }
+        #expect(player.sent == [.load(videoId: "first", playlistId: "PL1")])
+    }
+
+    @Test func aTargetWithNothingToPlayReportsIt() async {
+        var cannotPlay = 0
+        let playback = service(upNext: { _ in [] })
+        playback.onCannotPlay = { cannotPlay += 1 }
+        playback.play(nil)
+        playback.play(WatchTarget(playlistId: "PL1"))
+        await waitUntil { cannotPlay == 2 }
+        #expect(cannotPlay == 2 && player.sent.isEmpty)
+    }
+
+    @Test func radioForATrackWithoutAPlaylistUsesTheTrackRadio() {
+        service().startRadio(Track(videoId: "abc", title: "T"))
+        #expect(player.sent == [.load(videoId: "abc", playlistId: "RDAMVMabc")])
+    }
+
+    @Test func anUnavailableTrackIsNotPlayed() {
+        service().play(Track(videoId: "abc", title: "T", isAvailable: false))
+        #expect(player.sent.isEmpty)
+    }
+
+    @Test func resetForgetsTheTrackToResume() {
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 1)
+        let playback = service()
+        playback.resetSession()
+        playback.resumeLastSession()
+        #expect(settings.lastPlayback == nil && player.sent.isEmpty)
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() { await Task.yield() }
+    }
+}

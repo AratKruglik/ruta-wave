@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import Testing
 @testable import AppSettings
 
@@ -159,6 +160,16 @@ struct PreferencesTests {
         #expect(!preferences.alwaysOnTop)
         #expect(preferences.showDislikeButton)
         #expect(!preferences.karaokeEnabled)
+    }
+
+    @Test func playbackRepeatIsStoredAsItsPreferenceString() {
+        let (preferences, defaults) = makePreferences()
+        for (mode, text) in [(RepeatMode.all, "all"), (.one, "one"), (.off, "off")] {
+            preferences.playbackRepeat = mode
+            #expect(preferences.repeatMode == text && preferences.playbackRepeat == mode)
+        }
+        defaults.set("bogus", forKey: "repeatMode")
+        #expect(preferences.playbackRepeat == .off)
     }
 
     @Test func lastPlaybackRoundTripsThroughItsThreeKeys() {
