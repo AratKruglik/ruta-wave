@@ -43,3 +43,15 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build/ci \
             -quiet
+
+      - name: Release build
+        # Release drops the #if DEBUG preview code, so it can break where the Debug build above passes.
+        run: |
+          xcodebuild build \
+            -project Rutawave.xcodeproj \
+            -scheme Rutawave \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/ci-release \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
