@@ -349,7 +349,7 @@ playback without leaving the page.
 ### 8.4. Podcast
 Back in scope ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57); reverses [#7](https://github.com/AratKruglik/yt-music-mac/issues/7) for podcasts), see [05](05-risks-and-scope.md#4-open-questions) row 4. There is **no episode page**: an `MPED…` item just plays.
 
-**Shows:** the header (cover, title, author as plain text because a user channel has no page, **Save** toggle; no description and no play button come from the server), a **Play latest** button, and the episode list in server order ("Latest"): cover, title, the server subtitle ("626K views • 2d ago"), the description, the localised duration text, a progress bar when `playedPercent` is above 0. A greyed-out episode is dimmed and never played. Sort chips are not shown. Page 2 loads through the continuation token (de-duplicate by video id).
+**Shows:** the header (cover, title, author as a link to the channel page (8.6; the strapline run carries the `UC…` id), **Save** toggle; a description only when signed in, no play button from the server), a **Play latest** button, and the episode list in server order ("Latest"): cover, title, the server subtitle ("626K views • 2d ago"), the description, the localised duration text, a progress bar when `playedPercent` is above 0. A greyed-out episode is dimmed and never played. Sort chips are not shown. Page 2 loads through the continuation token (de-duplicate by video id).
 **Actions:** a click plays the episode without a playlist. Play latest plays the first episode. Save and remove use `rate(playlistId:)` with the bare `PL…` id (guest: prompt, 08 §1.2). An episode offers no Radio, Shuffle, Add to queue, Like, Add to playlist or Go to album / artist. A show card's Play fetches the show and plays its first available episode.
 **Resume:** signed in, the site keeps the position per episode and the web player starts there; a guest starts at 0:00.
 **Errors:** a missing or private show shows "This podcast isn't available".
@@ -360,7 +360,11 @@ Back in scope ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57); rev
 The sidebar **Podcasts** item (4.1, signed in) opens a page with two sections ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57)); the show page is 8.4.
 - **Saved shows:** a grid of show cards. Data: `browse FEmusic_library_non_music_audio_list` **[known]**, paged by the library continuation.
 - **Episodes for Later:** an episode list. Data: `browse VLSE` **[unverified, S5]**, paged by the playlist continuation (`LibraryRepository.episodesForLater`), de-duplicated by video id. Episode rows only.
+- **Channels:** a list of the subscribed channels: round avatar, name, subscriber text. Data: `LibraryRepository.podcastChannels` (`browse FEmusic_library_non_music_audio_channels_list` with the chip's `params`) **[known]**, paged by `podcastChannelsContinuation` (de-duplicate by `browseId`). A row opens 8.6. No subscriptions: an empty list, not an error.
 - **Guest:** sign-in prompt (1.2). There is no discovery section.
+
+### 8.6. Podcast channel page
+A `UC…` user channel opened from a Channels row or the author link of 8.4 ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57)). Data: `browse UC…` through `CatalogRepository.artist(_:)` **[known]**: name, banner, subscriber text, **Subscribe** (same as the artist page, `channelId`), no Shuffle or Radio, no description. Shelves: "latest episodes" (episodes play as in 8.4) and "podcasts" (show cards open 8.4). The "More" target of the episodes shelf is **unverified** (never captured): hide it or open it as a generic browse page. Guest: works (public page).
 
 ## 9. Player bar
 

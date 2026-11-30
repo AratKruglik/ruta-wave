@@ -9,6 +9,8 @@ struct LibraryLoader: Sendable {
     var history: @Sendable () async throws -> [HistoryDay]
     var episodesForLater: @Sendable () async throws -> Page<Episode>
     var moreEpisodesForLater: @Sendable (String) async throws -> Page<Episode>
+    var podcastChannels: @Sendable () async throws -> Page<Artist>
+    var morePodcastChannels: @Sendable (String) async throws -> Page<Artist>
     /// Removes one history entry by its feedback token.
     var feedback: @Sendable (String) async throws -> Void
 
@@ -20,6 +22,8 @@ struct LibraryLoader: Sendable {
             history: { try await library.history() },
             episodesForLater: { try await library.episodesForLater() },
             moreEpisodesForLater: { token in try await library.episodesForLaterContinuation(token) },
+            podcastChannels: { try await library.podcastChannels() },
+            morePodcastChannels: { token in try await library.podcastChannelsContinuation(token) },
             feedback: { token in try await editing.sendFeedback([token]) })
     }
 }

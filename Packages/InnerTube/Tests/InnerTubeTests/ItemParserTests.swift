@@ -77,6 +77,20 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         #expect(try ItemParser.item(json(twoRow(endpoint: browse("X", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
     }
 
+    @Test func channelReadsAUserChannelRow() throws {
+        let columns = #","flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Name"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"10 subscribers"}]}}}]"#
+        let block = #"{"musicResponsiveListItemRenderer":{"navigationEndpoint":\#(browse("UCabc123", "MUSIC_PAGE_TYPE_USER_CHANNEL"))\#(columns)}}"#
+        let channel = try #require(ItemParser.channel(json(block)))
+        #expect(channel == Artist(browseId: "UCabc123", name: "Name", subtitle: "10 subscribers"))
+        #expect(try ItemParser.item(json(block)) == nil)
+    }
+
+    @Test func channelRejectsArtistAndNonChannelRows() throws {
+        #expect(try ItemParser.channel(json(row(endpoint: browse("UCabc123", "MUSIC_PAGE_TYPE_ARTIST")))) == nil)
+        #expect(try ItemParser.channel(json(row(endpoint: browse("X1", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
+        #expect(try ItemParser.channel(json(twoRow(endpoint: browse("UCabc123", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
+    }
+
     @Test func showAndEpisodePagesAreRecognised() throws {
         #expect(try ItemParser.item(json(twoRow(endpoint: browse("MPSPPL1", "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE")))) == .podcast(Podcast(browseId: "MPSPPL1", title: "Title")))
         #expect(try ItemParser.item(json(twoRow(endpoint: browse("MPEDabc", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE")))) == .episode(Episode(videoId: "abc", title: "Title")))

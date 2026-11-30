@@ -83,4 +83,12 @@ extension Shelf {
     }
 
     var isLinkGrid: Bool { isAllLinks && !isExploreTiles }
+
+    /// A channel's latest-episodes "More" page (`UC…` + params) was never captured, so it is not offered.
+    var hidingUncapturedMore: Shelf {
+        guard let more, more.browseId.hasPrefix("UC"), more.params != nil, !items.isEmpty,
+            items.allSatisfy({ if case .episode = $0 { true } else { false } })
+        else { return self }
+        return Shelf(title: title, strapline: strapline, more: nil, layout: layout, items: items)
+    }
 }

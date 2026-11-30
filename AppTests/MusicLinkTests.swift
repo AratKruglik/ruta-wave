@@ -35,6 +35,7 @@ struct MusicLinkTests {
         ("https://music.youtube.com/browse/VLSE", .section(.podcasts)),
         ("https://music.youtube.com/playlist?list=SE", .section(.podcasts)),
         ("https://music.youtube.com/browse/FEmusic_library_non_music_audio_list", .section(.podcasts)),
+        ("https://music.youtube.com/browse/FEmusic_library_non_music_audio_channels_list", .section(.podcasts)),
         ("https://music.youtube.com/podcast/12345678901", .play(WatchTarget(videoId: "12345678901"))),
     ])
     func accepts(_ string: String, expected: MusicLink) {

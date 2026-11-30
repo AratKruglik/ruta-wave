@@ -145,12 +145,13 @@ enum PreviewFixtures {
             more: { _ in Page(items: [], continuation: nil) })
     }
 
-    enum EntityVariant { case album, artist, playlist, podcast, ownPlaylist, guest, loading, notAvailable, partialError }
+    enum EntityVariant { case album, artist, channel, playlist, podcast, ownPlaylist, guest, loading, notAvailable, partialError }
 
     static func entityModel(_ variant: EntityVariant) -> EntityModel {
         let kind: EntityModel.Kind = switch variant {
         case .album: .album(BrowseTarget(browseId: "MPREb1"))
         case .artist: .artist(browseId: "UCpreview")
+        case .channel: .artist(browseId: "UCpreviewChannel")
         case .podcast: .podcast(browseId: "MPSPPLpreview")
         default: .playlist(browseId: "VLPL1")
         }
@@ -165,6 +166,7 @@ enum PreviewFixtures {
         }
         let cards = cardItems
         let episodeRows = episodes
+        let shows = podcasts
         let header = PageHeader(
             title: "Test Playlist With A Fairly Long Title", subtitle: "Playlist • 2026", secondSubtitle: "8 songs • 31 minutes",
             description: String(repeating: "A long description sentence. ", count: 12),
@@ -179,7 +181,19 @@ enum PreviewFixtures {
                     shelves: [Shelf(title: "Other versions", layout: .cards, items: cards)])
             },
             artist: { _ in
-                ArtistPage(
+                if variant == .channel {
+                    return ArtistPage(
+                        name: "Test Channel", thumbnailURL: nil, subscriberCountText: "12K subscribers", isSubscribed: false,
+                        channelId: "UCpreviewChannel", shuffle: nil, radio: nil,
+                        shelves: [
+                            Shelf(
+                                title: "Latest episodes", more: BrowseTarget(browseId: "UCpreviewChannel", params: "p"), layout: .cards,
+                                items: episodeRows.map(MusicItem.episode)),
+                            Shelf(title: "Podcasts", layout: .cards, items: shows.map(MusicItem.podcast)),
+                        ],
+                        description: nil, viewCountText: nil)
+                }
+                return ArtistPage(
                     name: "Test Artist", thumbnailURL: nil, subscriberCountText: "1.2M subscribers", isSubscribed: false,
                     channelId: "UCpreview", shuffle: WatchTarget(playlistId: "RDshuffle"), radio: WatchTarget(playlistId: "RDradio"),
                     shelves: [
@@ -336,7 +350,12 @@ enum PreviewFixtures {
             },
             reload: { _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
             more: { _ in Page(items: [], continuation: nil) }, history: { [] },
-            episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable }, feedback: { _ in })
+            episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
+            podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _ in })
+    }
+
+    static let podcastChannels = (1...5).map {
+        Artist(browseId: "UCpreviewChannel\($0)", name: "Test Channel \($0)", subtitle: "12K subscribers")
     }
 
     enum PodcastsVariant { case loaded, empty, loading, failed, episodesFailed }
@@ -344,6 +363,7 @@ enum PreviewFixtures {
     static func podcastsModel(_ variant: PodcastsVariant) -> PodcastsModel {
         let shows: [MusicItem] = variant == .empty ? [] : [.playlist(Playlist(browseId: "VLPLcard", title: "Test Playlist"))] + podcasts.map(MusicItem.podcast)
         let episodes = episodes.map { Episode(videoId: $0.videoId, title: $0.title, subtitle: $0.subtitle, thumbnailURL: $0.thumbnailURL) }
+        let channels = podcastChannels
         return PodcastsModel(loader: LibraryLoader(
             page: { _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
@@ -356,7 +376,13 @@ enum PreviewFixtures {
                 if variant == .failed || variant == .episodesFailed { throw PreviewFailure.unreadable }
                 return Page(items: variant == .empty ? [] : episodes, continuation: nil)
             },
-            moreEpisodesForLater: { _ in throw PreviewFailure.unreadable }, feedback: { _ in }))
+            moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
+            podcastChannels: {
+                if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
+                if variant == .failed { throw PreviewFailure.unreadable }
+                return Page(items: variant == .empty ? [] : channels, continuation: nil)
+            },
+            morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _ in }))
     }
 
     enum HistoryVariant { case loaded, empty, loading, failed }
@@ -374,6 +400,7 @@ enum PreviewFixtures {
                 return variant == .empty ? [] : days
             },
             episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
+            podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable },
             feedback: { _ in })
         return HistoryModel(loader: loader, toasts: ToastCenter())
     }

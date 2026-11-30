@@ -9,6 +9,10 @@ import Testing
         ("visitor or account key", #""(visitorData|VISITOR_DATA|responseContext|activeAccountHeaderRenderer|accountName)""#),
         ("unscrubbed token", #""(continuation|token|feedbackToken|videoPlaybackPositionFeedbackToken)"\s*:\s*"(?!PLACEHOLDER_)"#),
         ("masked name with a live channel link", #""browseId":\s*"(?!UCplaceholder)[^"]*"\s*\}\s*\},\s*"text":\s*"Placeholder Name""#),
+        ("tracking key", #""(trackingParams|clickTrackingParams|serviceTrackingParams|loggingContext)""#),
+        ("facepile link", #""commandContext"[\s\S]{0,400}?"browseId":\s*"(?!UCplaceholder)"#),
+        ("facepile avatar", #""avatarViewModel"[\s\S]{0,300}?"url":\s*"(?!https://yt3\.googleusercontent\.com/placeholder)"#),
+        ("facepile owner", #""text":\s*\{\s*"content":\s*"(?!Placeholder Owner"|YouTube Music")"#),
     ]
 
     @Test func fixtureDirectoryIsNotEmpty() {
@@ -27,10 +31,11 @@ import Testing
     }
 
     @Test func guardRejectsLeakedValuesAndAcceptsPlaceholders() throws {
-        let leaked = #"{"visitorData":"abc","continuation":"RealToken","videoPlaybackPositionFeedbackToken":"RealPosition","mail":"a@b.com","c":"SAPISID=x","Cookie":"y","r":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCreal"}},"text":"Placeholder Name"}}"#
+        let leaked = #"{"visitorData":"abc","continuation":"RealToken","videoPlaybackPositionFeedbackToken":"RealPosition","mail":"a@b.com","c":"SAPISID=x","Cookie":"y","r":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCreal"}},"text":"Placeholder Name"},"text":{"content":"Real Person"},"trackingParams":"x","e":{"commandContext":{"browseId":"UCreal"}},"v":{"avatarViewModel":{"url":"https://yt3.ggpht.com/real"}}}"#
         let found = try Self.violations(in: leaked)
         #expect(found.count == Self.forbidden.count)
         #expect(try Self.violations(in: #"{"continuation":"PLACEHOLDER_CONTINUATION_1"}"#).isEmpty)
+        #expect(try Self.violations(in: #"{"text":{"content":"Placeholder Owner"}}"#).isEmpty)
         #expect(try Self.violations(in: #"{"videoPlaybackPositionFeedbackToken":"Real"}"#) == ["unscrubbed token"])
         #expect(try Self.violations(in: #"{"videoPlaybackPositionFeedbackToken":"PLACEHOLDER_FEEDBACK_1"}"#).isEmpty)
     }

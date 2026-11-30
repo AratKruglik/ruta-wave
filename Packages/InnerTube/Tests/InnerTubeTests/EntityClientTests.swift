@@ -115,6 +115,19 @@ private func body(_ request: URLRequest) throws -> JSONValue {
         #expect(try body(script.requests[1])["browseId"] == nil)
     }
 
+    @Test func podcastChannelsBrowsesTheChannelsSectionWithItsParams() async throws {
+        let script = Script([try .fixture("library-podcast-channels"), try .fixture("library-podcast-channels-continuation")])
+        let client = script.client(credentials)
+        let page = try await client.podcastChannels()
+        let token = try #require(page.continuation)
+        let next = try await client.podcastChannelsContinuation(token)
+        #expect(page.items.map(\.name) == ["fwdays"] && next.items.map(\.name) == ["DOU"])
+        #expect(script.requests[0].url?.path == "/youtubei/v1/browse")
+        #expect(try body(script.requests[0])["browseId"]?.string == "FEmusic_library_non_music_audio_channels_list")
+        #expect(try body(script.requests[0])["params"]?.string == "ggMCCAQ%3D")
+        #expect(try body(script.requests[1])["continuation"]?.string == token)
+    }
+
     @Test func sidebarFallsBackToTheLibraryPlaylists() async throws {
         let script = Script([try .fixture("guide-guest"), try .fixture("library-playlists")])
         let playlists = try await script.client(credentials).sidebarPlaylists()

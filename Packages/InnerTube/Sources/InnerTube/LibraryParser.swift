@@ -72,6 +72,20 @@ extension Page where Item == MusicItem {
     }
 }
 
+extension Page where Item == Artist {
+    // The shelf sits directly in the section list, or in an `itemSectionRenderer`. No shelf means no subscriptions.
+    init(podcastChannels json: JSONValue) throws(InnerTubeError) {
+        guard let list = json.sectionList else { throw .unexpectedResponse }
+        let shelf = (list["contents"]?.array ?? []).lazy.compactMap { ($0["itemSectionRenderer"]?["contents"]?[0] ?? $0)["musicShelfRenderer"] }.first
+        self.init(items: parseBlocks(shelf?["contents"]?.array ?? [], ItemParser.channel), continuation: shelf?.nextContinuation)
+    }
+
+    init(podcastChannelsContinuation json: JSONValue) throws(InnerTubeError) {
+        guard let shelf = json["continuationContents"]?["musicShelfContinuation"] else { throw .unexpectedResponse }
+        self.init(items: parseBlocks(shelf["contents"]?.array ?? [], ItemParser.channel), continuation: shelf.nextContinuation)
+    }
+}
+
 extension Array where Element == Playlist {
     /// The sidebar playlists of `guide`, in server order. Empty for a guest.
     init(guide json: JSONValue) {

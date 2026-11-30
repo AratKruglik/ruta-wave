@@ -25,6 +25,8 @@ public struct BrowseTarget: Sendable, Equatable, Hashable {
     public static let likedMusic = BrowseTarget(browseId: "VLLM")
     /// "Episodes for Later": the account's auto-playlist of saved episodes. Never a sidebar playlist.
     public static let episodesForLater = BrowseTarget(browseId: "VLSE")
+    /// Podcasts › Channels: the channel chip's `params`, forwarded verbatim.
+    public static let podcastChannels = BrowseTarget(browseId: "FEmusic_library_non_music_audio_channels_list", params: "ggMCCAQ%3D")
 }
 
 /// An artist (`UC…`) or album (`MPREb…`) link inside a subtitle.

@@ -4,6 +4,7 @@ public protocol CatalogRepository: Sendable {
     func browse(_ target: BrowseTarget) async throws -> BrowsePage
     func browseContinuation(_ token: String) async throws -> Page<Shelf>
     func album(_ target: BrowseTarget) async throws -> AlbumPage
+    /// Also a podcast channel (`UC…` user channel): no shuffle or radio, shelves of `.episode` and `.podcast`.
     func artist(_ target: BrowseTarget) async throws -> ArtistPage
     func playlist(_ target: BrowseTarget) async throws -> PlaylistPage
     func playlistContinuation(_ token: String) async throws -> Page<Track>

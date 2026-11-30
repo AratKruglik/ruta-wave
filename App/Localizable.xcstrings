@@ -3428,6 +3428,26 @@
         }
       }
     },
+    "Channels" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Канали"
+          }
+        }
+      }
+    },
+    "Channels you subscribe to appear here" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут з'являться канали, на які ви підписані"
+          }
+        }
+      }
+    },
     "Channel" : {
       "localizations" : {
         "uk" : {

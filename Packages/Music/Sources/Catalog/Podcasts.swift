@@ -64,7 +64,7 @@ public struct Episode: Sendable, Equatable {
 }
 
 public struct PodcastPage: Sendable, Equatable {
-    /// `artists` holds the author with no `browseId` (a user channel has no page). `play`, `shuffle` and `radio` are `nil`.
+    /// `artists` holds the author, with its `UC…` channel id when the strapline links one (opens with `CatalogRepository.artist(_:)`). `play`, `shuffle` and `radio` are `nil`.
     public let header: PageHeader
     /// Pass to `LibraryEditing.rate(playlistId:)` to save (`.like`) or remove (`.indifferent`) the show.
     public let playlistId: PlaylistID?

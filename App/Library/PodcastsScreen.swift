@@ -10,7 +10,7 @@ struct PodcastsScreen: View {
 
     var body: some View {
         Group {
-            if model.bothFailed {
+            if model.allFailed {
                 LoadErrorView(title: "Couldn't load your podcasts", onRetry: model.retry)
             } else {
                 ScrollView {
@@ -23,6 +23,8 @@ struct PodcastsScreen: View {
                         showsSection
                         sectionTitle("Episodes for Later")
                         episodesSection
+                        sectionTitle("Channels")
+                        channelsSection
                     }
                     .padding(.bottom, padding)
                 }
@@ -85,6 +87,30 @@ struct PodcastsScreen: View {
                 }
             }
             footer(feed.paging, more: model.loadMoreEpisodes, retry: model.retryMoreEpisodes)
+        }
+    }
+
+    @ViewBuilder
+    private var channelsSection: some View {
+        switch model.channels {
+        case .loading:
+            VStack(spacing: 0) {
+                ForEach(0..<4, id: \.self) { _ in ArtistRow(artist: .placeholder) }
+            }
+            .placeholderStyle()
+        case .failed:
+            InlineErrorRow(onRetry: model.retry)
+        case .loaded(let feed):
+            if feed.items.isEmpty, feed.paging == .done {
+                hint("Channels you subscribe to appear here")
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(feed.items.enumerated()), id: \.element.browseId) { index, channel in
+                        ArtistRow(artist: channel).onAppear { if index >= feed.items.count - 10 { model.loadMoreChannels() } }
+                    }
+                }
+            }
+            footer(feed.paging, more: model.loadMoreChannels, retry: model.retryMoreChannels)
         }
     }
 

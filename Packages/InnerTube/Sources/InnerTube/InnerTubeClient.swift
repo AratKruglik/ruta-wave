@@ -128,7 +128,7 @@ public actor InnerTubeClient {
         return try AlbumPage(album: await fetchBrowse(target, credentials: credentials))
     }
 
-    /// `UC…` without params.
+    /// `UC…` without params. Also a podcast channel (user channel): no shuffle or radio, shelves of `.episode` and `.podcast`.
     public func artist(_ target: BrowseTarget) async throws -> ArtistPage {
         let credentials = await session.currentCredentials()
         return try ArtistPage(artist: await fetchBrowse(target, credentials: credentials))
@@ -199,6 +199,16 @@ public actor InnerTubeClient {
     public func episodesForLaterContinuation(_ token: String) async throws -> Page<Episode> {
         let credentials = await session.currentCredentials()
         return try Page<Episode>(episodesContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
+    }
+
+    public func podcastChannels() async throws -> Page<Artist> {
+        let credentials = await session.currentCredentials()
+        return try Page<Artist>(podcastChannels: await fetchBrowse(.podcastChannels, credentials: credentials))
+    }
+
+    public func podcastChannelsContinuation(_ token: String) async throws -> Page<Artist> {
+        let credentials = await session.currentCredentials()
+        return try Page<Artist>(podcastChannelsContinuation: await fetch("browse", body: ["continuation": token], credentials: credentials))
     }
 
     /// A guest gets no days.

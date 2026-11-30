@@ -86,7 +86,8 @@ enum MusicLink: Equatable {
     private static func browse(_ id: String) -> MusicLink? {
         if let videoId = Episode.videoId(fromBrowseId: id), videoId.rawValue.count == Self.youTubeVideoIdLength { return .play(WatchTarget(videoId: videoId)) }
         if id.hasPrefix("MPED") { return nil }
-        if id == BrowseTarget.episodesForLater.browseId || id == BrowseTarget.libraryPodcasts.browseId { return .section(.podcasts) }
+        if id == BrowseTarget.episodesForLater.browseId || id == BrowseTarget.libraryPodcasts.browseId
+            || id == BrowseTarget.podcastChannels.browseId { return .section(.podcasts) }
         let route = Route(target: BrowseTarget(browseId: id))
         if case .more = route { return nil }
         return .route(route)

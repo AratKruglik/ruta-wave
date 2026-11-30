@@ -8,10 +8,10 @@ import Catalog
         try PodcastPage(podcast: Fixture.json(name))
     }
 
-    @Test func headerHasTitleAuthorWithoutALinkAndNoPlayTargets() throws {
+    @Test func headerHasTitleAndAuthorChannelAndNoPlayTargets() throws {
         let header = try page().header
         #expect(header.title == "The Joe Rogan Experience")
-        #expect(header.artists == [ItemRef(name: "PowerfulJRE", browseId: nil)])
+        #expect(header.artists == [ItemRef(name: "PowerfulJRE", browseId: "UCzQUP1qoWDoEbmsQxvdjxgQ")])
         #expect(header.thumbnailURL != nil)
         #expect(header.description == nil)
         #expect(header.play == nil && header.shuffle == nil && header.radio == nil)
@@ -53,12 +53,33 @@ import Catalog
     }
 
     @Test func savedShowAndPartlyPlayedEpisodeReadFromTheirToggleAndPercentage() throws {
-        var text = try String(contentsOf: Fixture.directory.appendingPathComponent("podcast.json"), encoding: .utf8)
-        text = text.replacingOccurrences(of: #""isToggled": false"#, with: #""isToggled": true"#)
-        text = text.replacingOccurrences(of: #""playbackProgressPercentage": 0"#, with: #""playbackProgressPercentage": 40"#)
-        let show = try PodcastPage(podcast: JSONValue(response: Data(text.utf8)))
+        let show = try page("podcast-saved")
         #expect(show.header.isSaved)
-        #expect(show.episodes.items.allSatisfy { $0.playedPercent == 40 })
+        #expect(show.header.description != nil)
+        #expect(show.header.artists.first?.browseId == "UC6If-LcFxUDJhgL9dmB8oMA")
+        #expect(show.episodes.items.map(\.playedPercent) == [30, 100, 0])
+        #expect(show.episodes.items[0].durationText == "1 год і 48 хв")
+        #expect(show.episodes.continuation != nil)
+    }
+
+    @Test func savedShowKeepsUkrainianTextFromTheRealCapture() throws {
+        let show = try page("podcast-saved")
+        #expect(show.header.title.contains("DOU"))
+        let first = show.episodes.items[0]
+        #expect(first.title.hasPrefix("Освіта, Трамп"))
+        #expect(first.description?.contains("Інтро") == true)
+        #expect(show.episodes.items.allSatisfy { !$0.title.isEmpty && $0.videoId != nil })
+    }
+
+    @Test func savedShowContinuationIsTheLastPage() throws {
+        let next = try Page<Episode>(podcastContinuation: Fixture.json("podcast-saved-continuation"))
+        #expect(next.items.count == 3)
+        #expect(next.continuation == nil)
+    }
+
+    @Test func emptyEpisodesForLaterIsAnEmptyPage() throws {
+        let later = try Page<Episode>(episodesPlaylist: Fixture.json("episodes-for-later-empty"))
+        #expect(later.items.isEmpty && later.continuation == nil)
     }
 
     @Test func episodeBrowseIdsAndPlaylistRowsStayOutOfPlaylists() throws {

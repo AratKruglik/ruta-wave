@@ -154,7 +154,7 @@ struct EntityScreen: View {
     private func artistBody(_ artist: ArtistPage, _ content: EntityModel.Content) -> some View {
         ArtistHeader(model: model, artist: artist, isSubscribed: content.isSubscribed, width: width, inset: padding)
         if artist.shelves.isEmpty { emptyNote("Nothing from this artist yet") }
-        shelves(artist.shelves, moreTitle: "Show all", hiddenArtistId: artistBrowseId)
+        shelves(artist.shelves.map(\.hidingUncapturedMore), moreTitle: "Show all", hiddenArtistId: artistBrowseId)
         ArtistAbout(artist: artist).padding(.horizontal, padding)
     }
 
@@ -300,6 +300,7 @@ private struct SuggestionsShelf: View {
 #Preview("Artist") { EntityPreview(.artist) }
 #Preview("Playlist") { EntityPreview(.playlist) }
 #Preview("Podcast") { EntityPreview(.podcast) }
+#Preview("Channel") { EntityPreview(.channel) }
 #Preview("Playlist, narrow") { EntityPreview(.playlist, width: 960) }
 #Preview("Own playlist") { EntityPreview(.ownPlaylist) }
 #Preview("Guest") { EntityPreview(.guest) }

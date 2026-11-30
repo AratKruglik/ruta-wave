@@ -24,7 +24,23 @@ enum ItemParser {
     static func libraryItem(_ block: JSONValue) -> MusicItem? {
         let parsed = item(block)
         if case .episode? = parsed { return nil }
+        // "New episodes" is an auto-playlist of episode rows only, which a playlist page drops: it would open empty.
+        if case .playlist(let playlist)? = parsed, playlist.browseId == "VLRDPN" { return nil }
         return parsed
+    }
+
+    /// A subscribed podcast channel row. User channels are skipped everywhere else (profiles of private individuals).
+    static func channel(_ block: JSONValue) -> Artist? {
+        guard let renderer = block["musicResponsiveListItemRenderer"],
+              let browse = renderer["navigationEndpoint"]?["browseEndpoint"], pageType(browse) == "MUSIC_PAGE_TYPE_USER_CHANNEL",
+              let browseId = browse["browseId"]?.string, browseId.hasPrefix("UC"), ChannelID(browseId) != nil
+        else { return nil }
+        let columns = (renderer["flexColumns"]?.array ?? []).compactMap { $0["musicResponsiveListItemFlexColumnRenderer"]?["text"] }
+        guard let name = columns.first.flatMap(text) else { return nil }
+        let subtitle = columns.dropFirst().compactMap(text).joined(separator: " • ")
+        return Artist(
+            browseId: browseId, name: name, subtitle: subtitle.isEmpty ? nil : subtitle,
+            thumbnailURL: thumbnail(renderer["thumbnail"]).flatMap(lastThumbnailURL))
     }
 
     static func episode(_ block: JSONValue) -> Episode? {

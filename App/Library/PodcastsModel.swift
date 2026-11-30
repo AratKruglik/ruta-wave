@@ -4,7 +4,7 @@ import Library
 import Observation
 import SharedKernel
 
-/// The Podcasts page: saved shows and Episodes for Later. The two sections settle independently, so one failing never blanks the other.
+/// The Podcasts page: saved shows, Episodes for Later and subscribed channels. The three sections settle independently, so one failing never blanks the other.
 @MainActor @Observable
 final class PodcastsModel {
     typealias Paging = LibraryModel.Paging
@@ -13,19 +13,22 @@ final class PodcastsModel {
         fileprivate(set) var items: [Item] = []
         fileprivate(set) var paging: Paging = .done
         fileprivate var seen: Set<String> = []
+        fileprivate var requested: Set<String> = []
         fileprivate var continuation: String?
 
         fileprivate mutating func replace(_ new: [Item], token: String?, key: (Item) -> String) {
             seen = []
+            requested = []
             items = fresh(new, key: key)
             continuation = token
             paging = token == nil ? .done : .idle
         }
 
-        /// Ends on an empty raw page or a repeated token; de-duplication never ends paging early.
+        /// Ends on an empty raw page or a token already requested in this walk; de-duplication never ends paging early.
         fileprivate mutating func append(_ new: [Item], rawCount: Int, token: String?, requestedWith: String, key: (Item) -> String) {
             items += fresh(new, key: key)
-            let finished = rawCount == 0 || token == nil || token == requestedWith
+            requested.insert(requestedWith)
+            let finished = rawCount == 0 || token.map(requested.contains) ?? true
             continuation = finished ? nil : token
             paging = finished ? .done : .idle
         }
@@ -43,6 +46,7 @@ final class PodcastsModel {
 
     private(set) var shows: Section<Podcast> = .loading
     private(set) var episodes: Section<Episode> = .loading
+    private(set) var channels: Section<Artist> = .loading
 
     @ObservationIgnored private let loader: LibraryLoader
     @ObservationIgnored private var attempt = 0
@@ -52,6 +56,7 @@ final class PodcastsModel {
     @ObservationIgnored private var isRetired = false
     @ObservationIgnored private var showsTask: Task<Void, Never>?
     @ObservationIgnored private var episodesTask: Task<Void, Never>?
+    @ObservationIgnored private var channelsTask: Task<Void, Never>?
 
     init(loader: LibraryLoader) {
         self.loader = loader
@@ -59,8 +64,8 @@ final class PodcastsModel {
 
     var loadKey: Int { attempt }
 
-    var bothFailed: Bool {
-        if case .failed = shows, case .failed = episodes { true } else { false }
+    var allFailed: Bool {
+        if case .failed = shows, case .failed = episodes, case .failed = channels { true } else { false }
     }
 
     // MARK: Loading
@@ -71,12 +76,15 @@ final class PodcastsModel {
         let captured = generation
         if case .loaded = shows {} else { shows = .loading }
         if case .loaded = episodes {} else { episodes = .loading }
+        if case .loaded = channels {} else { channels = .loading }
         async let showsResult = Self.capture { [loader] in try await loader.page(.libraryPodcasts) }
         async let episodesResult = Self.capture { [loader] in try await loader.episodesForLater() }
-        let (fetchedShows, fetchedEpisodes) = await (showsResult, episodesResult)
+        async let channelsResult = Self.capture { [loader] in try await loader.podcastChannels() }
+        let (fetchedShows, fetchedEpisodes, fetchedChannels) = await (showsResult, episodesResult, channelsResult)
         guard !Task.isCancelled, !isRetired, generation == captured else { return }
         showsTask?.cancel()
         episodesTask?.cancel()
+        channelsTask?.cancel()
         var failed = false
         switch fetchedShows {
         case .success(let page):
@@ -96,6 +104,14 @@ final class PodcastsModel {
         case .failure:
             if case .loaded = episodes { failed = true } else { episodes = .failed }
         }
+        switch fetchedChannels {
+        case .success(let page):
+            var feed = Feed<Artist>()
+            feed.replace(page.items, token: page.continuation, key: \.browseId)
+            channels = .loaded(feed)
+        case .failure:
+            if case .loaded = channels { failed = true } else { channels = .failed }
+        }
         lastLoadFailed = failed
         loadedAttempt = key
     }
@@ -109,12 +125,14 @@ final class PodcastsModel {
         var footerFailed = false
         if case .loaded(var feed) = shows, feed.paging == .failed { feed.paging = .idle; shows = .loaded(feed); footerFailed = true }
         if case .loaded(var feed) = episodes, feed.paging == .failed { feed.paging = .idle; episodes = .loaded(feed); footerFailed = true }
+        if case .loaded(var feed) = channels, feed.paging == .failed { feed.paging = .idle; channels = .loaded(feed); footerFailed = true }
         let sectionFailed: Bool = {
             if case .failed = shows { return true }
             if case .failed = episodes { return true }
+            if case .failed = channels { return true }
             return lastLoadFailed
         }()
-        if sectionFailed { attempt += 1 } else if footerFailed { loadMoreShows(); loadMoreEpisodes() }
+        if sectionFailed { attempt += 1 } else if footerFailed { loadMoreShows(); loadMoreEpisodes(); loadMoreChannels() }
     }
 
     func loadMoreShows() {
@@ -153,6 +171,24 @@ final class PodcastsModel {
         }
     }
 
+    func loadMoreChannels() {
+        guard !isRetired, case .loaded(var feed) = channels, feed.paging == .idle, let token = feed.continuation else { return }
+        feed.paging = .loading
+        channels = .loaded(feed)
+        let captured = generation
+        channelsTask = Task { [loader] in
+            let result = await Self.capture { try await loader.morePodcastChannels(token) }
+            guard !Task.isCancelled, generation == captured, case .loaded(var feed) = channels else { return }
+            switch result {
+            case .success(let page):
+                feed.append(page.items, rawCount: page.items.count, token: page.continuation, requestedWith: token, key: \.browseId)
+            case .failure:
+                feed.paging = .failed
+            }
+            channels = .loaded(feed)
+        }
+    }
+
     func retryMoreShows() {
         if case .loaded(var feed) = shows { feed.paging = .idle; shows = .loaded(feed) }
         loadMoreShows()
@@ -161,6 +197,11 @@ final class PodcastsModel {
     func retryMoreEpisodes() {
         if case .loaded(var feed) = episodes { feed.paging = .idle; episodes = .loaded(feed) }
         loadMoreEpisodes()
+    }
+
+    func retryMoreChannels() {
+        if case .loaded(var feed) = channels { feed.paging = .idle; channels = .loaded(feed) }
+        loadMoreChannels()
     }
 
     /// Reloads whatever is loaded while the content stays on screen.
@@ -173,6 +214,7 @@ final class PodcastsModel {
         generation += 1
         showsTask?.cancel()
         episodesTask?.cancel()
+        channelsTask?.cancel()
     }
 
     // MARK: Internals

@@ -1,4 +1,5 @@
 import Catalog
+import SharedKernel
 import Testing
 
 @MainActor
@@ -57,5 +58,30 @@ struct BrowseRoutingTests {
         #expect(moods.isLinkGrid)
         #expect(ExploreTile.symbol(for: "FEmusic_charts") != nil)
         #expect(ExploreTile.symbol(for: "FEmusic_moods_and_genres_category") == nil)
+    }
+
+    private func episode(_ id: String) -> MusicItem { .episode(Episode(videoId: VideoID(id)!, title: id)) }
+
+    @Test func channelEpisodeShelfDropsTheUncapturedMore() {
+        let shelf = Shelf(title: "Latest", more: BrowseTarget(browseId: "UCx", params: "p"), layout: .cards, items: [episode("episode1")])
+        #expect(shelf.hidingUncapturedMore.more == nil)
+        #expect(shelf.hidingUncapturedMore.items == shelf.items)
+    }
+
+    @Test func otherMoreTargetsAreKept() {
+        let more = BrowseTarget(browseId: "UCx", params: "p")
+        let albums = Shelf(title: "Albums", more: more, layout: .cards, items: [.album(Album(browseId: "MPREb1", title: "A"))])
+        #expect(albums.hidingUncapturedMore.more == more)
+        let showPage = Shelf(title: "Latest", more: BrowseTarget(browseId: "MPSPx", params: "p"), layout: .cards, items: [episode("episode1")])
+        #expect(showPage.hidingUncapturedMore.more != nil)
+        let noParams = Shelf(title: "Latest", more: BrowseTarget(browseId: "UCx"), layout: .cards, items: [episode("episode1")])
+        #expect(noParams.hidingUncapturedMore.more != nil)
+        let empty = Shelf(title: "Latest", more: more, layout: .cards, items: [])
+        #expect(empty.hidingUncapturedMore.more == more)
+    }
+
+    @Test func showAuthorLinkOpensTheChannelPage() {
+        let id = "UC3NDbeN0Jq_InNAhiJtvHcQ"
+        #expect(Route(target: BrowseTarget(browseId: id)) == .artist(channelId: id))
     }
 }

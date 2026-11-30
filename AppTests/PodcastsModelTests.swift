@@ -12,6 +12,14 @@ private func show(_ id: String) -> MusicItem { .podcast(Podcast(browseId: id, ti
 private func card(_ id: String) -> MusicItem { .playlist(Playlist(browseId: id, title: id)) }
 private func episode(_ id: String) -> Episode { Episode(videoId: VideoID(id)!, title: id) }
 
+private func channel(_ id: String) -> Artist { Artist(browseId: id, name: id) }
+
+private func channelsPage(_ ids: [String], next: String? = nil) -> Page<Artist> {
+    Page(items: ids.map(channel), continuation: next)
+}
+
+private let emptyChannels: @Sendable () async throws -> Page<Artist> = { Page(items: [], continuation: nil) }
+
 private func showsPage(_ items: [MusicItem], next: String? = nil) -> LibraryPage {
     LibraryPage(sections: [], sortOptions: [], items: Page(items: items, continuation: next))
 }
@@ -33,6 +41,16 @@ private func showIds(_ model: PodcastsModel) -> [String]? {
 @MainActor
 private func episodeIds(_ model: PodcastsModel) -> [String]? {
     if case .loaded(let feed) = model.episodes { feed.items.map(\.videoId.rawValue) } else { nil }
+}
+
+@MainActor
+private func channelIds(_ model: PodcastsModel) -> [String]? {
+    if case .loaded(let feed) = model.channels { feed.items.map(\.browseId) } else { nil }
+}
+
+@MainActor
+private func channelsPaging(_ model: PodcastsModel) -> PodcastsModel.Paging? {
+    if case .loaded(let feed) = model.channels { feed.paging } else { nil }
 }
 
 @MainActor
@@ -115,16 +133,18 @@ struct PodcastsModelTests {
 
     @Test func episodesFailureLeavesShowsLoaded() async {
         var loader = LibraryLoader.stub
+        loader.podcastChannels = emptyChannels
         loader.page = { _ in showsPage([show("MPSPa")]) }
         let model = PodcastsModel(loader: loader)
         await model.load()
         #expect(showIds(model) == ["MPSPa"])
         #expect(isFailed(model.episodes))
-        #expect(!model.bothFailed)
+        #expect(!model.allFailed)
     }
 
     @Test func showsFailureLeavesEpisodesLoaded() async {
         var loader = LibraryLoader.stub
+        loader.podcastChannels = emptyChannels
         loader.episodesForLater = { Page(items: [episode("episode1")], continuation: nil) }
         let model = PodcastsModel(loader: loader)
         await model.load()
@@ -140,14 +160,13 @@ struct PodcastsModelTests {
             if calls.all.count == 1 { throw LibraryStubFailure() }
             return showsPage([show("MPSPa")])
         }
-        loader.episodesForLater = { throw LibraryStubFailure() }
         let model = PodcastsModel(loader: loader)
         await model.load()
-        #expect(model.bothFailed)
+        #expect(model.allFailed)
         model.retry()
         await model.load()
         #expect(showIds(model) == ["MPSPa"])
-        #expect(!model.bothFailed)
+        #expect(!model.allFailed)
     }
 
     @Test func cancelInFlightDropsLateResults() async {
@@ -166,6 +185,7 @@ struct PodcastsModelTests {
 
     @Test func invalidateReloadsKeepingContent() async {
         var loader = LibraryLoader.stub
+        loader.podcastChannels = emptyChannels
         let calls = CallLog()
         loader.page = { _ in
             calls.record("page")
@@ -180,5 +200,117 @@ struct PodcastsModelTests {
         await reload.value
         #expect(calls.all.count == 2)
         #expect(showIds(model) == ["MPSPa"])
+    }
+
+    @Test func loadsChannels() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = { channelsPage(["UCb", "UCa"]) }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        #expect(channelIds(model) == ["UCb", "UCa"])
+    }
+
+    @Test func channelPagingDeDuplicatesByBrowseId() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = { channelsPage(["UCa"], next: "c1") }
+        loader.morePodcastChannels = { _ in channelsPage(["UCa", "UCb"], next: "c2") }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        model.loadMoreChannels()
+        #expect(await waitUntil { channelIds(model) == ["UCa", "UCb"] })
+        #expect(channelsPaging(model) == .idle)
+    }
+
+    @Test func staleChannelTokenEndsPaging() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = { channelsPage(["UCa"], next: "c1") }
+        loader.morePodcastChannels = { _ in channelsPage(["UCb"], next: "c1") }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        model.loadMoreChannels()
+        #expect(await waitUntil { channelsPaging(model) == .done })
+        #expect(channelIds(model) == ["UCa", "UCb"])
+    }
+
+    @Test func channelTokenCycleEndsPaging() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = { channelsPage(["UCa"], next: "c1") }
+        loader.morePodcastChannels = { token in
+            token == "c1" ? channelsPage(["UCb"], next: "c2") : channelsPage(["UCa"], next: "c1")
+        }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        model.loadMoreChannels()
+        #expect(await waitUntil { channelIds(model) == ["UCa", "UCb"] && channelsPaging(model) == .idle })
+        model.loadMoreChannels()
+        #expect(await waitUntil { channelsPaging(model) == .done })
+        #expect(channelIds(model) == ["UCa", "UCb"])
+    }
+
+    @Test func channelsFailureLeavesOtherSectionsLoaded() async {
+        var loader = LibraryLoader.stub
+        loader.page = { _ in showsPage([show("MPSPa")]) }
+        loader.episodesForLater = { Page(items: [episode("episode1")], continuation: nil) }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        #expect(isFailed(model.channels))
+        #expect(showIds(model) == ["MPSPa"])
+        #expect(episodeIds(model) == ["episode1"])
+        #expect(!model.allFailed)
+    }
+
+    @Test func allFailedOnlyWhenEverySectionFails() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = emptyChannels
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        #expect(!model.allFailed)
+        let allFailing = PodcastsModel(loader: .stub)
+        await allFailing.load()
+        #expect(allFailing.allFailed)
+    }
+
+    @Test func emptyChannelsIsAnEmptyLoadedSection() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = emptyChannels
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        #expect(channelIds(model) == [])
+        #expect(channelsPaging(model) == .done)
+    }
+
+    @Test func channelFooterFailureRetriesOnReconnect() async {
+        var loader = LibraryLoader.stub
+        let calls = CallLog()
+        loader.page = { _ in showsPage([]) }
+        loader.episodesForLater = { Page(items: [], continuation: nil) }
+        loader.podcastChannels = { channelsPage(["UCa"], next: "c1") }
+        loader.morePodcastChannels = { _ in
+            calls.record("more")
+            if calls.all.count == 1 { throw LibraryStubFailure() }
+            return channelsPage(["UCb"])
+        }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        model.loadMoreChannels()
+        #expect(await waitUntil { channelsPaging(model) == .failed })
+        model.reloadIfFailed()
+        #expect(await waitUntil { channelIds(model) == ["UCa", "UCb"] })
+        #expect(calls.all.count == 2)
+    }
+
+    @Test func cancelInFlightDropsLateChannelPage() async {
+        var loader = LibraryLoader.stub
+        loader.podcastChannels = { channelsPage(["UCa"], next: "c1") }
+        loader.morePodcastChannels = { _ in
+            try? await Task.sleep(for: .milliseconds(40))
+            return channelsPage(["UCb"])
+        }
+        let model = PodcastsModel(loader: loader)
+        await model.load()
+        model.loadMoreChannels()
+        model.cancelInFlight()
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(channelIds(model) == ["UCa"])
     }
 }
