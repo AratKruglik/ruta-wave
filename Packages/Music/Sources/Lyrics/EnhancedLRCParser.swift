@@ -1,9 +1,9 @@
 import Foundation
 
 /// Reads enhanced LRC (`[mm:ss.xx]` line tags, `<mm:ss.xx>` word tags). No production source feeds it yet.
-enum EnhancedLRCParser {
+public enum EnhancedLRCParser {
     // shortcut: several leading line tags (`[t1][t2]text`) are not expanded, add it if a source needs it.
-    static func parse(_ text: String) -> TimedLyrics? {
+    public static func parse(_ text: String) -> TimedLyrics? {
         var rows: [(start: TimeInterval, body: String)] = []
         for raw in text.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespaces)

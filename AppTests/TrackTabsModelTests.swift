@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import InnerTube
+import Lyrics
 import Testing
 
 @MainActor

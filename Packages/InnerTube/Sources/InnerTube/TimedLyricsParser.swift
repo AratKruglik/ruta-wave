@@ -1,4 +1,5 @@
 import Foundation
+import Lyrics
 
 /// Reads the mobile (`ANDROID_MUSIC`) lyrics answer through a narrow `Decodable`; the rest of the answer is huge and unused.
 enum TimedLyricsParser {

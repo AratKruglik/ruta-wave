@@ -1,4 +1,4 @@
-import InnerTube
+import Lyrics
 import SwiftUI
 
 struct TabLoadKey: Hashable {

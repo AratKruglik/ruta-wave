@@ -4,6 +4,7 @@ import Catalog
 import Foundation
 import InnerTube
 import Library
+import Lyrics
 import Observation
 import Playback
 import SharedKernel

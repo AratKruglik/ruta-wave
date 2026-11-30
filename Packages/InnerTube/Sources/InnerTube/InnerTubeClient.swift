@@ -1,4 +1,5 @@
 import Foundation
+import Lyrics
 import SharedKernel
 import Catalog
 import Library
@@ -371,4 +372,4 @@ public actor InnerTubeClient {
     }
 }
 
-extension InnerTubeClient: CatalogRepository, LibraryRepository, LibraryEditing {}
+extension InnerTubeClient: CatalogRepository, LibraryRepository, LibraryEditing, LyricsRepository {}

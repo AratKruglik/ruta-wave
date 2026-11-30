@@ -90,7 +90,7 @@ struct RootView: View {
         _browse = State(initialValue: BrowseStore(
             loader: .live(client), searchLoader: searchLoader, entityLoader: .live(catalog: client, editing: client), libraryLoader: .live(library: client, editing: client),
             toasts: toasts, isSignedIn: { session.state.isSignedIn }))
-        _trackTabs = State(initialValue: TrackTabsModel(loader: .live(client)))
+        _trackTabs = State(initialValue: TrackTabsModel(loader: .live(lyrics: client, catalog: client)))
         _sidebar = State(initialValue: SidebarModel(
             loader: .live(library: client, editing: client, catalog: client), isSignedIn: { session.state.isSignedIn }, toasts: toasts))
         _searchField = State(initialValue: SearchFieldModel(

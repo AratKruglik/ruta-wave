@@ -1,8 +1,8 @@
 import Foundation
 
 /// Spreads a line's duration over its words, weighted by character count.
-enum WordTiming {
-    static func estimate(_ text: String, start: TimeInterval, end: TimeInterval) -> [TimedLyrics.Word] {
+public enum WordTiming {
+    public static func estimate(_ text: String, start: TimeInterval, end: TimeInterval) -> [TimedLyrics.Word] {
         let tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
         let total = tokens.reduce(0) { $0 + $1.count }
         guard total > 0 else { return [] }
@@ -16,7 +16,7 @@ enum WordTiming {
     }
 
     /// A line whose end is unknown or not after its start stays line-only.
-    static func line(_ text: String, start: TimeInterval, end: TimeInterval?) -> TimedLyrics.Line {
+    public static func line(_ text: String, start: TimeInterval, end: TimeInterval?) -> TimedLyrics.Line {
         guard let end, end > start else { return .init(text: text, start: start, end: end) }
         return .init(text: text, start: start, end: end, words: estimate(text, start: start, end: end))
     }
