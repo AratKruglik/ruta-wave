@@ -113,7 +113,7 @@ struct PlaybackServiceTests {
     @Test func aTargetWithNothingToPlayReportsIt() async {
         var cannotPlay = 0
         let playback = service(upNext: { _ in [] })
-        playback.onCannotPlay = { cannotPlay += 1 }
+        playback.onNotice = { if case .cannotPlay = $0 { cannotPlay += 1 } }
         playback.play(nil)
         playback.play(WatchTarget(playlistId: "PL1"))
         await waitUntil { cannotPlay == 2 }
@@ -136,6 +136,47 @@ struct PlaybackServiceTests {
         playback.resetSession()
         playback.resumeLastSession()
         #expect(settings.lastPlayback == nil && player.sent.isEmpty)
+    }
+
+    @Test func anEnqueueIsAnnouncedOnlyOnceThePlayerConfirmsIt() {
+        var notices: [String] = []
+        let playback = service()
+        playback.onNotice = { if case .enqueued(let next, _) = $0 { notices.append(next ? "next" : "end") } }
+        player.queue = [QueueEntry(videoId: "a", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)]
+        playback.enqueue(["b"], playNext: true)
+        #expect(player.sent == [.enqueue(videoIds: ["b"], playNext: true)] && notices.isEmpty)
+        playback.handle(.queueChanged(player.queue))
+        #expect(notices.isEmpty)
+        let grown = player.queue + [QueueEntry(videoId: "b", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false)]
+        playback.handle(.queueChanged(grown))
+        #expect(notices == ["next"])
+    }
+
+    @Test func anAccountSwitchDropsAPendingConfirmation() {
+        var notices = 0
+        let playback = service()
+        playback.onNotice = { _ in notices += 1 }
+        player.queue = [QueueEntry(videoId: "a", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)]
+        playback.enqueue(["b"], playNext: false)
+        playback.resetSession()
+        playback.handle(.queueChanged(player.queue + [QueueEntry(videoId: "b", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false)]))
+        #expect(notices == 0)
+    }
+
+    @Test func undoOfARemovalPutsTheTrackBackWhereItWas() {
+        var undo: (@MainActor () -> Void)?
+        let playback = service()
+        playback.onNotice = { if case .removedOne(let action) = $0 { undo = action } }
+        let a = QueueEntry(videoId: "a", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)
+        let b = QueueEntry(videoId: "b", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false)
+        let c = QueueEntry(videoId: "c", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false)
+        player.queue = [a, b, c]
+        playback.removeQueueItem(at: 1)
+        player.queue = [a, c]
+        playback.handle(.queueChanged(player.queue))
+        undo?()
+        playback.handle(.queueChanged([a, c, b]))
+        #expect(player.sent == [.removeQueueItem(index: 1), .enqueue(videoIds: ["b"], playNext: false), .moveQueueItem(from: 2, to: 1)])
     }
 
     private func waitUntil(_ condition: () -> Bool) async {

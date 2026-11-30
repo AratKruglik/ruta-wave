@@ -13,7 +13,7 @@ public enum PlayerRules {
     static let maxQueueItems = 500
     static let maxQueueOffset = 100_000
     // shortcut: one get_queue request for the whole restored tail; split it if the endpoint caps the id count.
-    static let maxRestoredQueueItems = 200
+    static let maxRestoredQueueItems = PlaybackRules.maxEnqueueBatch
 
     private static let allowedArtworkHostSuffixes = [".googleusercontent.com", ".ggpht.com", ".gstatic.com"]
 

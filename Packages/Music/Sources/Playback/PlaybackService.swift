@@ -2,18 +2,41 @@ import Catalog
 import Foundation
 import SharedKernel
 
+/// What the user should hear about. `undo` reverses the change it comes with.
+public enum PlaybackNotice {
+    case cannotPlay
+    case cannotEnqueue
+    case enqueued(playNext: Bool, undo: @MainActor () -> Void)
+    case removed(count: Int)
+    case removedOne(undo: @MainActor () -> Void)
+    case moved(undo: @MainActor () -> Void)
+}
+
 /// Runs playback on top of the player: brings the last session back, keeps the user's volume, repeat and shuffle
-/// across player reloads, skips unavailable tracks, and turns catalog items into something the player can load.
+/// across player reloads, skips unavailable tracks, turns catalog items into something the player can load, and edits
+/// the queue within the rules of `PlaybackSession`.
 @MainActor
 public final class PlaybackService {
+    private struct PendingQueueChange {
+        let id: Int
+        let isApplied: ([QueueEntry]) -> Bool
+        let onApplied: @MainActor ([QueueEntry]) -> Void
+    }
+
     public let player: any PlayerPort
-    /// Called when an item could not be turned into a track to play.
-    public var onCannotPlay: (@MainActor () -> Void)?
+    public var onNotice: (@MainActor (PlaybackNotice) -> Void)?
 
     private let settings: any PlaybackSettings
     private let catalog: (any CatalogRepository)?
     private let upNext: (@MainActor (WatchTarget) async throws -> [VideoID])?
     private let now: @MainActor () -> ContinuousClock.Instant
+    /// How long a queue edit waits for the player to confirm it before its notice is dropped.
+    private let confirmationWindow: Duration
+    private var pendingQueueChange: PendingQueueChange?
+    private var pendingQueueTask: Task<Void, Never>?
+    private var pendingQueueCounter = 0
+    /// Bumps on every account switch, so a collection resolved for the old account is not queued.
+    private var generation = 0
     private var resumesOnReconnect = false
     private var lastRecoverAt: ContinuousClock.Instant?
     private var playTask: Task<Void, Never>?
@@ -30,8 +53,10 @@ public final class PlaybackService {
     public init(
         player: any PlayerPort, settings: any PlaybackSettings, catalog: (any CatalogRepository)?,
         upNext: (@MainActor (WatchTarget) async throws -> [VideoID])?,
+        confirmationWindow: Duration = .seconds(4),
         now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
+        self.confirmationWindow = confirmationWindow
         self.player = player
         self.settings = settings
         self.catalog = catalog
@@ -73,6 +98,11 @@ public final class PlaybackService {
         case .error(.unavailable(let videoId)):
             unavailableStreak += 1
             scheduleSkip(after: videoId)
+        case .queueChanged(let items):
+            if let pending = pendingQueueChange, pending.isApplied(items) {
+                clearPendingQueueChange()
+                pending.onApplied(items)
+            }
         default:
             break
         }
@@ -116,6 +146,8 @@ public final class PlaybackService {
         playTask?.cancel()
         playTask = nil
         resumesOnReconnect = false
+        clearPendingQueueChange()
+        generation += 1
     }
 
     /// Playback that was running when the network dropped is reloaded where it was once the network is back.
@@ -223,7 +255,7 @@ public final class PlaybackService {
     public func play(_ target: WatchTarget?) {
         playTask?.cancel()
         guard let target else {
-            onCannotPlay?()
+            onNotice?(.cannotPlay)
             return
         }
         if let videoId = target.videoId {
@@ -235,7 +267,7 @@ public final class PlaybackService {
             let first = try? await upNextIds(of: target).first
             guard !Task.isCancelled else { return }
             guard let first else {
-                onCannotPlay?()
+                onNotice?(.cannotPlay)
                 return
             }
             perform(.load(videoId: first, playlistId: target.playlistId))
@@ -299,6 +331,135 @@ public final class PlaybackService {
             guard !Task.isCancelled else { return }
             play(resolved)
         }
+    }
+
+    // MARK: Queue
+
+    public var session: PlaybackSession { PlaybackSession(player) }
+
+    public func jump(to index: Int) {
+        guard session.canEdit else { return }
+        perform(.playQueueItem(index: index))
+    }
+
+    public func enqueue(_ videoIds: [VideoID], playNext: Bool) {
+        guard let videoIds = session.enqueueable(videoIds) else { return }
+        let before = player.queue.count
+        expectQueueChange(isApplied: { $0.count == before + videoIds.count }) { [weak self] _ in
+            self?.onNotice?(.enqueued(playNext: playNext, undo: { self?.undoEnqueue(videoIds, playNext: playNext) }))
+        }
+        perform(.enqueue(videoIds: videoIds, playNext: playNext))
+    }
+
+    public func enqueue(_ item: MusicItem, playNext: Bool) {
+        switch item {
+        case .track(let track):
+            guard track.isAvailable else { return }
+            enqueue([track.videoId], playNext: playNext)
+        case .album(let album):
+            enqueueCollection(album.playTarget, playNext: playNext)
+        case .playlist(let playlist):
+            enqueueCollection(playlist.playTarget ?? Self.target(ofPlaylist: playlist.browseId), playNext: playNext)
+        case .artist, .link:
+            break
+        }
+    }
+
+    // shortcut: only the first `next` page (about 25-50 ids) is queued; fetch every page to queue a whole playlist.
+    public func enqueueCollection(_ target: WatchTarget?, playNext: Bool) {
+        guard let target else {
+            onNotice?(.cannotEnqueue)
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            let captured = generation
+            let ids = try? await upNextIds(of: target)
+            guard generation == captured else { return }
+            guard let ids, !ids.isEmpty else {
+                onNotice?(.cannotEnqueue)
+                return
+            }
+            enqueue(Array(ids.prefix(PlaybackRules.maxEnqueueBatch)), playNext: playNext)
+        }
+    }
+
+    public func removeQueueItems(at indexes: [Int]) {
+        if indexes.count == 1, let index = indexes.first { return removeQueueItem(at: index) }
+        let removals = session.removals(indexes)
+        guard !removals.isEmpty else { return }
+        let before = player.queue.count
+        expectQueueChange(isApplied: { $0.count == before - removals.count }) { [weak self] _ in
+            self?.onNotice?(.removed(count: removals.count))
+        }
+        for index in removals { player.send(.removeQueueItem(index: index)) }
+    }
+
+    public func removeQueueItem(at index: Int) {
+        guard session.canRemove(index) else { return }
+        let removed = player.queue[index]
+        let before = player.queue.count
+        expectQueueChange(isApplied: { $0.count == before - 1 }) { [weak self] _ in
+            self?.onNotice?(.removedOne(undo: { self?.undoRemove(removed.videoId, from: index) }))
+        }
+        player.send(.removeQueueItem(index: index))
+    }
+
+    public func moveQueueItem(from: Int, to: Int) {
+        let queue = player.queue
+        guard session.canMove(from: from, to: to) else { return }
+        let moved = queue[from]
+        expectQueueChange(isApplied: { $0.indices.contains(to) && $0[to].videoId == moved.videoId && $0 != queue }) { [weak self] _ in
+            self?.onNotice?(.moved(undo: { self?.player.send(.moveQueueItem(from: to, to: from)) }))
+        }
+        player.send(.moveQueueItem(from: from, to: to))
+    }
+
+    public func playNext(queueIndex index: Int) {
+        guard let destination = session.playNextDestination(of: index) else { return }
+        moveQueueItem(from: index, to: destination)
+    }
+
+    /// Restarts the playing track with another radio filter.
+    public func selectUpNext(_ target: WatchTarget) {
+        guard session.canEdit, let videoId = player.song?.videoId else { return }
+        perform(.load(videoId: videoId, playlistId: target.playlistId))
+    }
+
+    private func undoEnqueue(_ videoIds: [VideoID], playNext: Bool) {
+        for index in session.rowsAdded(videoIds, playNext: playNext) {
+            player.send(.removeQueueItem(index: index))
+        }
+    }
+
+    // The page has no insert-at-index, so Undo appends the track and moves it back once the append is confirmed.
+    private func undoRemove(_ videoId: VideoID, from index: Int) {
+        let before = player.queue.count
+        expectQueueChange(isApplied: { $0.count == before + 1 && $0.last?.videoId == videoId }) { [weak self] items in
+            guard index < items.count - 1 else { return }
+            self?.player.send(.moveQueueItem(from: items.count - 1, to: index))
+        }
+        player.send(.enqueue(videoIds: [videoId], playNext: false))
+    }
+
+    private func expectQueueChange(
+        isApplied: @escaping ([QueueEntry]) -> Bool, onApplied: @escaping @MainActor ([QueueEntry]) -> Void
+    ) {
+        clearPendingQueueChange()
+        pendingQueueCounter += 1
+        let id = pendingQueueCounter
+        pendingQueueChange = PendingQueueChange(id: id, isApplied: isApplied, onApplied: onApplied)
+        pendingQueueTask = Task { [weak self, confirmationWindow] in
+            try? await Task.sleep(for: confirmationWindow)
+            guard !Task.isCancelled, self?.pendingQueueChange?.id == id else { return }
+            self?.pendingQueueChange = nil
+        }
+    }
+
+    private func clearPendingQueueChange() {
+        pendingQueueTask?.cancel()
+        pendingQueueTask = nil
+        pendingQueueChange = nil
     }
 }
 
