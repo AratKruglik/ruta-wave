@@ -33,12 +33,6 @@ struct QueueRef: Equatable {
     let album: ItemRef?
 }
 
-private struct PendingQueueChange {
-    let id: Int
-    let isApplied: ([QueueEntry]) -> Bool
-    let onApplied: @MainActor ([QueueEntry]) -> Void
-}
-
 @MainActor @Observable
 final class NowPlayingModel {
     enum LikePrompt { case like, dislike }
@@ -58,9 +52,6 @@ final class NowPlayingModel {
     @ObservationIgnored private let client: InnerTubeClient?
     @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
     @ObservationIgnored private let rateVideo: @MainActor (String, Rating) async throws -> Void
-    @ObservationIgnored private var pendingQueueChange: PendingQueueChange?
-    @ObservationIgnored private var pendingQueueTask: Task<Void, Never>?
-    @ObservationIgnored private var pendingQueueCounter = 0
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
     @ObservationIgnored private var lastLoad: (key: String, at: ContinuousClock.Instant)?
@@ -80,8 +71,8 @@ final class NowPlayingModel {
         if upNext == nil, let client {
             upNext = { target in try await client.watchNext(target).queue.items.map(\.song.videoId) }
         }
-        playback = PlaybackService(player: player, settings: preferences, catalog: client, upNext: upNext, now: now)
-        playback.onCannotPlay = { [toasts] in toasts.show("Couldn't play this") }
+        playback = PlaybackService(
+            player: player, settings: preferences, catalog: client, upNext: upNext, confirmationWindow: Motion.toastDuration, now: now)
         if let watchNext {
             fetchNext = watchNext
         } else if let client {
@@ -96,6 +87,7 @@ final class NowPlayingModel {
         self.toasts = toasts
         signedIn = isSignedIn
         self.client = client
+        playback.onNotice = { [weak self] in self?.show($0) }
     }
 
     var isSignedIn: Bool { signedIn() }
@@ -119,11 +111,6 @@ final class NowPlayingModel {
             detailsTask = nil
             details = nil
             detailsFailed = false
-        case .queueChanged(let items):
-            if let pending = pendingQueueChange, pending.isApplied(items) {
-                clearPendingQueueChange()
-                pending.onApplied(items)
-            }
         case .error(.unavailable):
             toasts.show("This track is unavailable")
         default:
@@ -227,7 +214,6 @@ final class NowPlayingModel {
         rowRatings = [:]
         queueInfo = nil
         queueRefs = [:]
-        clearPendingQueueChange()
         ratingGeneration += 1
     }
 
@@ -245,153 +231,34 @@ final class NowPlayingModel {
     static func queueKey(_ index: Int) -> String { "q\(index)" }
     static func queueIndex(of key: String) -> Int? { key.hasPrefix("q") ? Int(key.dropFirst()) : nil }
 
-    func removeQueueItems(at indexes: [Int]) {
-        if indexes.count == 1, let index = indexes.first { return removeQueueItem(at: index) }
-        let queue = player.queue
-        let valid = Set(indexes).filter { queue.indices.contains($0) && !queue[$0].isCurrent }.sorted(by: >)
-        guard canEditQueue, !valid.isEmpty else { return }
-        let before = queue.count
-        expectQueueChange(isApplied: { $0.count == before - valid.count }) { [weak self] _ in
-            self?.toasts.show("Removed \(valid.count) songs")
-        }
-        for index in valid { player.send(.removeQueueItem(index: index)) }
-    }
+    func removeQueueItems(at indexes: [Int]) { playback.removeQueueItems(at: indexes) }
+    var canEditQueue: Bool { playback.session.canEdit }
+    func jump(to index: Int) { playback.jump(to: index) }
+    func enqueue(_ videoIds: [VideoID], playNext: Bool) { playback.enqueue(videoIds, playNext: playNext) }
+    func enqueue(_ item: MusicItem, playNext: Bool) { playback.enqueue(item, playNext: playNext) }
 
-    var canEditQueue: Bool { player.isReady && !player.isAd }
-
-    func jump(to index: Int) {
-        guard canEditQueue else { return }
-        perform(.playQueueItem(index: index))
-    }
-
-    func enqueue(_ videoIds: [VideoID], playNext: Bool) {
-        guard canEditQueue, !videoIds.isEmpty else { return }
-        let before = player.queue.count
-        let count = videoIds.count
-        expectQueueChange(isApplied: { $0.count == before + count }) { [weak self] _ in
-            self?.toasts.show(playNext ? "Playing next" : "Added to queue", undo: { self?.undoEnqueue(videoIds, playNext: playNext) })
-        }
-        perform(.enqueue(videoIds: videoIds, playNext: playNext))
-    }
-
-    func enqueue(_ item: MusicItem, playNext: Bool) {
-        switch item {
-        case .track(let song):
-            guard song.isAvailable else { return }
-            enqueue([song.videoId], playNext: playNext)
-        case .album(let album):
-            enqueueCollection(album.playTarget, playNext: playNext)
-        case .playlist(let playlist):
-            enqueueCollection(playlist.playTarget ?? PlaybackService.target(ofPlaylist: playlist.browseId), playNext: playNext)
-        case .artist, .link:
-            break
-        }
-    }
-
-    // shortcut: only the first `next` page (about 25-50 ids) is queued; fetch every page to queue a whole playlist.
     func enqueue(_ drag: TrackDrag, playNext: Bool) {
         if !drag.videoIds.isEmpty {
             enqueue(drag.videoIds.compactMap(VideoID.init), playNext: playNext)
         } else if let id = drag.playlistId {
-            enqueueCollection(WatchTarget(playlistId: PlaylistID(id)), playNext: playNext)
+            playback.enqueueCollection(WatchTarget(playlistId: PlaylistID(id)), playNext: playNext)
         }
     }
 
-    private func enqueueCollection(_ target: WatchTarget?, playNext: Bool) {
-        guard let target else {
-            toasts.show("Couldn't add to the queue")
-            return
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            let captured = ratingGeneration
-            let ids = try? await playback.upNextIds(of: target)
-            guard ratingGeneration == captured else { return }
-            guard let ids, !ids.isEmpty else {
-                toasts.show("Couldn't add to the queue")
-                return
-            }
-            enqueue(Array(ids.prefix(PlaybackRules.maxEnqueueBatch)), playNext: playNext)
-        }
-    }
+    func removeQueueItem(at index: Int) { playback.removeQueueItem(at: index) }
+    func moveQueueItem(from: Int, to: Int) { playback.moveQueueItem(from: from, to: to) }
+    func playNext(queueIndex index: Int) { playback.playNext(queueIndex: index) }
+    func selectChip(_ chip: QueueChip) { playback.selectUpNext(chip.target) }
 
-    private func undoEnqueue(_ videoIds: [VideoID], playNext: Bool) {
-        let queue = player.queue
-        let start: Int
-        if playNext {
-            guard let current = queue.firstIndex(where: \.isCurrent) else { return }
-            start = current + 1
-        } else {
-            start = queue.count - videoIds.count
+    private func show(_ notice: PlaybackNotice) {
+        switch notice {
+        case .cannotPlay: toasts.show("Couldn't play this")
+        case .cannotEnqueue: toasts.show("Couldn't add to the queue")
+        case .enqueued(let playNext, let undo): toasts.show(playNext ? "Playing next" : "Added to queue", undo: undo)
+        case .removed(let count): toasts.show("Removed \(count) songs")
+        case .removedOne(let undo): toasts.show("Removed from queue", undo: undo)
+        case .moved(let undo): toasts.show("Moved in queue", undo: undo)
         }
-        let range = start..<(start + videoIds.count)
-        guard start >= 0, range.upperBound <= queue.count else { return }
-        for index in range.reversed() where queue[index].videoId == videoIds[index - start] {
-            player.send(.removeQueueItem(index: index))
-        }
-    }
-
-    func removeQueueItem(at index: Int) {
-        guard canEditQueue, player.queue.indices.contains(index), !player.queue[index].isCurrent else { return }
-        let removed = player.queue[index]
-        let before = player.queue.count
-        expectQueueChange(isApplied: { $0.count == before - 1 }) { [weak self] _ in
-            self?.toasts.show("Removed from queue", undo: { self?.undoRemove(removed.videoId, from: index) })
-        }
-        player.send(.removeQueueItem(index: index))
-    }
-
-    // The page has no insert-at-index, so Undo appends the track and moves it back once the append is confirmed.
-    private func undoRemove(_ videoId: VideoID, from index: Int) {
-        let before = player.queue.count
-        expectQueueChange(isApplied: { $0.count == before + 1 && $0.last?.videoId == videoId }) { [weak self] items in
-            guard index < items.count - 1 else { return }
-            self?.player.send(.moveQueueItem(from: items.count - 1, to: index))
-        }
-        player.send(.enqueue(videoIds: [videoId], playNext: false))
-    }
-
-    func moveQueueItem(from: Int, to: Int) {
-        let queue = player.queue
-        guard canEditQueue, from != to, queue.indices.contains(from), queue.indices.contains(to) else { return }
-        let moved = queue[from]
-        expectQueueChange(isApplied: { $0.indices.contains(to) && $0[to].videoId == moved.videoId && $0 != queue }) { [weak self] _ in
-            self?.toasts.show("Moved in queue", undo: { self?.player.send(.moveQueueItem(from: to, to: from)) })
-        }
-        player.send(.moveQueueItem(from: from, to: to))
-    }
-
-    func playNext(queueIndex index: Int) {
-        let queue = player.queue
-        guard let current = queue.firstIndex(where: \.isCurrent), index != current else { return }
-        let target = index > current ? current + 1 : current
-        guard target != index else { return }
-        moveQueueItem(from: index, to: target)
-    }
-
-    func selectChip(_ chip: QueueChip) {
-        guard canEditQueue, let videoId = player.song?.videoId else { return }
-        perform(.load(videoId: videoId, playlistId: chip.target.playlistId))
-    }
-
-    private func expectQueueChange(
-        isApplied: @escaping ([QueueEntry]) -> Bool, onApplied: @escaping @MainActor ([QueueEntry]) -> Void
-    ) {
-        clearPendingQueueChange()
-        pendingQueueCounter += 1
-        let id = pendingQueueCounter
-        pendingQueueChange = PendingQueueChange(id: id, isApplied: isApplied, onApplied: onApplied)
-        pendingQueueTask = Task { [weak self] in
-            try? await Task.sleep(for: Motion.toastDuration)
-            guard !Task.isCancelled, self?.pendingQueueChange?.id == id else { return }
-            self?.pendingQueueChange = nil
-        }
-    }
-
-    private func clearPendingQueueChange() {
-        pendingQueueTask?.cancel()
-        pendingQueueTask = nil
-        pendingQueueChange = nil
     }
 
     /// Sequential on purpose: the service rate-limits bursts, and an identity change must stop the loop.
