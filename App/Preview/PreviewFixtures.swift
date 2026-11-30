@@ -4,11 +4,11 @@ import Catalog
 import Foundation
 import InnerTube
 import Observation
-import PlayerEngine
+import Playback
 import SharedKernel
 
 @MainActor @Observable
-final class PreviewPlayer: PlayerControlling {
+final class PreviewPlayer: PlayerPort {
     var song: SongInfo? = PreviewFixtures.song
     var elapsed: TimeInterval = 67
     var isPaused = false
@@ -20,10 +20,10 @@ final class PreviewPlayer: PlayerControlling {
     var like = LikeStatus.indifferent
     var repeatMode = RepeatMode.off
     var isShuffled = false
-    var queue: [PlayerQueueItem] = []
+    var queue: [QueueEntry] = []
 
     func send(_ command: PlayerCommand) {}
-    func events() -> AsyncStream<PlayerEvent> { AsyncStream { $0.finish() } }
+    func events() -> AsyncStream<PlaybackEvent> { AsyncStream { $0.finish() } }
 }
 
 @MainActor

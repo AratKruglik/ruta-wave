@@ -1,4 +1,4 @@
-import PlayerEngine
+import Playback
 import AppKit
 import SwiftUI
 
@@ -8,7 +8,7 @@ struct MiniPlayerView: View {
     @State private var isHovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var player: any PlayerControlling { nowPlaying.player }
+    private var player: any PlayerPort { nowPlaying.player }
 
     var body: some View {
         HStack(spacing: Metrics.space12) {

@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import Testing
 @testable import PlayerEngine
 
@@ -112,8 +113,8 @@ struct RecoveryTests {
         engine.commit(makeSong())
         engine.position = 77
         _ = engine.handle(.queue([
-            QueueItem(videoId: "abc", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true),
-            QueueItem(videoId: "def", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false),
+            QueueEntry(videoId: "abc", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true),
+            QueueEntry(videoId: "def", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: false),
         ], offset: 0))
         engine.snapshotForRestore()
         #expect(engine.resumeAt == 77 && engine.resumeQueue == ["def"] && engine.target?.playlistId == nil)

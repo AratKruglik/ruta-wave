@@ -1,26 +1,8 @@
 import Foundation
+import Playback
 import SharedKernel
 
-public struct QueueItem: Sendable, Equatable {
-    public let videoId: String
-    public let title: String
-    public let artist: String
-    public let artworkURL: URL?
-    public let duration: TimeInterval
-    public let isCurrent: Bool
-    let playlistSetVideoId: String?
-
-    public init(videoId: String, title: String, artist: String, artworkURL: URL?, duration: TimeInterval, isCurrent: Bool,
-                playlistSetVideoId: String? = nil) {
-        self.videoId = videoId
-        self.title = title
-        self.artist = artist
-        self.artworkURL = artworkURL
-        self.duration = duration
-        self.isCurrent = isCurrent
-        self.playlistSetVideoId = playlistSetVideoId
-    }
-
+extension QueueEntry {
     struct Raw: Decodable {
         let videoId: String
         let title: String
@@ -34,11 +16,11 @@ public struct QueueItem: Sendable, Equatable {
     private static let maxNameBytes = 1024
     private static let maxSetIdLength = 128
 
-    static func make(_ raw: Raw) -> QueueItem? {
+    static func make(_ raw: Raw) -> QueueEntry? {
         guard VideoID(raw.videoId) != nil, (raw.setId?.count ?? 0) <= maxSetIdLength else { return nil }
         // A live stream or a localized label has no m:ss length; the row still counts, or every later index would shift.
         let duration = raw.length.flatMap(PlayerRules.parseDuration) ?? 0
-        return QueueItem(
+        return QueueEntry(
             videoId: raw.videoId,
             title: String(decoding: raw.title.utf8.prefix(maxNameBytes), as: UTF8.self),
             artist: String(decoding: raw.artist.utf8.prefix(maxNameBytes), as: UTF8.self),
@@ -50,9 +32,9 @@ public struct QueueItem: Sendable, Equatable {
     }
 
     /// A single invalid row rejects the whole list: dropping it would shift every later index.
-    static func parse(_ raws: [Raw]) -> [QueueItem]? {
+    static func parse(_ raws: [Raw]) -> [QueueEntry]? {
         guard raws.count <= PlayerRules.maxQueueItems else { return nil }
-        var items: [QueueItem] = []
+        var items: [QueueEntry] = []
         items.reserveCapacity(raws.count)
         for raw in raws {
             guard let item = make(raw) else { return nil }

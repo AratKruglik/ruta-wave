@@ -4,7 +4,7 @@ import Catalog
 import Foundation
 import InnerTube
 import Observation
-import PlayerEngine
+import Playback
 import SharedKernel
 
 struct TrackDetails: Equatable {
@@ -35,15 +35,15 @@ struct QueueRef: Equatable {
 
 private struct PendingQueueChange {
     let id: Int
-    let isApplied: ([PlayerQueueItem]) -> Bool
-    let onApplied: @MainActor ([PlayerQueueItem]) -> Void
+    let isApplied: ([QueueEntry]) -> Bool
+    let onApplied: @MainActor ([QueueEntry]) -> Void
 }
 
 @MainActor @Observable
 final class NowPlayingModel {
     enum LikePrompt { case like, dislike }
 
-    let player: any PlayerControlling
+    let player: any PlayerPort
     var details: TrackDetails?
     private(set) var detailsFailed = false
     var likePrompt: LikePrompt?
@@ -81,7 +81,7 @@ final class NowPlayingModel {
     @ObservationIgnored var albumChanged: (@MainActor (_ videoId: String, _ album: String?) -> Void)?
 
     init(
-        player: any PlayerControlling, toasts: ToastCenter, preferences: Preferences = Preferences(),
+        player: any PlayerPort, toasts: ToastCenter, preferences: Preferences = Preferences(),
         isSignedIn: @escaping @MainActor () -> Bool, client: InnerTubeClient?,
         resolveQueue: (@MainActor (WatchTarget) async throws -> [String])? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
@@ -116,7 +116,7 @@ final class NowPlayingModel {
         }
     }
 
-    private func handle(_ event: PlayerEvent) {
+    private func handle(_ event: PlaybackEvent) {
         switch event {
         case .ready:
             syncsRepeat = true
@@ -557,7 +557,7 @@ final class NowPlayingModel {
     }
 
     private func expectQueueChange(
-        isApplied: @escaping ([PlayerQueueItem]) -> Bool, onApplied: @escaping @MainActor ([PlayerQueueItem]) -> Void
+        isApplied: @escaping ([QueueEntry]) -> Bool, onApplied: @escaping @MainActor ([QueueEntry]) -> Void
     ) {
         clearPendingQueueChange()
         pendingQueueCounter += 1

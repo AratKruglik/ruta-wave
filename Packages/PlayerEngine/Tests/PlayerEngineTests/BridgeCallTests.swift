@@ -1,13 +1,14 @@
 import Foundation
+import Playback
 import Testing
 @testable import PlayerEngine
 
 struct BridgeCallTests {
-    private func item(_ id: String, current: Bool = false, setId: String? = nil) -> QueueItem {
-        QueueItem(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current, playlistSetVideoId: setId)
+    private func item(_ id: String, current: Bool = false, setId: String? = nil) -> QueueEntry {
+        QueueEntry(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current, playlistSetVideoId: setId)
     }
 
-    private var queue: [QueueItem] { [item("aaa", current: true, setId: "S1"), item("bbb"), item("ccc", setId: "S3")] }
+    private var queue: [QueueEntry] { [item("aaa", current: true, setId: "S1"), item("bbb"), item("ccc", setId: "S3")] }
 
     @Test func volumeIsClampedAndScaled() throws {
         #expect(try #require(PlayerRules.bridgeCall(for: .setVolume(0.5), queue: [])).args as? [Double] == [50])

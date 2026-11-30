@@ -8,7 +8,7 @@ public enum PlayerCommand: Sendable, Equatable {
     /// 0…1, clamped. NaN and infinity are refused.
     case setVolume(Double)
     case toggleMute, mute, unmute, toggleShuffle, cycleRepeat
-    /// Signed-in only: goes through `PlayerEngine.rate`, never the page.
+    /// Signed-in only: sent as a rating request, never through the page.
     case setLike(LikeStatus)
     /// An index refers to a position in the last `queueChanged`.
     case playQueueItem(index: Int)

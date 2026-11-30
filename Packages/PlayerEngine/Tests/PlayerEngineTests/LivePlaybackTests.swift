@@ -1,11 +1,12 @@
 import AppKit
 import Foundation
+import Playback
 import Testing
 @testable import PlayerEngine
 
 @MainActor
 struct LivePlaybackTests {
-    private func wait(for engine: PlayerEngine, seconds: Double = 30, until match: @escaping @Sendable (PlayerEvent) -> Bool) async -> Bool {
+    private func wait(for engine: PlayerEngine, seconds: Double = 30, until match: @escaping @Sendable (PlaybackEvent) -> Bool) async -> Bool {
         let stream = engine.events()
         return await withTaskGroup(of: Bool.self) { group in
             group.addTask {

@@ -1,5 +1,5 @@
 import Foundation
-import PlayerEngine
+import Playback
 import UniformTypeIdentifiers
 
 /// The seam to `UNUserNotificationCenter`, which only works inside an app bundle.
@@ -33,7 +33,7 @@ public final class TrackNotifier {
         self.loadArtwork = loadArtwork
     }
 
-    public func run(_ events: AsyncStream<PlayerEvent>) async {
+    public func run(_ events: AsyncStream<PlaybackEvent>) async {
         for await event in events { handle(event) }
     }
 
@@ -52,7 +52,7 @@ public final class TrackNotifier {
         postTask = nil
     }
 
-    func handle(_ event: PlayerEvent) {
+    func handle(_ event: PlaybackEvent) {
         if case .stopped = event {
             postTask?.cancel()
             postTask = nil

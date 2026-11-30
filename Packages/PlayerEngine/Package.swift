@@ -9,9 +9,15 @@ let package = Package(
     targets: [
         .target(
             name: "PlayerEngine",
-            dependencies: [.product(name: "Auth", package: "Auth"), .product(name: "SharedKernel", package: "Music")],
+            dependencies: [
+                .product(name: "Auth", package: "Auth"),
+                .product(name: "SharedKernel", package: "Music"),
+                .product(name: "Playback", package: "Music"),
+            ],
             resources: [.copy("Resources/bridge.js"), .copy("Resources/nowplaying.js")]
         ),
-        .testTarget(name: "PlayerEngineTests", dependencies: ["PlayerEngine"], resources: [.copy("Fixtures")]),
+        .testTarget(
+            name: "PlayerEngineTests", dependencies: ["PlayerEngine", .product(name: "Playback", package: "Music")],
+            resources: [.copy("Fixtures")]),
     ]
 )

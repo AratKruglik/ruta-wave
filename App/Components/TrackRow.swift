@@ -1,6 +1,7 @@
 import AppKit
 import Catalog
 import InnerTube
+import Playback
 import SwiftUI
 
 /// A row's part in a multi-selection. A click with ⌘ or ⇧ selects instead of playing.

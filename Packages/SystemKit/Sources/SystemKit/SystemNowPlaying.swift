@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import PlayerEngine
 
 /// Keeps the system's Now Playing entry in step with the player and routes its controls back through the app.
@@ -13,7 +14,7 @@ public final class SystemNowPlaying {
         self.publish = publish
     }
 
-    public func run(_ events: AsyncStream<PlayerEvent>) async {
+    public func run(_ events: AsyncStream<PlaybackEvent>) async {
         for await event in events { handle(event) }
     }
 
@@ -24,7 +25,7 @@ public final class SystemNowPlaying {
         push()
     }
 
-    func handle(_ event: PlayerEvent) {
+    func handle(_ event: PlaybackEvent) {
         if case .remoteCommand(let command) = event {
             perform(command)
             return

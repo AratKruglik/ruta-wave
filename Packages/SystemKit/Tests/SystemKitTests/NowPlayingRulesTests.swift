@@ -1,5 +1,5 @@
 import Foundation
-import PlayerEngine
+import Playback
 import Testing
 
 @testable import SystemKit
@@ -63,7 +63,7 @@ struct NowPlayingRulesTests {
     }
 
     @Test func eventsBeforeAnySongStayCleared() {
-        for event in [PlayerEvent.ready, .playbackChanged(isPaused: false, elapsed: 1), .timeChanged(1), .adChanged(true)] {
+        for event in [PlaybackEvent.ready, .playbackChanged(isPaused: false, elapsed: 1), .timeChanged(1), .adChanged(true)] {
             let result = NowPlayingRules.reduce(nil, event)
             #expect(result.state == nil)
             #expect(!result.publish)

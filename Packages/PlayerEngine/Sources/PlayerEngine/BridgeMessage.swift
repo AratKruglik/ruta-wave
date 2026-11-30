@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import SharedKernel
 
 enum BridgeMessage: Equatable {
@@ -10,7 +11,7 @@ enum BridgeMessage: Equatable {
     case like(LikeStatus, videoId: String?)
     case repeatMode(RepeatMode)
     case shuffle(Bool)
-    case queue([QueueItem], offset: Int)
+    case queue([QueueEntry], offset: Int)
     case ad(Bool)
     case buffering(Bool)
     case unavailable(videoId: String)
@@ -26,7 +27,7 @@ enum BridgeMessage: Equatable {
         let status: String?
         let repeatMode: String?
         let shuffle: Bool?
-        let items: [QueueItem.Raw]?
+        let items: [QueueEntry.Raw]?
         let offset: Int?
         let ad: Bool?
         let buffering: Bool?
@@ -64,7 +65,7 @@ enum BridgeMessage: Equatable {
             let offset = envelope.offset ?? 0
             // Swift adds this to queue indices, so an unbounded value from the page would overflow.
             guard (0...PlayerRules.maxQueueOffset).contains(offset) else { return nil }
-            return envelope.items.flatMap(QueueItem.parse).map { .queue($0, offset: offset) }
+            return envelope.items.flatMap(QueueEntry.parse).map { .queue($0, offset: offset) }
         case "ad":
             return envelope.ad.map { .ad($0) }
         case "buffering":
