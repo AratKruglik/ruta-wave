@@ -125,7 +125,7 @@ public struct Preferences: @unchecked Sendable {
         }
     }
 
-    /// The sidebar section the window opens on: `home`, `explore` or `library`. `nil` (the default) reopens the last one.
+    /// The sidebar section the window opens on: `home`, `explore`, `library` or `podcasts`. `nil` (the default) reopens the last one.
     public var startingPage: String? {
         get { defaults.string(forKey: Key.startingPage).flatMap { Self.startingPages.contains($0) ? $0 : nil } }
         nonmutating set {
@@ -153,6 +153,12 @@ public struct Preferences: @unchecked Sendable {
     public var karaokeEnabled: Bool {
         get { defaults.bool(forKey: Key.karaokeEnabled) }
         nonmutating set { defaults.set(newValue, forKey: Key.karaokeEnabled) }
+    }
+
+    /// Names the show instead of the channel owner as the artist of a podcast episode.
+    public var usePodcastParticipantAsArtist: Bool {
+        get { defaults.bool(forKey: Key.usePodcastParticipantAsArtist) }
+        nonmutating set { defaults.set(newValue, forKey: Key.usePodcastParticipantAsArtist) }
     }
 
     /// Adds a status item to the menu bar. Off unless switched on.
@@ -195,7 +201,7 @@ public struct Preferences: @unchecked Sendable {
     }
 
     public static let maxNavigationStateBytes = 64 * 1024
-    public static let startingPages: [String] = ["home", "explore", "library"]
+    public static let startingPages: [String] = ["home", "explore", "library", "podcasts"]
 
     /// A sort option's label (or a local id), never the opaque request params.
     public func librarySort(for section: String) -> String? {
@@ -241,6 +247,7 @@ public struct Preferences: @unchecked Sendable {
         static let alwaysOnTop = "alwaysOnTop"
         static let showDislikeButton = "showDislikeButton"
         static let karaokeEnabled = "karaokeEnabled"
+        static let usePodcastParticipantAsArtist = "usePodcastParticipantAsArtist"
         static let showMenuBarExtra = "showMenuBarExtra"
         static let menuBarClickTogglesPlay = "menuBarClickTogglesPlay"
         static let hideDockIcon = "hideDockIcon"

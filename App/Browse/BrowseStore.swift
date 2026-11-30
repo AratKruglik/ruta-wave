@@ -15,6 +15,7 @@ final class BrowseStore {
     private(set) var explore: BrowseModel
     private(set) var library: LibraryModel
     private(set) var history: HistoryModel
+    private(set) var podcasts: PodcastsModel
     private(set) var lastPlaylistChange: PlaylistChange?
     private(set) var isReady = true
 
@@ -46,6 +47,7 @@ final class BrowseStore {
         explore = BrowseModel(source: .browse(.explore), loader: loader, preferences: preferences)
         library = LibraryModel(loader: libraryLoader, preferences: preferences)
         history = HistoryModel(loader: libraryLoader, toasts: toasts)
+        podcasts = PodcastsModel(loader: libraryLoader)
     }
 
     func setReady(_ ready: Bool) {
@@ -58,6 +60,7 @@ final class BrowseStore {
     /// Reloads the Library section on screen after a playlist or album was saved, removed, created or deleted.
     func libraryChanged() {
         library.invalidate()
+        podcasts.invalidate()
     }
 
     /// A playlist deleted or removed from the library in the sidebar.
@@ -65,6 +68,7 @@ final class BrowseStore {
         library.remove(browseId: browseId)
         entityModels[.playlist(browseId: browseId)]?.playlistRemoved(deleted: deleted)
         library.invalidate()
+        podcasts.invalidate()
     }
 
     func entityModel(for route: Route) -> EntityModel? {
@@ -74,6 +78,7 @@ final class BrowseStore {
         case .album(let browseId, let params): kind = .album(BrowseTarget(browseId: browseId, params: params))
         case .artist(let channelId): kind = .artist(browseId: channelId)
         case .playlist(let browseId): kind = .playlist(browseId: browseId)
+        case .podcast(let browseId): kind = .podcast(browseId: browseId)
         default: return nil
         }
         let model = EntityModel(
@@ -110,6 +115,7 @@ final class BrowseStore {
         for model in entityModels.values { model.cancelInFlight() }
         library.cancelInFlight()
         history.cancelInFlight()
+        podcasts.cancelInFlight()
         routeModels = [:]
         searchModels = [:]
         entityModels = [:]
@@ -118,6 +124,7 @@ final class BrowseStore {
         explore = makeModel(.browse(.explore))
         library = LibraryModel(loader: libraryLoader, preferences: preferences)
         history = HistoryModel(loader: libraryLoader, toasts: toasts)
+        podcasts = PodcastsModel(loader: libraryLoader)
         lastPlaylistChange = nil
     }
 
@@ -126,6 +133,7 @@ final class BrowseStore {
             lastPlaylistChange = PlaylistChange(playlist: playlist, saved: saved, id: (lastPlaylistChange?.id ?? 0) + 1)
         }
         library.invalidate()
+        podcasts.invalidate()
     }
 
     private func makeModel(_ source: BrowseModel.Source) -> BrowseModel {

@@ -171,10 +171,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await nowPlaying.run() }
         Task { await systemNowPlaying.run(player.events()) }
         plugins.sync()
+        player.usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
         Task {
             for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification) {
                 applyPresentation(revealsOnPolicyChange: true)
                 plugins.sync()
+                player.usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
             }
         }
     }

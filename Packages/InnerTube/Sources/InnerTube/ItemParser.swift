@@ -8,13 +8,44 @@ enum ItemParser {
         case album(browseId: String, params: String?)
         case artist(String)
         case playlist(String)
+        case podcast(String)
+        case episode(VideoID)
     }
 
     static func item(_ block: JSONValue) -> MusicItem? {
         if let renderer = block["musicTwoRowItemRenderer"] { return twoRow(renderer) }
         if let renderer = block["musicResponsiveListItemRenderer"] { return listRow(renderer) }
         if let renderer = block["musicNavigationButtonRenderer"] { return link(renderer) }
+        if let renderer = block["musicMultiRowListItemRenderer"] { return multiRow(renderer) }
         return nil
+    }
+
+    /// A library list holds music only: an episode would play, but it is not a song to like or queue.
+    static func libraryItem(_ block: JSONValue) -> MusicItem? {
+        let parsed = item(block)
+        if case .episode? = parsed { return nil }
+        // "New episodes" is an auto-playlist of episode rows only, which a playlist page drops: it would open empty.
+        if case .playlist(let playlist)? = parsed, playlist.browseId == "VLRDPN" { return nil }
+        return parsed
+    }
+
+    /// A subscribed podcast channel row. User channels are skipped everywhere else (profiles of private individuals).
+    static func channel(_ block: JSONValue) -> Artist? {
+        guard let renderer = block["musicResponsiveListItemRenderer"],
+              let browse = renderer["navigationEndpoint"]?["browseEndpoint"], pageType(browse) == "MUSIC_PAGE_TYPE_USER_CHANNEL",
+              let browseId = browse["browseId"]?.string, browseId.hasPrefix("UC"), ChannelID(browseId) != nil
+        else { return nil }
+        let columns = (renderer["flexColumns"]?.array ?? []).compactMap { $0["musicResponsiveListItemFlexColumnRenderer"]?["text"] }
+        guard let name = columns.first.flatMap(text) else { return nil }
+        let subtitle = columns.dropFirst().compactMap(text).joined(separator: " • ")
+        return Artist(
+            browseId: browseId, name: name, subtitle: subtitle.isEmpty ? nil : subtitle,
+            thumbnailURL: thumbnail(renderer["thumbnail"]).flatMap(lastThumbnailURL))
+    }
+
+    static func episode(_ block: JSONValue) -> Episode? {
+        guard case .episode(let episode)? = item(block) else { return nil }
+        return episode
     }
 
     static func song(_ block: JSONValue) -> Track? {
@@ -164,6 +195,14 @@ enum ItemParser {
             thumbnail: thumbnail(renderer["thumbnail"]), renderer: renderer)
     }
 
+    // A show-page episode row: the whole row taps to play, and its title run opens the episode page, which the app has no screen for.
+    private static func multiRow(_ renderer: JSONValue) -> MusicItem? {
+        build(
+            destination: destination(renderer["onTap"] ?? renderer["title"]?["runs"]?[0]?["navigationEndpoint"]),
+            title: renderer["title"].flatMap(text), subtitleRuns: renderer["subtitle"]?["runs"]?.array ?? [],
+            thumbnail: thumbnail(renderer["thumbnail"]), renderer: renderer)
+    }
+
     private static func link(_ renderer: JSONValue) -> MusicItem? {
         guard let title = renderer["buttonText"].flatMap(text),
               let target = renderer["clickCommand"]?["browseEndpoint"].flatMap(browseTarget)
@@ -198,6 +237,17 @@ enum ItemParser {
                 isSubscribed: subscribe?["subscribed"]?.bool, channelId: subscribe?["channelId"]?.string.flatMap(ChannelID.init)))
         case .playlist(let browseId):
             return .playlist(Playlist(browseId: browseId, title: title, subtitle: subtitle, thumbnailURL: url, playTarget: playTarget))
+        case .podcast(let browseId):
+            return .podcast(Podcast(browseId: browseId, title: title, subtitle: subtitle, thumbnailURL: url, playTarget: playTarget))
+        case .episode(let videoId):
+            let progress = renderer["playbackProgress"]?["musicPlaybackProgressRenderer"]
+            return .episode(Episode(
+                videoId: videoId, title: title, subtitle: subtitle, podcast: podcastRef(subtitleRuns),
+                description: renderer["description"].flatMap(text).flatMap { $0.isEmpty ? nil : $0 },
+                durationText: progress?["durationText"].flatMap(text)?.trimmingCharacters(in: separators).nilIfEmpty,
+                thumbnailURL: url,
+                playedPercent: progress?["playbackProgressPercentage"]?.double.map { Int(min(max($0, 0), 100)) },
+                isAvailable: renderer["musicItemRendererDisplayPolicy"]?.string != "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"))
         }
     }
 
@@ -209,6 +259,8 @@ enum ItemParser {
             // A library artist (`MPLA` + channel id) opens the public artist page.
             case "MUSIC_PAGE_TYPE_LIBRARY_ARTIST" where browseId.hasPrefix("MPLAUC"): return .artist(String(browseId.dropFirst(4)))
             case "MUSIC_PAGE_TYPE_PLAYLIST": return .playlist(browseId)
+            case "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE": return .podcast(browseId)
+            case "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE": return Episode.videoId(fromBrowseId: browseId).map { .episode($0) }
             default: return nil
             }
         }
@@ -220,6 +272,7 @@ enum ItemParser {
                 return .song(videoId: videoId, playlistId: playlistId, isVideo: false)
             case "MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_UGC":
                 return .song(videoId: videoId, playlistId: playlistId, isVideo: true)
+            case "MUSIC_VIDEO_TYPE_PODCAST_EPISODE": return .episode(videoId)
             default: return nil
             }
         }
@@ -247,6 +300,17 @@ enum ItemParser {
             }
         }
         return (artists, album)
+    }
+
+    private static let separators = CharacterSet(charactersIn: " \u{2022}")
+
+    static func podcastRef(_ runs: [JSONValue]) -> ItemRef? {
+        runs.lazy.compactMap { run -> ItemRef? in
+            guard let browse = run["navigationEndpoint"]?["browseEndpoint"], let name = run["text"]?.string,
+                  let browseId = browse["browseId"]?.string, pageType(browse) == "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+            else { return nil }
+            return ItemRef(name: name, browseId: browseId)
+        }.first
     }
 
     private static func duration(_ runs: [JSONValue]) -> Duration? {
@@ -280,4 +344,8 @@ enum ItemParser {
         }
         return ChartRank(position: position, trend: trend)
     }
+}
+
+extension String {
+    fileprivate var nilIfEmpty: String? { isEmpty ? nil : self }
 }

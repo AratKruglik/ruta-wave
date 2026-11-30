@@ -59,4 +59,15 @@ struct ItemActionsTests {
         #expect(ItemActions.handledByHost(.removeFromHistory, at: .historyRow))
         #expect(!ItemActions.handledByHost(.play, at: .plain))
     }
+
+    @Test func podcastsAndEpisodesOfferOnlyPlayAndSharing() {
+        let show = MusicItem.podcast(Podcast(browseId: "MPSPPLx", title: "S"))
+        #expect(ItemActions.actions(for: show, at: .plain) == [.open, .play, .copyLink, .share])
+        let episode = MusicItem.episode(Episode(videoId: "e1", title: "E"))
+        #expect(ItemActions.actions(for: episode, at: .plain) == [.play, .copyLink, .share])
+        let gone = MusicItem.episode(Episode(videoId: "e2", title: "E", isAvailable: false))
+        #expect(ItemActions.actions(for: gone, at: .plain) == [.copyLink, .share])
+        #expect(show.shareURL?.absoluteString == "https://music.youtube.com/browse/MPSPPLx")
+        #expect(episode.shareURL?.absoluteString == "https://music.youtube.com/watch?v=e1")
+    }
 }

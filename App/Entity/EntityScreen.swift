@@ -47,6 +47,7 @@ struct EntityScreen: View {
                     case .album(let album): albumBody(album, content)
                     case .artist(let artist): artistBody(artist, content)
                     case .playlist(let playlist): playlistBody(playlist, content)
+                    case .podcast(let podcast): podcastBody(podcast, content)
                     }
                 }
                 .padding(.bottom, padding)
@@ -65,7 +66,7 @@ struct EntityScreen: View {
         switch content.entity {
         case .album(let album): album.tracks.map(\.track)
         case .playlist: content.tracks
-        case .artist: []
+        case .artist, .podcast: []
         }
     }
 
@@ -83,6 +84,7 @@ struct EntityScreen: View {
         case .album: "Couldn't load this album"
         case .artist: "Couldn't load this artist"
         case .playlist: "Couldn't load this playlist"
+        case .podcast: "Couldn't load this podcast"
         }
     }
 
@@ -96,7 +98,11 @@ struct EntityScreen: View {
                 EntityHeader(model: model, header: .placeholder, isSaved: false, isWide: isWide).padding(.horizontal, padding)
                 VStack(spacing: 0) {
                     ForEach(0..<8, id: \.self) { _ in
-                        TrackRow(song: .placeholder, density: isAlbum ? .numbered : .detailed)
+                        if model.isPodcast {
+                            EpisodeRow(episode: .placeholder)
+                        } else {
+                            TrackRow(song: .placeholder, density: isAlbum ? .numbered : .detailed)
+                        }
                     }
                 }
                 .padding(.horizontal, padding)
@@ -117,6 +123,7 @@ struct EntityScreen: View {
         case .album: "This album isn't available"
         case .artist: "This artist isn't available"
         case .playlist: "This playlist isn't available"
+        case .podcast: "This podcast isn't available"
         }
     }
 
@@ -147,7 +154,7 @@ struct EntityScreen: View {
     private func artistBody(_ artist: ArtistPage, _ content: EntityModel.Content) -> some View {
         ArtistHeader(model: model, artist: artist, isSubscribed: content.isSubscribed, width: width, inset: padding)
         if artist.shelves.isEmpty { emptyNote("Nothing from this artist yet") }
-        shelves(artist.shelves, moreTitle: "Show all", hiddenArtistId: artistBrowseId)
+        shelves(artist.shelves.map(\.hidingUncapturedMore), moreTitle: "Show all", hiddenArtistId: artistBrowseId)
         ArtistAbout(artist: artist).padding(.horizontal, padding)
     }
 
@@ -181,6 +188,27 @@ struct EntityScreen: View {
                     .padding(.horizontal, padding)
             }
         }
+    }
+
+    // MARK: Podcast
+
+    @ViewBuilder
+    private func podcastBody(_ podcast: PodcastPage, _ content: EntityModel.Content) -> some View {
+        EntityHeader(model: model, header: podcast.header, isSaved: content.isSaved, isWide: isWide)
+            .padding(.horizontal, padding)
+        LazyVStack(spacing: 0) {
+            ForEach(content.episodes.indices, id: \.self) { index in
+                EpisodeRow(episode: content.episodes[index])
+                    .onAppear { if index >= content.episodes.count - 10 { model.loadMore() } }
+            }
+            switch content.paging {
+            case .idle: Color.clear.frame(height: 1).onAppear { model.loadMore() }
+            case .loading: ProgressView().frame(maxWidth: .infinity).controlSize(.small)
+            case .failed: InlineErrorRow(onRetry: model.retryMore)
+            case .done: if content.episodes.isEmpty { emptyNote("This podcast has no episodes") }
+            }
+        }
+        .padding(.horizontal, padding)
     }
 
     /// A neighbour hops over the selected block: up lands it after the block, down lands it before the block.
@@ -271,6 +299,8 @@ private struct SuggestionsShelf: View {
 #Preview("Album") { EntityPreview(.album) }
 #Preview("Artist") { EntityPreview(.artist) }
 #Preview("Playlist") { EntityPreview(.playlist) }
+#Preview("Podcast") { EntityPreview(.podcast) }
+#Preview("Channel") { EntityPreview(.channel) }
 #Preview("Playlist, narrow") { EntityPreview(.playlist, width: 960) }
 #Preview("Own playlist") { EntityPreview(.ownPlaylist) }
 #Preview("Guest") { EntityPreview(.guest) }

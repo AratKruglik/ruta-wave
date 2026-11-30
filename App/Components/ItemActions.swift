@@ -5,7 +5,7 @@ import SharedKernel
 extension MusicItem {
     var canPlay: Bool {
         switch self {
-        case .track, .album, .playlist: true
+        case .track, .album, .playlist, .podcast, .episode: true
         case .artist, .link: false
         }
     }
@@ -25,6 +25,11 @@ extension MusicItem {
             return PlaylistLink.shareURL(browseId: playlist.browseId)
         case .artist(let artist):
             components?.path = "/channel/" + artist.browseId
+        case .podcast(let podcast):
+            components?.path = "/browse/" + podcast.browseId
+        case .episode(let episode):
+            components?.path = "/watch"
+            components?.queryItems = [URLQueryItem(name: "v", value: episode.videoId.rawValue)]
         case .link:
             return nil
         }
@@ -76,6 +81,8 @@ enum ItemActions {
         case .album, .playlist: result = collectionActions(item, at: place)
         case .artist: result = [.open, .shuffle, .startRadio]
         case .link: result = [.open]
+        case .podcast: result = [.open, .play]
+        case .episode(let episode): result = episode.isAvailable ? [.play] : []
         }
         if item.shareURL != nil {
             if case .entityHeader = place { result += [.share] } else { result += [.copyLink, .share] }

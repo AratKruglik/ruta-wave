@@ -25,9 +25,10 @@ import Catalog
         #expect(Set(ranks.compactMap(\.trend)).isSuperset(of: [.neutral, .up]))
     }
 
-    @Test func podcastShelfAndCountrySelectorAreNotShelves() throws {
-        let titles = try charts().page.shelves.items.map(\.title)
-        #expect(titles == ["Video charts", "Genres", "Top artists"])
+    @Test func podcastShelfIsAShelfOfShowsAndTheCountrySelectorIsNot() throws {
+        let shelves = try charts().page.shelves.items
+        #expect(shelves.map(\.title) == ["Video charts", "Genres", "Top artists", "Weekly top podcast shows"])
+        #expect(shelves.last?.items.allSatisfy { if case .podcast = $0 { true } else { false } } == true)
     }
 
     @Test func pageWithoutFormDataHasNoCountries() throws {

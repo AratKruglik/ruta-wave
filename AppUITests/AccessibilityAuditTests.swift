@@ -23,6 +23,11 @@ final class AccessibilityAuditTests: XCTestCase {
         try expectAndAudit(app.staticTexts["Enjoy your favourite music"])
     }
 
+    func testPodcasts() throws {
+        launch(route: "rutawave://browse/VLSE")
+        try expectAndAudit(app.staticTexts["Enjoy your favourite music"])
+    }
+
     func testSearchResults() throws {
         launch(route: "rutawave://search?q=radiohead")
         try expectAndAudit(app.descendants(matching: .any)["Community playlists"].firstMatch)
@@ -31,6 +36,11 @@ final class AccessibilityAuditTests: XCTestCase {
     func testPlaylist() throws {
         launch(route: "rutawave://playlist?list=PL1")
         try expectAndAudit(app.descendants(matching: .any)["Test Playlist With A Fairly Long Title"].firstMatch)
+    }
+
+    func testPodcast() throws {
+        launch(route: "rutawave://browse/MPSPPLpreview")
+        try expectAndAudit(app.descendants(matching: .any)["Test Podcast With A Fairly Long Title"].firstMatch)
     }
 
     func testPlayerPage() throws {

@@ -73,10 +73,35 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         #expect(album.params == "p1")
     }
 
-    @Test func unsupportedBrowseTargetsAreSkipped() throws {
-        for type in ["MUSIC_PAGE_TYPE_USER_CHANNEL", "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"] {
-            #expect(try ItemParser.item(json(twoRow(endpoint: browse("X", type)))) == nil)
-        }
+    @Test func userChannelsAreSkipped() throws {
+        #expect(try ItemParser.item(json(twoRow(endpoint: browse("X", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
+    }
+
+    @Test func channelReadsAUserChannelRow() throws {
+        let columns = #","flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Name"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"10 subscribers"}]}}}]"#
+        let block = #"{"musicResponsiveListItemRenderer":{"navigationEndpoint":\#(browse("UCabc123", "MUSIC_PAGE_TYPE_USER_CHANNEL"))\#(columns)}}"#
+        let channel = try #require(ItemParser.channel(json(block)))
+        #expect(channel == Artist(browseId: "UCabc123", name: "Name", subtitle: "10 subscribers"))
+        #expect(try ItemParser.item(json(block)) == nil)
+    }
+
+    @Test func channelRejectsArtistAndNonChannelRows() throws {
+        #expect(try ItemParser.channel(json(row(endpoint: browse("UCabc123", "MUSIC_PAGE_TYPE_ARTIST")))) == nil)
+        #expect(try ItemParser.channel(json(row(endpoint: browse("X1", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
+        #expect(try ItemParser.channel(json(twoRow(endpoint: browse("UCabc123", "MUSIC_PAGE_TYPE_USER_CHANNEL")))) == nil)
+    }
+
+    @Test func showAndEpisodePagesAreRecognised() throws {
+        #expect(try ItemParser.item(json(twoRow(endpoint: browse("MPSPPL1", "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE")))) == .podcast(Podcast(browseId: "MPSPPL1", title: "Title")))
+        #expect(try ItemParser.item(json(twoRow(endpoint: browse("MPEDabc", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE")))) == .episode(Episode(videoId: "abc", title: "Title")))
+        #expect(try ItemParser.item(json(twoRow(endpoint: browse("MPEDa b", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE")))) == nil)
+    }
+
+    @Test func podcastIdHelpersStripTheirPrefix() {
+        #expect(Episode.videoId(fromBrowseId: "MPED_JTOeHJLkhM") == "_JTOeHJLkhM")
+        #expect(Episode.videoId(fromBrowseId: "MPSPPL1") == nil)
+        #expect(Podcast(browseId: "MPSPPL1", title: "T").playlistId == "PL1")
+        #expect(Podcast(browseId: "VLPL1", title: "T").playlistId == nil)
     }
 
     @Test func watchEndpointDecidesSongOrVideo() throws {
@@ -85,7 +110,7 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         for type in ["MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_UGC"] {
             #expect(try ItemParser.item(json(twoRow(endpoint: watch("v3", type: type)))) == .track(Track(videoId: "v3", title: "Title", isVideo: true)))
         }
-        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v4", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE")))) == nil)
+        #expect(try ItemParser.item(json(twoRow(endpoint: watch("v4", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE")))) == .episode(Episode(videoId: "v4", title: "Title")))
     }
 
     @Test func radioCardIsAPlaylist() throws {
@@ -111,16 +136,50 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
 
     @Test func listRowUsesItsOwnEndpointsInOrder() throws {
         let overlay = #","overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":\#(watch("ov", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"))}}}}"#
-        #expect(try ItemParser.item(json(row(extra: overlay))) == nil)
+        #expect(try ItemParser.item(json(row(extra: overlay))) == .episode(Episode(videoId: "ov", title: "Title")))
         #expect(try ItemParser.item(json(row(endpoint: browse("UC1", "MUSIC_PAGE_TYPE_ARTIST"), extra: overlay))) == .artist(Artist(browseId: "UC1", name: "Title")))
         #expect(try ItemParser.item(json(row(extra: #","playlistItemData":{"videoId":"pl"}"#))) == .track(Track(videoId: "pl", title: "Title")))
         #expect(try ItemParser.item(json(row())) == nil)
     }
 
-    @Test func podcastEpisodeRowWithoutOwnNavigationIsSkipped() throws {
-        let overlay = #","overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":\#(watch("ep", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"))}}}},"playlistItemData":{"videoId":"ep"}"#
-        let titleRun = #"{"text":"Episode","navigationEndpoint":\#(browse("MPEDx", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"))}"#
-        #expect(try ItemParser.item(json(row(titleRun: titleRun, extra: overlay))) == nil)
+    @Test func podcastEpisodeRowIsAnEpisodeAndNeverASongOrPlaylistRow() throws {
+        let overlay = #","overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":\#(watch("ep", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"))}}}},"playlistItemData":{"videoId":"ep","playlistSetVideoId":"s1"}"#
+        let titleRun = #"{"text":"Episode","navigationEndpoint":\#(browse("MPEDep", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"))}"#
+        let block = try json(row(titleRun: titleRun, extra: overlay))
+        #expect(ItemParser.item(block) == .episode(Episode(videoId: "ep", title: "Episode")))
+        #expect(ItemParser.song(block) == nil)
+        #expect(ItemParser.playlistRow(block) == nil)
+        #expect(ItemParser.libraryItem(block) == nil)
+    }
+
+    private func episodeRow(progress: String, policy: String = "") throws -> JSONValue {
+        try json(#"""
+        {"musicMultiRowListItemRenderer":{"title":{"runs":[{"text":"Ep","navigationEndpoint":\#(browse("MPEDep", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"))}]},
+        "onTap":\#(watch("ep", type: "MUSIC_VIDEO_TYPE_PODCAST_EPISODE")),
+        "subtitle":{"runs":[{"text":"626K views"},{"text":" \u2022 "},{"text":"2d ago"}]},
+        "description":{"runs":[{"text":"About it"}]}\#(policy),
+        "playbackProgress":{"musicPlaybackProgressRenderer":{\#(progress),
+        "durationText":{"runs":[{"text":" \u2022 "},{"text":"2 hr 53 min"}]},"playedText":{"runs":[{"text":" \u2022 "},{"text":"Played"}]}}}}}
+        """#)
+    }
+
+    @Test func showPageRowCarriesDurationTextDescriptionAndProgress() throws {
+        let block = try episodeRow(progress: #""playbackProgressPercentage":40"#)
+        #expect(ItemParser.episode(block) == Episode(
+            videoId: "ep", title: "Ep", subtitle: "626K views \u{2022} 2d ago", description: "About it", durationText: "2 hr 53 min", playedPercent: 40))
+    }
+
+    @Test(arguments: [(-5.0, 0), (0, 0), (100, 100), (250, 100)])
+    func progressIsClampedToAPercentage(raw: Double, expected: Int) throws {
+        let block = try episodeRow(progress: #""playbackProgressPercentage":\#(raw)"#)
+        #expect(ItemParser.episode(block)?.playedPercent == expected)
+    }
+
+    @Test func rowWithoutProgressHasNoPercentAndAGreyedRowIsUnavailable() throws {
+        let grey = #","musicItemRendererDisplayPolicy":"MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT""#
+        let block = try episodeRow(progress: #""videoPlaybackPositionFeedbackToken":"PLACEHOLDER_FEEDBACK_1""#, policy: grey)
+        #expect(ItemParser.episode(block)?.playedPercent == nil)
+        #expect(ItemParser.episode(block)?.isAvailable == false)
     }
 
     @Test func itemWithoutTitleOrIdentityIsDropped() throws {

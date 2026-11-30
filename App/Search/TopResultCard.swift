@@ -57,6 +57,9 @@ struct TopResultCard: View {
                 pills(primary: ("Shuffle", { nowPlaying.shuffle(item) }), secondary: ("Radio", { nowPlaying.startRadio(item) }))
                 if let isSubscribed { subscribeButton(isSubscribed) }
             }
+        case .podcast, .episode:
+            Button { nowPlaying.play(item) } label: { Text("Play") }
+                .buttonStyle(PillButtonStyle(isProminent: true))
         case .link:
             EmptyView()
         }

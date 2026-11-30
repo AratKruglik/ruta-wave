@@ -48,7 +48,7 @@ final class NavigationModel {
             }
         }
         if let startingPage {
-            model.selection = startingPage == .library && !isSignedIn ? .home : startingPage
+            model.selection = startingPage.requiresAccount && !isSignedIn ? .home : startingPage
             if isLaunch { model.paths = [:] }
             model.paths[model.selection] = []
         }
@@ -129,10 +129,12 @@ final class NavigationModel {
     }
 
     func dropAccountRoutes() {
-        paths[.library] = []
-        forwardRoutes[.library] = []
+        for section in SidebarSection.allCases where section.requiresAccount {
+            paths[section] = []
+            forwardRoutes[section] = []
+        }
         dropRoutes(where: \.requiresAccount)
-        if selection == .library { selection = .home }
+        if selection.requiresAccount { selection = .home }
     }
 
     func dropIdentityRoutes() {

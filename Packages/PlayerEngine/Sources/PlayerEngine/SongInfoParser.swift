@@ -34,13 +34,27 @@ extension SongInfo {
             let author: String
             let lengthSeconds: String?
             let thumbnail: Thumbnails?
+            let musicVideoType: String?
         }
         struct Thumbnails: Decodable {
             struct Item: Decodable { let url: String }
             let thumbnails: [Item]
         }
         struct Microformat: Decodable {
-            struct Data: Decodable { let urlCanonical: String? }
+            struct Owner: Decodable { let name: String? }
+            struct Data: Decodable {
+                let urlCanonical: String?
+                let pageOwnerDetails: Owner?
+
+                private enum CodingKeys: String, CodingKey { case urlCanonical, pageOwnerDetails }
+
+                /// A type drift in one optional field must not drop the whole song message.
+                init(from decoder: any Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    urlCanonical = try? container.decodeIfPresent(String.self, forKey: .urlCanonical)
+                    pageOwnerDetails = try? container.decodeIfPresent(Owner.self, forKey: .pageOwnerDetails)
+                }
+            }
             let microformatDataRenderer: Data?
         }
         let videoDetails: Details
@@ -52,22 +66,28 @@ extension SongInfo {
         let artworkWithQuery: URL?
     }
 
-    static func parse(_ data: Data) -> Parsed? {
+    /// For a podcast episode the page's author is the show; the channel owner is the original app's default artist.
+    static func parse(_ data: Data, usePodcastParticipantAsArtist: Bool = false) -> Parsed? {
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return nil }
-        return make(response)
+        return make(response, usePodcastParticipantAsArtist: usePodcastParticipantAsArtist)
     }
 
-    private static func make(_ response: Response) -> Parsed? {
+    private static func make(_ response: Response, usePodcastParticipantAsArtist: Bool) -> Parsed? {
         let details = response.videoDetails
         guard let videoId = VideoID(details.videoId), let url = PlayerRules.watchURL(videoId: videoId) else { return nil }
         let original = details.thumbnail?.thumbnails.last
             .flatMap { PlayerRules.artworkURL(from: $0.url) }
         var stripped = original.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
         stripped?.query = nil
+        var artist = details.author
+        if details.musicVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE", !usePodcastParticipantAsArtist,
+           let owner = response.microformat?.microformatDataRenderer?.pageOwnerDetails?.name, !owner.isEmpty {
+            artist = owner
+        }
         let song = SongInfo(
             videoId: videoId,
             title: cleanupName(String(decoding: details.title.utf8.prefix(maxNameBytes), as: UTF8.self)),
-            artist: cleanupName(String(decoding: details.author.utf8.prefix(maxNameBytes), as: UTF8.self)),
+            artist: cleanupName(String(decoding: artist.utf8.prefix(maxNameBytes), as: UTF8.self)),
             album: nil,
             artworkURL: stripped?.url ?? original,
             duration: details.lengthSeconds.flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } ?? 0,

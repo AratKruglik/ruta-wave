@@ -37,6 +37,10 @@ class ScrubFixtureTests(unittest.TestCase):
         row = {"menu": {"menuRenderer": {"items": [service("FAVORITE", "real-like")]}}}
         self.assertEqual(scrubber().clean(row), {})
 
+    def test_episode_position_token_gets_a_feedback_placeholder(self):
+        out = scrubber().clean({"playbackProgress": {"videoPlaybackPositionFeedbackToken": "real-position"}})
+        self.assertEqual(out["playbackProgress"]["videoPlaybackPositionFeedbackToken"], "PLACEHOLDER_FEEDBACK_1")
+
     def test_email_is_replaced_before_the_handle_rule(self):
         self.assertEqual(scrubber().clean("write to jane.doe@example.com now"), "write to placeholder email now")
 

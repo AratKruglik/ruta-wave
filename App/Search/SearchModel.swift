@@ -3,7 +3,7 @@ import Observation
 import SharedKernel
 
 struct SearchSection: Equatable {
-    enum Kind: CaseIterable { case songs, videos, albums, artists, playlists }
+    enum Kind: CaseIterable { case songs, videos, albums, artists, playlists, podcasts, episodes }
 
     let kind: Kind
     let items: [MusicItem]
@@ -24,7 +24,7 @@ extension SearchSection {
 
     fileprivate static let paramsPrefixes: [Kind: [String]] = [
         .songs: ["EgWKAQII"], .videos: ["EgWKAQIQ"], .albums: ["EgWKAQIY"], .artists: ["EgWKAQIg"],
-        .playlists: ["EgeKAQQoAEAB", "EgeKAQQoADgB"],
+        .playlists: ["EgeKAQQoAEAB", "EgeKAQQoADgB"], .podcasts: ["EgWKAQJQ"], .episodes: ["EgWKAQJI"],
     ]
 
     /// Fixed-order sections of an unfiltered response; empty kinds and links are dropped.
@@ -36,6 +36,8 @@ extension SearchSection {
             case .album: buckets[.albums, default: []].append(item)
             case .artist: buckets[.artists, default: []].append(item)
             case .playlist: buckets[.playlists, default: []].append(item)
+            case .podcast: buckets[.podcasts, default: []].append(item)
+            case .episode: buckets[.episodes, default: []].append(item)
             case .link: break
             }
         }

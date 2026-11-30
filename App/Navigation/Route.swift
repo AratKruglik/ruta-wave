@@ -2,13 +2,14 @@ import Catalog
 import Foundation
 
 enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {
-    case home, explore, library
+    case home, explore, library, podcasts
 
     var title: LocalizedStringResource {
         switch self {
         case .home: "Home"
         case .explore: "Explore"
         case .library: "Library"
+        case .podcasts: "Podcasts"
         }
     }
 
@@ -17,6 +18,7 @@ enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {
         case .home: "house"
         case .explore: "safari"
         case .library: "square.stack"
+        case .podcasts: "mic"
         }
     }
 
@@ -26,6 +28,7 @@ enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {
         case .home: "home"
         case .explore: "explore"
         case .library: "library"
+        case .podcasts: "podcasts"
         }
     }
 
@@ -39,8 +42,11 @@ enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {
         case .home: "1"
         case .explore: "2"
         case .library: "3"
+        case .podcasts: "4"
         }
     }
+
+    var requiresAccount: Bool { self == .library || self == .podcasts }
 }
 
 enum ExploreRoute: Hashable, Sendable, Codable {
@@ -55,6 +61,7 @@ enum Route: Hashable, Sendable, Codable {
     case album(browseId: String, params: String? = nil)
     case artist(channelId: String)
     case playlist(browseId: String)
+    case podcast(browseId: String)
     case more(browseId: String, params: String?)
     case history
 
@@ -79,6 +86,7 @@ enum Route: Hashable, Sendable, Codable {
         case .album: "Album"
         case .artist: "Artist"
         case .playlist: "Playlist"
+        case .podcast: "Podcast"
         case .more: "More"
         case .history: "History"
         }

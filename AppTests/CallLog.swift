@@ -13,5 +13,6 @@ struct LibraryStubFailure: Error {}
 extension LibraryLoader {
     static let stub = LibraryLoader(
         page: { _ in throw LibraryStubFailure() }, reload: { _ in throw LibraryStubFailure() }, more: { _ in throw LibraryStubFailure() }, history: { [] },
-        feedback: { _ in })
+        episodesForLater: { throw LibraryStubFailure() }, moreEpisodesForLater: { _ in throw LibraryStubFailure() },
+        podcastChannels: { throw LibraryStubFailure() }, morePodcastChannels: { _ in throw LibraryStubFailure() }, feedback: { _ in })
 }

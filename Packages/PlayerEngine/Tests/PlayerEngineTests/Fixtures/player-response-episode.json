@@ -1,0 +1,42 @@
+{
+ "microformat": {
+  "microformatDataRenderer": {
+   "pageOwnerDetails": {
+    "name": "PowerfulJRE"
+   },
+   "urlCanonical": "https://music.youtube.com/watch?v=cf1n4m2TajQ"
+  }
+ },
+ "videoDetails": {
+  "author": "The Joe Rogan Experience",
+  "channelId": "UCzQUP1qoWDoEbmsQxvdjxgQ",
+  "lengthSeconds": "10380",
+  "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE",
+  "thumbnail": {
+   "thumbnails": [
+    {
+     "height": 180,
+     "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/mqdefault.jpg",
+     "width": 320
+    },
+    {
+     "height": 224,
+     "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/hqdefault.jpg?sqp=-oaymwEXCJADEOABSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLADIwZ8GxLVoaXYIRG5dLqVPgI00w",
+     "width": 400
+    },
+    {
+     "height": 450,
+     "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/hq720.jpg?sqp=-oaymwEXCKAGEMIDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBkZQTzQyx7BzEyP0tNfwoHRFhAYw",
+     "width": 800
+    },
+    {
+     "height": 720,
+     "url": "https://i.ytimg.com/vi/cf1n4m2TajQ/hq720.jpg",
+     "width": 1280
+    }
+   ]
+  },
+  "title": "Joe Rogan Experience #2588 - Deric Poston & Ehsan Ahmad",
+  "videoId": "cf1n4m2TajQ"
+ }
+}

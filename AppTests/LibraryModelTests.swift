@@ -71,6 +71,41 @@ struct LibraryModelTests {
         #expect(model.sections.map(\.isSelected) == [true, false, false, false])
     }
 
+    @Test func podcastsChipIsNotOffered() async {
+        var loader = LibraryLoader.stub
+        let chips = sectionChips + [Chip(title: "Podcasts", target: .libraryPodcasts)]
+        loader.page = { _ in page([playlist("a")], sections: chips) }
+        let model = makeModel(loader)
+        await model.load()
+        #expect(!model.sections.contains { $0.target == .libraryPodcasts })
+        #expect(model.sections.count == sectionChips.count)
+    }
+
+    @Test func stalePodcastsPreferenceFallsBackToPlaylists() async {
+        var loader = LibraryLoader.stub
+        let chips = sectionChips + [Chip(title: "Podcasts", target: .libraryPodcasts)]
+        loader.page = { _ in page([playlist("a")], sections: chips) }
+        let preferences = makePreferences()
+        preferences.librarySection = BrowseTarget.libraryPodcasts.browseId
+        let model = makeModel(loader, preferences: preferences)
+        await model.load()
+        #expect(model.section == LibraryModel.defaultSection)
+        #expect(content(model)?.kind == .playlists)
+    }
+
+    @Test func episodesForLaterCardIsDropped() async {
+        var loader = LibraryLoader.stub
+        let episodes = playlist("SE")
+        loader.page = { _ in page([episodes, playlist("a")], next: "t1") }
+        loader.more = { _ in Page(items: [episodes, playlist("b")], continuation: nil) }
+        let model = makeModel(loader)
+        await model.load()
+        #expect(titles(model) == ["a"])
+        model.loadMore()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(titles(model) == ["a", "b"])
+    }
+
     @Test func reconnectResetsFailedPagingAndReloadsAFailedRefresh() async {
         var loader = LibraryLoader.stub
         loader.page = { _ in page([playlist("a")], next: "t1") }
@@ -424,6 +459,7 @@ struct LibraryModelTests {
         #expect(LibraryModel.kind(of: "FEmusic_liked_albums") == .albums)
         #expect(LibraryModel.kind(of: "FEmusic_library_corpus_track_artists") == .artists)
         #expect(LibraryModel.kind(of: "FEmusic_library_corpus_artists") == .artists)
+        #expect(LibraryModel.kind(of: BrowseTarget.libraryPodcasts.browseId) == .playlists)
     }
 }
 

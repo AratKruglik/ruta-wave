@@ -51,3 +51,9 @@ extension Shelf {
             items: targets.map { .link(NavigationLink(title: "Placeholder", target: $0)) })
     }
 }
+
+extension Episode {
+    static let placeholder = Episode(
+        videoId: "placeholder", title: "Placeholder episode title", subtitle: "Placeholder show", description: "Placeholder episode description",
+        durationText: "0 min")
+}

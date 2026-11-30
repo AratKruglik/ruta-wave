@@ -18,7 +18,7 @@ private struct Failure: Error {}
 extension EntityLoader {
     static let stub = EntityLoader(
         album: { _ in throw Failure() }, artist: { _ in throw Failure() }, playlist: { _ in throw Failure() },
-        moreTracks: { _ in throw Failure() }, sections: { _ in throw Failure() }, save: { _, _ in },
+        podcast: { _ in throw Failure() }, moreEpisodes: { _ in throw Failure() }, moreTracks: { _ in throw Failure() }, sections: { _ in throw Failure() }, save: { _, _ in },
         subscribe: { _, _ in }, edit: { _, _ in [] })
 }
 
@@ -31,6 +31,14 @@ private func playlistPage(
     PlaylistPage(
         header: PageHeader(title: "P", play: play, isSaved: saved), tracks: Page(items: ids.map(song), continuation: next),
         sectionsContinuation: sections, isOwned: owned)
+}
+
+private func episode(_ id: String, available: Bool = true) -> Episode {
+    Episode(videoId: VideoID(stringLiteral: id), title: id, isAvailable: available)
+}
+
+private func podcastPage(_ episodes: [Episode], next: String? = nil, playlistId: PlaylistID? = "PLshow", saved: Bool = false) -> PodcastPage {
+    PodcastPage(header: PageHeader(title: "Show", isSaved: saved), playlistId: playlistId, episodes: Page(items: episodes, continuation: next))
 }
 
 private func albumPage(audio: PlaylistID? = "OLAK1", saved: Bool = false) -> AlbumPage {
@@ -781,5 +789,85 @@ private final class Changes {
         model = makeModel(loader: loader)
         await model.load()
         #expect(await model.allTrackIds().isEmpty)
+    }
+
+    // MARK: Podcast
+
+    private let podcastKind = EntityModel.Kind.podcast(browseId: "MPSPPLshow")
+
+    @Test func aPodcastLoadsItsEpisodesAndPlaysTheFirstAvailableOne() async {
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in podcastPage([episode("a", available: false), episode("b"), episode("c")], next: "e1") }
+        let model = makeModel(podcastKind, loader: loader)
+        await model.load()
+        #expect(content(model)?.episodes.map(\.videoId.rawValue) == ["a", "b", "c"])
+        #expect(content(model)?.paging == .idle)
+        #expect(model.playTarget == WatchTarget(videoId: "b"))
+        #expect(model.shuffleTarget == nil)
+        #expect(model.isPodcast)
+        #expect(model.shareURL == URL(string: "https://music.youtube.com/browse/MPSPPLshow"))
+    }
+
+    @Test func aMissingPodcastIsNotAvailable() async {
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in throw InnerTubeError.notAvailable }
+        let model = makeModel(podcastKind, loader: loader)
+        await model.load()
+        guard case .notAvailable = model.state else {
+            Issue.record("expected notAvailable")
+            return
+        }
+    }
+
+    @Test func podcastLoadMoreAppendsTheNextPageWithoutDuplicates() async {
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in podcastPage([episode("a"), episode("b")], next: "e1") }
+        loader.moreEpisodes = { _ in Page(items: [episode("b"), episode("c")], continuation: nil) }
+        let model = makeModel(podcastKind, loader: loader)
+        await model.load()
+        model.loadMore()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(content(model)?.episodes.map(\.videoId.rawValue) == ["a", "b", "c"])
+    }
+
+    @Test func aStaleContinuationReturningPageOneEndsPodcastPaging() async {
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in podcastPage([episode("a"), episode("b")], next: "e1") }
+        loader.moreEpisodes = { _ in Page(items: [episode("a"), episode("b")], continuation: "e2") }
+        let model = makeModel(podcastKind, loader: loader)
+        await model.load()
+        model.loadMore()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(content(model)?.episodes.count == 2)
+    }
+
+    @Test func savingAPodcastSavesItsPlaylistAndReportsThePodcastChange() async {
+        let changes = Changes()
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in podcastPage([episode("a")]) }
+        loader.save = { id, saved in calls.record("\(id):\(saved)") }
+        let model = makeModel(podcastKind, loader: loader, onLibraryChange: { changes.record($0) })
+        await model.load()
+        #expect(model.canSave)
+        model.toggleSaved()
+        #expect(await waitUntil { changes.all == [.podcast] })
+        #expect(calls.all == ["PLshow:true"])
+    }
+
+    @Test func aGuestCannotSaveAPodcastAndAShowWithoutAPlaylistIdOffersNoSave() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.podcast = { _ in podcastPage([episode("a")]) }
+        loader.save = { _, _ in calls.record("save") }
+        let guest = makeModel(podcastKind, loader: loader, signedIn: false)
+        await guest.load()
+        guest.toggleSaved()
+        #expect(content(guest)?.isSaved == false)
+        #expect(await waitUntil { !calls.all.isEmpty } == false)
+        loader.podcast = { _ in podcastPage([episode("a")], playlistId: nil) }
+        let unsaveable = makeModel(podcastKind, loader: loader)
+        await unsaveable.load()
+        #expect(!unsaveable.canSave)
     }
 }

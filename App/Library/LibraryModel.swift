@@ -208,6 +208,7 @@ final class LibraryModel {
             sections = try await loader.page(.libraryLanding).sections
         }
         sections = Self.merge(sections, page.sections)
+        sections.removeAll { $0.target?.browseId == BrowseTarget.libraryPodcasts.browseId }
         if !isExplicit, !sections.isEmpty, !sections.contains(where: { $0.target?.browseId == section }) {
             section = Self.defaultSection
             page = try await loader.page(BrowseTarget(browseId: section))
@@ -258,7 +259,7 @@ final class LibraryModel {
             ? Self.localOptions(selected: fetched.appliedSort)
             : fetched.page.sortOptions.map { SortOption(id: $0.title, title: $0.title, isSelected: $0.title == fetched.appliedSort) }
         let kind = Self.kind(of: fetched.section)
-        seen = [Route.likedMusicBrowseId]
+        seen = [Route.likedMusicBrowseId, BrowseTarget.episodesForLater.browseId]
         rawItems = fresh(fetched.page.items.items)
         let server = fetched.page.items.items.compactMap(\.likedMusic).first
         let liked: Playlist? = kind == .playlists ? Playlist(
@@ -318,6 +319,8 @@ private extension MusicItem {
         case .playlist(let playlist): playlist.browseId
         case .artist(let artist): artist.browseId
         case .link(let link): link.title
+        case .podcast(let podcast): podcast.browseId
+        case .episode(let episode): episode.videoId.rawValue
         }
     }
 
@@ -328,6 +331,8 @@ private extension MusicItem {
         case .playlist(let playlist): playlist.title
         case .artist(let artist): artist.name
         case .link(let link): link.title
+        case .podcast(let podcast): podcast.title
+        case .episode(let episode): episode.title
         }
     }
 

@@ -1,4 +1,5 @@
 import Catalog
+import SharedKernel
 import Testing
 
 @MainActor
@@ -11,6 +12,7 @@ struct BrowseRoutingTests {
         (BrowseTarget(browseId: "VLPL1"), Route.playlist(browseId: "VLPL1")),
         (BrowseTarget(browseId: "MPREb_x"), Route.album(browseId: "MPREb_x")),
         (BrowseTarget(browseId: "MPREb_x", params: "p"), Route.album(browseId: "MPREb_x", params: "p")),
+        (BrowseTarget(browseId: "MPSPPLx"), Route.podcast(browseId: "MPSPPLx")),
         (BrowseTarget(browseId: "UCx"), Route.artist(channelId: "UCx")),
         (BrowseTarget(browseId: "UCx", params: "p"), Route.more(browseId: "UCx", params: "p")),
         (BrowseTarget(browseId: "VLOLAK1", params: "ggMCCAI="), Route.playlist(browseId: "VLOLAK1")),
@@ -32,6 +34,15 @@ struct BrowseRoutingTests {
         #expect(MusicItem.artist(Artist(browseId: "UC1", name: "N")).route == .artist(channelId: "UC1"))
     }
 
+    @Test func podcastsOpenTheirPageAndEpisodesPlay() {
+        let show = MusicItem.podcast(Podcast(browseId: "MPSPPLx", title: "Show"))
+        let episode = MusicItem.episode(Episode(videoId: "e1", title: "E"))
+        #expect(show.route == .podcast(browseId: "MPSPPLx"))
+        #expect(episode.route == nil)
+        #expect(show.id == "MPSPPLx" && episode.id == "e1")
+        #expect(!Route.podcast(browseId: "MPSPPLx").requiresAccount)
+    }
+
     private func link(_ id: String, _ title: String = "Localized") -> MusicItem {
         .link(NavigationLink(title: title, target: BrowseTarget(browseId: id)))
     }
@@ -47,5 +58,30 @@ struct BrowseRoutingTests {
         #expect(moods.isLinkGrid)
         #expect(ExploreTile.symbol(for: "FEmusic_charts") != nil)
         #expect(ExploreTile.symbol(for: "FEmusic_moods_and_genres_category") == nil)
+    }
+
+    private func episode(_ id: String) -> MusicItem { .episode(Episode(videoId: VideoID(id)!, title: id)) }
+
+    @Test func channelEpisodeShelfDropsTheUncapturedMore() {
+        let shelf = Shelf(title: "Latest", more: BrowseTarget(browseId: "UCx", params: "p"), layout: .cards, items: [episode("episode1")])
+        #expect(shelf.hidingUncapturedMore.more == nil)
+        #expect(shelf.hidingUncapturedMore.items == shelf.items)
+    }
+
+    @Test func otherMoreTargetsAreKept() {
+        let more = BrowseTarget(browseId: "UCx", params: "p")
+        let albums = Shelf(title: "Albums", more: more, layout: .cards, items: [.album(Album(browseId: "MPREb1", title: "A"))])
+        #expect(albums.hidingUncapturedMore.more == more)
+        let showPage = Shelf(title: "Latest", more: BrowseTarget(browseId: "MPSPx", params: "p"), layout: .cards, items: [episode("episode1")])
+        #expect(showPage.hidingUncapturedMore.more != nil)
+        let noParams = Shelf(title: "Latest", more: BrowseTarget(browseId: "UCx"), layout: .cards, items: [episode("episode1")])
+        #expect(noParams.hidingUncapturedMore.more != nil)
+        let empty = Shelf(title: "Latest", more: more, layout: .cards, items: [])
+        #expect(empty.hidingUncapturedMore.more == more)
+    }
+
+    @Test func showAuthorLinkOpensTheChannelPage() {
+        let id = "UC3NDbeN0Jq_InNAhiJtvHcQ"
+        #expect(Route(target: BrowseTarget(browseId: id)) == .artist(channelId: id))
     }
 }

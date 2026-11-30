@@ -9,6 +9,8 @@ extension MusicItem {
         case .artist(let artist): artist.name
         case .playlist(let playlist): playlist.title
         case .link(let link): link.title
+        case .podcast(let podcast): podcast.title
+        case .episode(let episode): episode.title
         }
     }
 
@@ -19,6 +21,8 @@ extension MusicItem {
         case .artist(let artist): artist.subtitle
         case .playlist(let playlist): playlist.subtitle
         case .link: nil
+        case .podcast(let podcast): podcast.subtitle
+        case .episode(let episode): episode.subtitle
         }
     }
 
@@ -29,6 +33,8 @@ extension MusicItem {
         case .artist(let artist): artist.thumbnailURL
         case .playlist(let playlist): playlist.thumbnailURL
         case .link: nil
+        case .podcast(let podcast): podcast.thumbnailURL
+        case .episode(let episode): episode.thumbnailURL
         }
     }
 
@@ -45,7 +51,11 @@ extension MusicItem {
     }
 
     var isVideoCard: Bool {
-        if case .track(let song) = self { song.isVideo } else { false }
+        switch self {
+        case .track(let song): song.isVideo
+        case .episode: true
+        default: false
+        }
     }
 
     var isArtist: Bool {
@@ -172,7 +182,7 @@ struct MusicCard: View {
         case .track(let song): TrackDrag(videoIds: [song.videoId.rawValue])
         case .album(let album): TrackDrag(playlistId: album.playTarget?.playlistId?.rawValue)
         case .playlist(let playlist): TrackDrag(playlistId: playlist.playTarget?.playlistId?.rawValue ?? playlist.browseId.removingVLPrefix)
-        case .artist, .link: TrackDrag()
+        case .artist, .link, .podcast, .episode: TrackDrag()
         }
     }
 

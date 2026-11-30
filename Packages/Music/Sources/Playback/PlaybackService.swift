@@ -241,13 +241,36 @@ public final class PlaybackService {
         perform(.load(videoId: track.videoId, playlistId: track.playlistId))
     }
 
+    /// Plays without a playlist, as the site's own episode row does.
+    public func play(_ episode: Episode) {
+        guard episode.isAvailable else { return }
+        perform(.load(videoId: episode.videoId, playlistId: nil))
+    }
+
     /// Albums and playlists; a track goes through `play(_: Track)`.
     public func play(_ item: MusicItem) {
         switch item {
         case .track(let track): play(track)
+        case .episode(let episode): play(episode)
+        case .podcast(let podcast): playLatest(of: podcast)
         case .album(let album): play(album.playTarget)
         case .playlist(let playlist): play(playlist.playTarget ?? Self.target(ofPlaylist: playlist.browseId))
         case .artist, .link: break
+        }
+    }
+
+    // The show's playlist target cannot start it: the up-next request drops every episode row. One page request finds the first episode.
+    private func playLatest(of podcast: Podcast) {
+        playTask?.cancel()
+        playTask = Task { [weak self] in
+            guard let self, let catalog else { return }
+            let page = try? await catalog.podcast(BrowseTarget(browseId: podcast.browseId))
+            guard !Task.isCancelled else { return }
+            guard let episode = page?.episodes.items.first(where: \.isAvailable) else {
+                onNotice?(.cannotPlay)
+                return
+            }
+            play(episode)
         }
     }
 
@@ -287,14 +310,14 @@ public final class PlaybackService {
         case .album(let album): play(album.playTarget?.playlistId.map { WatchTarget(playlistId: PlaylistID("RDAMPL" + $0.rawValue)) })
         case .playlist(let playlist): play(WatchTarget(playlistId: PlaylistID("RDAMPL" + playlist.browseId.removingPrefix("VL"))))
         case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: true)
-        case .link: break
+        case .link, .podcast, .episode: break
         }
     }
 
     /// A card has no shuffle target, so one page request finds the header's.
     public func shuffle(_ item: MusicItem) {
         switch item {
-        case .track, .link: break
+        case .track, .link, .podcast, .episode: break
         case .album(let album): playFetched(of: album.browseId, item: item, radio: false)
         case .playlist(let playlist): playFetched(of: playlist.browseId, item: item, radio: false)
         case .artist(let artist): playFetched(of: artist.browseId, item: item, radio: false)
@@ -360,7 +383,7 @@ public final class PlaybackService {
             enqueueCollection(album.playTarget, playNext: playNext)
         case .playlist(let playlist):
             enqueueCollection(playlist.playTarget ?? Self.target(ofPlaylist: playlist.browseId), playNext: playNext)
-        case .artist, .link:
+        case .artist, .link, .podcast, .episode:
             break
         }
     }

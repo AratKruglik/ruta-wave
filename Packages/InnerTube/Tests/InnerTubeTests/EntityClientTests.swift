@@ -52,6 +52,17 @@ private func body(_ request: URLRequest) throws -> JSONValue {
         await #expect(throws: InnerTubeError.notAvailable) { try await script.client().playlist(BrowseTarget(browseId: "VLPLx")) }
     }
 
+    @Test func podcastAndItsContinuationUseBrowse() async throws {
+        let script = Script([try .fixture("podcast"), try .fixture("podcast-continuation"), try .fixture("podcast-missing")])
+        let client = script.client()
+        let show = try await client.podcast(BrowseTarget(browseId: "MPSPPLx"))
+        let next = try await client.podcastContinuation(#require(show.episodes.continuation))
+        #expect(next.items.count == 3)
+        #expect(try body(script.requests[0])["browseId"]?.string == "MPSPPLx")
+        #expect(try body(script.requests[1])["continuation"]?.string == "PLACEHOLDER_CONTINUATION_1")
+        await #expect(throws: InnerTubeError.notAvailable) { try await client.podcast(BrowseTarget(browseId: "MPSPPLy")) }
+    }
+
     @Test func notFoundStatusStaysAnHTTPError() async {
         let script = Script([.status(404, "{}")])
         await #expect(throws: InnerTubeError.httpStatus(404)) { try await script.client().playlist(BrowseTarget(browseId: "VLPLx")) }
@@ -80,6 +91,41 @@ private func body(_ request: URLRequest) throws -> JSONValue {
         #expect(script.requests.count == 1)
         #expect(script.requests[0].url?.path == "/youtubei/v1/guide")
         #expect(playlists.count == 3)
+        #expect(!playlists.map(\.browseId).contains(BrowseTarget.episodesForLater.browseId))
+    }
+
+    @Test func sidebarFallbackDropsEpisodesForLater() async throws {
+        let library = String(decoding: try Fixture.data("library-playlists"), as: UTF8.self)
+            .replacingOccurrences(of: "VLRDCLAK5uy_kdll4VQA1E4TR6VBzFaosv7YC4bKjuqSk", with: "VLSE")
+        let script = Script([try .fixture("guide-guest"), .status(200, library)])
+        let playlists = try await script.client(credentials).sidebarPlaylists()
+        #expect(playlists.map(\.browseId) == [BrowseTarget.likedMusic.browseId])
+    }
+
+    @Test func episodesForLaterBrowsesVLSE() async throws {
+        let script = Script([try .fixture("episodes-for-later-mixed"), try .fixture("episodes-for-later-continuation")])
+        let client = script.client(credentials)
+        let page = try await client.episodesForLater()
+        let next = try await client.episodesForLaterContinuation("PLACEHOLDER_CONTINUATION_1")
+        #expect(page.items.count == 2 && next.items.count == 1)
+        #expect(script.requests[0].url?.path == "/youtubei/v1/browse")
+        #expect(try body(script.requests[0])["browseId"]?.string == "VLSE")
+        #expect(script.requests[0].value(forHTTPHeaderField: "Authorization")?.hasPrefix("SAPISIDHASH ") == true)
+        #expect(try body(script.requests[1])["continuation"]?.string == "PLACEHOLDER_CONTINUATION_1")
+        #expect(try body(script.requests[1])["browseId"] == nil)
+    }
+
+    @Test func podcastChannelsBrowsesTheChannelsSectionWithItsParams() async throws {
+        let script = Script([try .fixture("library-podcast-channels"), try .fixture("library-podcast-channels-continuation")])
+        let client = script.client(credentials)
+        let page = try await client.podcastChannels()
+        let token = try #require(page.continuation)
+        let next = try await client.podcastChannelsContinuation(token)
+        #expect(page.items.map(\.name) == ["fwdays"] && next.items.map(\.name) == ["DOU"])
+        #expect(script.requests[0].url?.path == "/youtubei/v1/browse")
+        #expect(try body(script.requests[0])["browseId"]?.string == "FEmusic_library_non_music_audio_channels_list")
+        #expect(try body(script.requests[0])["params"]?.string == "ggMCCAQ%3D")
+        #expect(try body(script.requests[1])["continuation"]?.string == token)
     }
 
     @Test func sidebarFallsBackToTheLibraryPlaylists() async throws {

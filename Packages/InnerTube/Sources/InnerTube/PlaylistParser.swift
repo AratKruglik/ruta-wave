@@ -17,7 +17,7 @@ extension PlaylistPage {
         } else {
             throw .unexpectedResponse
         }
-        let shelf = blocks.lazy.compactMap { $0["musicPlaylistShelfRenderer"] }.first
+        let shelf = playlistShelf(blocks)
         self.init(
             header: header,
             tracks: Page(items: parseBlocks(shelf?["contents"]?.array ?? [], ItemParser.playlistRow), continuation: shelf?.nextContinuation),
@@ -28,11 +28,35 @@ extension PlaylistPage {
     }
 }
 
+private func playlistShelf(_ blocks: [JSONValue]) -> JSONValue? {
+    blocks.lazy.compactMap { $0["musicPlaylistShelfRenderer"] }.first
+}
+
 extension Page where Item == Track {
     init(playlistContinuation json: JSONValue) throws(InnerTubeError) {
+        try self.init(playlistContinuation: json, rows: ItemParser.playlistRow)
+    }
+}
+
+extension Page where Item == Episode {
+    /// `VLSE`. No header is required: the page shows its own title. A page without a shelf is empty, not an error.
+    init(episodesPlaylist json: JSONValue) throws(InnerTubeError) {
+        guard json["contents"] != nil else { throw .notAvailable }
+        let blocks = json.twoColumnSections?["contents"]?.array ?? json.sectionList?["contents"]?.array ?? []
+        let shelf = playlistShelf(blocks)
+        self.init(items: parseBlocks(shelf?["contents"]?.array ?? [], ItemParser.episode), continuation: shelf?.nextContinuation)
+    }
+
+    init(episodesContinuation json: JSONValue) throws(InnerTubeError) {
+        try self.init(playlistContinuation: json, rows: ItemParser.episode)
+    }
+}
+
+extension Page {
+    init(playlistContinuation json: JSONValue, rows parse: (JSONValue) -> Item?) throws(InnerTubeError) {
         guard let rows = json["onResponseReceivedActions"]?.array?.lazy.compactMap({
             $0["appendContinuationItemsAction"]?["continuationItems"]?.array
         }).first else { throw .unexpectedResponse }
-        self.init(items: parseBlocks(rows, ItemParser.playlistRow), continuation: JSONValue.array(rows).nextContinuation)
+        self.init(items: parseBlocks(rows, parse), continuation: JSONValue.array(rows).nextContinuation)
     }
 }

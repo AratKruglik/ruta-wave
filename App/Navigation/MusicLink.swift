@@ -13,6 +13,7 @@ enum MusicLink: Equatable {
 
     private static let webHost = "music.youtube.com"
     private static let maxQueryLength = 200
+    private static let youTubeVideoIdLength = 11
 
     init?(_ url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -63,7 +64,7 @@ enum MusicLink: Equatable {
         case ("playlist", 1): return playlist(query["list"])
         case ("browse", 2): return BrowseID(segments[1]).flatMap { browse($0.rawValue) }
         case ("channel", 2): return ChannelID(segments[1]).flatMap { $0.rawValue.hasPrefix("UC") ? .route(.artist(channelId: $0.rawValue)) : nil }
-        case ("podcast", 2): return BrowseID(segments[1]).flatMap { webURL("podcast/" + $0.rawValue).map(MusicLink.openInBrowser) }
+        case ("podcast", 2): return BrowseID(segments[1]).flatMap { podcast($0.rawValue) }
         case ("search", 1): return search(query["q"])
         default: return nil
         }
@@ -78,14 +79,26 @@ enum MusicLink: Equatable {
 
     private static func playlist(_ list: String?) -> MusicLink? {
         guard let id = list.flatMap(PlaylistID.init) else { return nil }
+        if "VL" + id.rawValue == BrowseTarget.episodesForLater.browseId { return .section(.podcasts) }
         return id.rawValue.hasPrefix("RD") ? .play(WatchTarget(playlistId: id)) : .route(.playlist(browseId: "VL" + id.rawValue))
     }
 
     private static func browse(_ id: String) -> MusicLink? {
-        if id.hasPrefix("MPSP") { return webURL("browse/" + id).map(MusicLink.openInBrowser) }
+        if let videoId = Episode.videoId(fromBrowseId: id), videoId.rawValue.count == Self.youTubeVideoIdLength { return .play(WatchTarget(videoId: videoId)) }
+        if id.hasPrefix("MPED") { return nil }
+        if id == BrowseTarget.episodesForLater.browseId || id == BrowseTarget.libraryPodcasts.browseId
+            || id == BrowseTarget.podcastChannels.browseId { return .section(.podcasts) }
         let route = Route(target: BrowseTarget(browseId: id))
         if case .more = route { return nil }
         return .route(route)
+    }
+
+    /// The `podcast/<id>` shape is unverified: a show, its `PL…` playlist id or an episode's video id; anything else opens in the browser.
+    private static func podcast(_ id: String) -> MusicLink? {
+        if id.hasPrefix("MPSP") { return .route(.podcast(browseId: id)) }
+        if id.hasPrefix("PL") { return BrowseID("MPSP" + id).map { .route(.podcast(browseId: $0.rawValue)) } ?? webURL("podcast/" + id).map(MusicLink.openInBrowser) }
+        if id.count == Self.youTubeVideoIdLength, let videoId = VideoID(id) { return .play(WatchTarget(videoId: videoId)) }
+        return webURL("podcast/" + id).map(MusicLink.openInBrowser)
     }
 
     private static func search(_ text: String?) -> MusicLink? {

@@ -1102,4 +1102,28 @@ struct ResumeOnStartTests {
         let h = Harness()
         #expect(h.model.currentRow(in: [Track(videoId: "a", title: "T")]) == nil)
     }
+
+    @Test func anEpisodeMissingFromUpNextHasDetailsNotAFailure() async {
+        let h = Harness(watchNext: { _ in nextResponse(for: "other", lyrics: "MPLYt", related: "MPTRt") })
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(!h.model.detailsFailed)
+        #expect(h.model.details?.artists.isEmpty == true && h.model.details?.album == nil)
+        #expect(h.model.details?.lyricsBrowseId == "MPLYt" && h.model.details?.relatedBrowseId == "MPTRt")
+    }
+
+    @Test func episodesMatchTheCurrentVideoAndLoadOnceOnADoubleClick() {
+        let clock = TestClock()
+        let h = Harness(clock: clock)
+        let episode = Episode(videoId: "e1", title: "E")
+        h.player.song = song("e1")
+        #expect(h.model.isPlaying(.episode(episode)))
+        #expect(!h.model.isPlaying(.episode(Episode(videoId: "e2", title: "E"))))
+        h.model.play(.episode(episode))
+        clock.advance(.milliseconds(100))
+        h.model.play(.episode(episode))
+        #expect(h.player.sent == [.load(videoId: "e1", playlistId: nil)])
+        h.model.play(.episode(Episode(videoId: "e3", title: "E", isAvailable: false)))
+        #expect(h.player.sent.count == 1)
+    }
 }

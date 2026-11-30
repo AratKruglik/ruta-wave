@@ -18,7 +18,7 @@ DROP_KEYS = {
     "serviceTrackingParams", "loggingContext", "accessibility", "accessibilityData",
     "accessibilityPlayButtonData", "maxAgeStoreSeconds", "frameworkUpdates",
 }
-TOKEN_KEYS = {"continuation", "token", "feedbackToken"}
+TOKEN_KEYS = {"continuation", "token", "feedbackToken", "videoPlaybackPositionFeedbackToken"}
 SECTION_KEYS = {
     "musicCarouselShelfRenderer", "gridRenderer", "musicShelfRenderer", "itemSectionRenderer",
     "musicCardShelfRenderer", "musicTastebuilderShelfRenderer", "musicDescriptionShelfRenderer",
@@ -37,7 +37,7 @@ class Scrubber:
         self.counter = {}
 
     def placeholder(self, key):
-        kind = "FEEDBACK" if key == "feedbackToken" else "CONTINUATION"
+        kind = "FEEDBACK" if key in ("feedbackToken", "videoPlaybackPositionFeedbackToken") else "CONTINUATION"
         self.counter[kind] = self.counter.get(kind, 0) + 1
         return f"PLACEHOLDER_{kind}_{self.counter[kind]}"
 

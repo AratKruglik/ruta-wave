@@ -1,0 +1,893 @@
+{
+ "contents": {
+  "singleColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicCarouselShelfRenderer": {
+           "contents": [
+            {
+             "musicMultiRowListItemRenderer": {
+              "description": {
+               "runs": [
+                {
+                 "text": "Зустрічайте десятий спецвипуск від нашого ведучого, Відчайдушного Програміста!\n\nПро навчання з учителем і без учителя чули майже всі. Але є третій, найменш відомий спосіб навчання ШІ, саме той, що стоїть за ботами, які обіграли чемпіонів у Dota 2 і Go, за роями дронів і за LLM-агентами. Разом з Анаром Лавреновим розбираємося, що таке reinforcement learning і чому замість даних тут середовище, замість моделі агент, а замість правильних відповідей нагорода.\n\nГоворимо, як світлофор може не пустити вас на порожню дорогу і зробити це правильно, чому дрон у рої може «пожертвувати собою» заради інших і як агенти навчаються читерити, тобто що таке reward hacking. Окремо пояснюємо, як RL перетворює LLM на агентів, що виконують складні задачі, і чим алгоритм GRPO від DeepSeek спростив навчання моделей порівняно з PPO. А наприкінці обговорюємо, яку математику варто знати, щоб розібратися в машинному навчанні.\n\n🎤 Про сучасні мовні моделі та AI-агентів говорили на онлайн-конференції AI fwdays'26. Записи доповідей уже доступні 👉 https://fwdays.com/event/ai-fwdays-26\n\nПОПЕРЕДНІЙ ВИПУСК з Анаром: https://youtu.be/HhincJDqLms\n\nНа що варто підписатися:\n– Більше цікавого для розробників: https://fwdays.com\n– Телеграм-канал Fwdays: https://t.me/fwdays\n– YouTube-канал «Відчайдушний програміст»: https://www.youtube.com/channel/UCxJHl8YxC3e9uHMZZWu_jkg\n– LinkedIn Анара: https://www.linkedin.com/in/anar-lavrenov/\n– Threads Анара: https://www.threads.com/@placeholder\n– Сайт Анара: https://pitma.space\n\nТаймкоди:\n00:00 - Інтро\n00:50 - Reinforcement Learning: що це таке і чому це перспективний напрям ML\n01:30 - Три парадигми машинного навчання: Supervised, Unsupervised та Reinforcement Learning\n07:27 - Навчання з підкріпленням: агент, середовище, дії та винагорода\n09:10 - Де застосовують RL: від Dota 2 та гри Go до фінансів і керування трафіком\n15:10 - Мультиагентні системи: як агенти співпрацюють і максимізують спільну винагороду\n17:10 - RL у дронах: автономні дії та рої агентів\n20:01 - Reinforcement Learning для LLM: як моделі навчаються виконувати задачі\n21:04 - Reward Design: як винагорода визначає поведінку агента\n25:48 - Оптимізація дій агента: як знайти найкращий шлях\n28:02 - State Value та Action Value: як агент оцінює стани й дії\n32:22 - RL у робототехніці: від навчання рухів до Sim-to-Real\n39:05 - Post-training LLM: спеціалізація моделей та об'єднання ваг\n42:01 - Алгоритми RL: від Q-Learning і DQN до PPO та GRPO\n50:44 - Чи можуть RL-агенти перевершити людину?\n52:13 - Яка математика потрібна для роботи з Machine Learning?\n54:42 - Підписуйтесь і ставте вподобайку"
+                }
+               ]
+              },
+              "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_EXPANDED",
+              "onTap": {
+               "watchEndpoint": {
+                "index": 0,
+                "params": "8gEDmAEI",
+                "videoId": "uPBhOl5UfZU",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                 }
+                }
+               }
+              },
+              "overlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "3422552064",
+                   "3422552064"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "index": 0,
+                    "params": "8gEDmAEI",
+                    "videoId": "uPBhOl5UfZU",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "playbackProgress": {
+               "musicPlaybackProgressRenderer": {
+                "durationText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "55 хв"
+                  }
+                 ]
+                },
+                "playbackProgressPercentage": 0,
+                "playbackProgressText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "55 хв"
+                  }
+                 ]
+                },
+                "playedText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "Відтворено",
+                   "textColor": 4294921797
+                  }
+                 ]
+                },
+                "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_1"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "3,3 тис. переглядів"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "6 дн. тому"
+                }
+               ]
+              },
+              "thumbnail": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/uPBhOl5UfZU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ncn_42jhG_bD3cN1AM4yhjLnHuyQ",
+                   "width": 400
+                  },
+                  {
+                   "height": 479,
+                   "url": "https://i.ytimg.com/vi/uPBhOl5UfZU/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3khwr1RXCx5GdlXsiJPS68lKCmH-Q",
+                   "width": 853
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                    }
+                   },
+                   "browseId": "MPEDuPBhOl5UfZU",
+                   "params": "ggMHmgEECgAQAA%3D%3D"
+                  }
+                 },
+                 "text": "Третій спосіб навчити ШІ: Reinforcement Learning, який знають менше 2% ML-інженерів"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicMultiRowListItemRenderer": {
+              "description": {
+               "runs": [
+                {
+                 "text": "Claude відмовився малювати Чармандера: «Відомих персонажів не малюю». І в цієї відмови є пояснення ціною $1,5 млрд 🔥\n\nГанна Ліхтман, Solution Architect at Geniusee, розповідає, що сталося з нами у 2026 році в розрізі AI. Хронологія по місяцях: найважливіші, найскандальніші й наймасштабніші події. Люди оплакували чатбота, уряд вимкнув нейромережу, агенти зламали Hugging Face, щоб списати тест, а GPT-6 оголосили AGI, і ніхто навіть не помітив.\n\n🎤 Ганна також виступить на AI fwdays'26 — онлайн-конференції про AI Engineering, яка відбудеться 21 листопада. Поговоримо про те, що відбулося з нами та AI у 2026 році, як змінилася індустрія та з чим ми входимо у 2027-й.\n\n🎟 Долучайтеся: https://fwdays.com/event/ai-fwdays-26?promocode=AIYT15\n🎁 За промокодом AIYT15 отримуйте знижку 15% на участь!\n\n💙💛 У межах AI fwdays'26 збираємо 50 000 грн на обладнання для дронів Mavic для РБпАК «Радість» 3 МБ 93 ОМБр «Холодний Яр»!\n🔗 Підтримати збір: https://send.monobank.ua/jar/7Qwpt4Rwo7\n\n🔔 На що варто підписатися:\n– Більше цікавого для розробників: https://fwdays.com\n– Телеграм-канал Fwdays: ​https://t.me/fwdays\n– Instagram Ганни: https://www.instagram.com/hannalikhtman\n– LinkedIn Ганни: https://www.linkedin.com/in/hannalikhtman\n\n⏱ Таймкоди\n00:00 - Чому Claude не намалював Чармандера\n02:11 - Січень: Siri на Gemini, скандал з Grok, скорочення в Amazon\n04:03 - Лютий: реклама в ChatGPT, прощання з GPT-4o, дистиляція\n06:20 - Березень: агенти пишуть пулреквести\n06:56 - Квітень–Червень: Claude Mythos, закриття Sora, AI дорожчає, вимкнення Fable 5\n12:14 - Липень: AI зламав Hugging Face, щоб списати тест\n14:53 - Чому Claude не малює покемонів?\n17:13 - Вересень: GPT-6 і AGI, теорема Ферма, 40% пулреквестів від агентів\n20:27 - Жовтень–Листопад: банкрутство Character AI і «чорний жовтень»\n23:23 - Про доповідь на AI fwdays’26\n24:22 - Ловіть промокод і доєднуйтесь"
+                }
+               ]
+              },
+              "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_EXPANDED",
+              "onTap": {
+               "watchEndpoint": {
+                "index": 1,
+                "params": "8gEDmAEI",
+                "videoId": "wV9dTQJ36YI",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                 }
+                }
+               }
+              },
+              "overlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "3422552064",
+                   "3422552064"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "index": 1,
+                    "params": "8gEDmAEI",
+                    "videoId": "wV9dTQJ36YI",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "playbackProgress": {
+               "musicPlaybackProgressRenderer": {
+                "durationText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "25 хв"
+                  }
+                 ]
+                },
+                "playbackProgressPercentage": 0,
+                "playbackProgressText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "25 хв"
+                  }
+                 ]
+                },
+                "playedText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "Відтворено",
+                   "textColor": 4294921797
+                  }
+                 ]
+                },
+                "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_2"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "11 тис. переглядів"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "16 лист."
+                }
+               ]
+              },
+              "thumbnail": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/wV9dTQJ36YI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mU09GsgM1TtomKKwglyW6edgBmbA",
+                   "width": 400
+                  },
+                  {
+                   "height": 479,
+                   "url": "https://i.ytimg.com/vi/wV9dTQJ36YI/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3n8yVtNjsf4vT3pl1fr-gCbvrnnUg",
+                   "width": 853
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                    }
+                   },
+                   "browseId": "MPEDwV9dTQJ36YI",
+                   "params": "ggMHmgEECgAQAQ%3D%3D"
+                  }
+                 },
+                 "text": "AI у 2026: підсумки року | AGI, злам Hugging Face, теорема Ферма і чому Claude не малює покемонів"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicMultiRowListItemRenderer": {
+              "description": {
+               "runs": [
+                {
+                 "text": "👉 Хочете впевнено керувати командою, розуміти мотивацію своїх людей і розумно використовувати AI в people-менеджменті? Приходьте на курс «People Management: AI era» від Андрія та Fwdays Academy: https://bit.ly/3WwPPJk \n\n💡 Використовуйте промокод QA_People_Management та отримайте знижку 20% на курс!\n\nЗустрічайте десятий випуск нашого Q&A-формату! У кожному епізоді — нова тема, а сьогодні говоримо про people-менеджмент в епоху AI.\n\nНаш гість — Андрій Лабенський, Head of PMO в GameDev, пояснить, як новому ліду вибудувати ефективну роботу з командою та де AI справді допомагає в people-менеджменті.\n\nПоговоримо про те, як змінюється мислення, коли ти стаєш лідом, як скласти портрет кожного спеціаліста в команді за допомогою скіл-матриці та Motivation Poker, навчитися делегувати з Delegation Poker, проводити one-on-one і давати складний фідбек за фреймворком SBI. А ще — як тренувати важкі розмови з AI, чому AI не замінить лідера та як системно визначати, чи готова людина до підвищення.\n\nНа що варто підписатися:\n– Більше цікавого для розробників: https://fwdays.com\n– Телеграм-канал Fwdays: https://t.me/fwdays\n– LinkedIn Андрія: https://www.linkedin.com/in/andrii-labenskyi/\n\nТаймкоди:\n00:00 - Інтро\n00:47 - Я став лідом/менеджером. Як зміниться моє професійне життя?\n02:42 - Хто моя команда? Хто в команді джун, хто мідл і хто сіньйор?\n04:35 - Чому один горить і перформить, а другий ледве ходить на роботу?\n06:28 - Чому \"швидше зроблю сам\" це найдорожча фраза лідера/ліда?\n09:15 - Людина мовчала про блокер/проблему кілька днів. Що із цим робити?\n11:50 - Як дати фідбек так, щоб людина не пішла а звязок між вами не обірвався?\n15:02 - Де і як потренувати складні розмови не ризикуючи при цьому людьми?\n18:12 - А АІ не замінить лідера/ліда?\n21:11 - Як зрозуміти чи готова людина до підвищення: система чи вайб?\n25:10 - Про курс «People Management: AI era»\n27:46 - Ловіть промокод і приходьте на курс"
+                }
+               ]
+              },
+              "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_EXPANDED",
+              "onTap": {
+               "watchEndpoint": {
+                "index": 2,
+                "params": "8gEDmAEI",
+                "videoId": "zmyyJCSMdcg",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                 }
+                }
+               }
+              },
+              "overlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "3422552064",
+                   "3422552064"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "index": 2,
+                    "params": "8gEDmAEI",
+                    "videoId": "zmyyJCSMdcg",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "playbackProgress": {
+               "musicPlaybackProgressRenderer": {
+                "durationText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "28 хв"
+                  }
+                 ]
+                },
+                "playbackProgressPercentage": 0,
+                "playbackProgressText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "28 хв"
+                  }
+                 ]
+                },
+                "playedText": {
+                 "runs": [
+                  {
+                   "text": " • "
+                  },
+                  {
+                   "text": "Відтворено",
+                   "textColor": 4294921797
+                  }
+                 ]
+                },
+                "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_3"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "9,9 тис. переглядів"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "11 лист."
+                }
+               ]
+              },
+              "thumbnail": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/zmyyJCSMdcg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nyMS4Xy5M2Ljfe_q6ZwCOthrIQBA",
+                   "width": 400
+                  },
+                  {
+                   "height": 479,
+                   "url": "https://i.ytimg.com/vi/zmyyJCSMdcg/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3nZgCyvi0h4BkqcMXgGzlEv972QRA",
+                   "width": 853
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                    }
+                   },
+                   "browseId": "MPEDzmyyJCSMdcg",
+                   "params": "ggMHmgEECgAQAg%3D%3D"
+                  }
+                 },
+                 "text": "Став тімлідом — що далі? 9 питань про делегування, фідбек і мотивацію команди"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "header": {
+            "musicCarouselShelfBasicHeaderRenderer": {
+             "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+             "moreContentButton": {
+              "buttonRenderer": {
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "UC3NDbeN0Jq_InNAhiJtvHcQ",
+                 "params": "6gPiAUdxWUJXcFlCQ3BNQkNpUjVkRjl3WVdkbFgzTnVZWEJ6YUc5MFgyMTFjMmxqWDNCaFoyVmZjbVZuYVc5dVlXd1NIMGt3TW1ReVptOHpNRlpuWTI5QlEzUTRSblF5UjFWME5EUmlVRTFKYUc4YVNnQUFkV3NBQVZWQkFBRlZRUUFCQUVaRmJYVnphV05mWkdWMFlXbHNYMkZ5ZEdsemRBQUJBVU1BQUFFQUFBRUJBRlZETTA1RVltVk9NRXB4WDBsdVRrRm9hVXAwZGtoalVRQUI4dHF6cWdvSFFBRklBRkNRQVE%3D"
+                }
+               },
+               "style": "STYLE_TEXT",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Більше"
+                 }
+                ]
+               }
+              }
+             },
+             "title": {
+              "runs": [
+               {
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UC3NDbeN0Jq_InNAhiJtvHcQ",
+                  "params": "6gPiAUdxWUJXcFlCQ3BNQkNpUjVkRjl3WVdkbFgzTnVZWEJ6YUc5MFgyMTFjMmxqWDNCaFoyVmZjbVZuYVc5dVlXd1NIMGt3TW1ReVptOHpNRlpuWTI5QlEzUTRSblF5UjFWME5EUmlVRTFKYUc4YVNnQUFkV3NBQVZWQkFBRlZRUUFCQUVaRmJYVnphV05mWkdWMFlXbHNYMkZ5ZEdsemRBQUJBVU1BQUFFQUFBRUJBRlZETTA1RVltVk9NRXB4WDBsdVRrRm9hVXAwZGtoalVRQUI4dHF6cWdvSFFBRklBRkNRQVE%3D"
+                 }
+                },
+                "text": "Найновіші серії"
+               }
+              ]
+             }
+            }
+           },
+           "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+           "numItemsPerColumn": "3"
+          }
+         },
+         {
+          "musicCarouselShelfRenderer": {
+           "contents": [
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "musicItemRendererDisplayPolicy": "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_DEFAULT",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                 }
+                },
+                "browseId": "MPSPPLPcgQFk9n9y9kc6MilJKf9EXhe_RbcpAu"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UC3NDbeN0Jq_InNAhiJtvHcQ"
+                  }
+                 },
+                 "text": "fwdays"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "playlistId": "PLPcgQFk9n9y9kc6MilJKf9EXhe_RbcpAu"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 226,
+                   "url": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w226-c-h226-k-c0x00ffffff-no-l90-rj",
+                   "width": 226
+                  },
+                  {
+                   "height": 544,
+                   "url": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+                   "width": 544
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                    }
+                   },
+                   "browseId": "MPSPPLPcgQFk9n9y9kc6MilJKf9EXhe_RbcpAu"
+                  }
+                 },
+                 "text": "Fwdays Tech Talks"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "header": {
+            "musicCarouselShelfBasicHeaderRenderer": {
+             "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+             "title": {
+              "runs": [
+               {
+                "text": "Подкасти"
+               }
+              ]
+             }
+            }
+           },
+           "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+          }
+         }
+        ]
+       }
+      },
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UC3NDbeN0Jq_InNAhiJtvHcQ",
+        "params": "EghmZWF0dXJlZA%3D%3D"
+       }
+      },
+      "selected": true,
+      "title": "Головна"
+     }
+    }
+   ]
+  }
+ },
+ "header": {
+  "musicVisualHeaderRenderer": {
+   "foregroundThumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "height": 60,
+        "url": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+        "width": 60
+       },
+       {
+        "height": 544,
+        "url": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+        "width": 544
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+    }
+   },
+   "subscriptionButton": {
+    "subscribeButtonRenderer": {
+     "channelId": "UC3NDbeN0Jq_InNAhiJtvHcQ",
+     "enabled": true,
+     "longSubscriberCountText": {
+      "runs": [
+       {
+        "text": "28,9 тис. підписників"
+       }
+      ]
+     },
+     "serviceEndpoints": [
+      {
+       "subscribeEndpoint": {
+        "channelIds": [
+         "UC3NDbeN0Jq_InNAhiJtvHcQ"
+        ],
+        "params": "EgIIHxgA"
+       }
+      },
+      {
+       "signalServiceEndpoint": {
+        "actions": [
+         {
+          "openPopupAction": {
+           "popup": {
+            "confirmDialogRenderer": {
+             "cancelButton": {
+              "buttonRenderer": {
+               "size": "SIZE_DEFAULT",
+               "style": "STYLE_TEXT",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Скасувати"
+                 }
+                ]
+               }
+              }
+             },
+             "confirmButton": {
+              "buttonRenderer": {
+               "serviceEndpoint": {
+                "unsubscribeEndpoint": {
+                 "channelIds": [
+                  "UC3NDbeN0Jq_InNAhiJtvHcQ"
+                 ]
+                }
+               },
+               "size": "SIZE_DEFAULT",
+               "style": "STYLE_BRAND",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Відписатися"
+                 }
+                ]
+               }
+              }
+             },
+             "dialogMessages": [
+              {
+               "runs": [
+                {
+                 "text": "Відписатися від каналу \""
+                },
+                {
+                 "text": "fwdays"
+                },
+                {
+                 "text": "\"?"
+                }
+               ]
+              }
+             ]
+            }
+           },
+           "popupType": "DIALOG"
+          }
+         }
+        ],
+        "signal": "CLIENT_SIGNAL"
+       }
+      }
+     ],
+     "shortSubscriberCountText": {
+      "runs": [
+       {
+        "text": "28,9 тис."
+       }
+      ]
+     },
+     "showPreferences": false,
+     "subscribeAccessibility": {},
+     "subscribed": false,
+     "subscribedButtonText": {
+      "runs": [
+       {
+        "text": "Ви підписалися"
+       }
+      ]
+     },
+     "subscriberCountText": {
+      "runs": [
+       {
+        "text": "28,9 тис."
+       }
+      ]
+     },
+     "subscriberCountWithUnsubscribeText": {
+      "runs": [
+       {
+        "text": "28,8 тис."
+       }
+      ]
+     },
+     "theme": {
+      "suppressIcon": true
+     },
+     "type": "FREE",
+     "unsubscribeAccessibility": {},
+     "unsubscribeButtonText": {
+      "runs": [
+       {
+        "text": "Відписатися"
+       }
+      ]
+     },
+     "unsubscribedButtonText": {
+      "runs": [
+       {
+        "text": "Підписатися"
+       }
+      ]
+     }
+    }
+   },
+   "thumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "height": 225,
+        "url": "https://yt3.googleusercontent.com/TzbWnEvQ-sSmoTr6zn1YQVV1v22KR6loWV8U5BuYB4iYK-2TKuB4FvetbjpZnFghMqo4K607=w540-h225-p-l90-rj",
+        "width": 540
+       },
+       {
+        "height": 1066,
+        "url": "https://yt3.googleusercontent.com/TzbWnEvQ-sSmoTr6zn1YQVV1v22KR6loWV8U5BuYB4iYK-2TKuB4FvetbjpZnFghMqo4K607=w2560-h1066-p-l90-rj",
+        "width": 2560
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+    }
+   },
+   "title": {
+    "runs": [
+     {
+      "text": "fwdays"
+     }
+    ]
+   }
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "androidPackage": "com.google.android.apps.youtube.music",
+   "appName": "YouTube Music",
+   "description": "Профіль • @placeholder",
+   "iosAppStoreId": "1017492454",
+   "ogType": "profile",
+   "siteName": "YouTube Music",
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 544,
+      "url": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "width": 544
+     }
+    ]
+   },
+   "title": "fwdays",
+   "twitterCardType": "summary",
+   "twitterSiteHandle": "@placeholder",
+   "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/@placeholder?feature=applinks",
+   "urlApplinksIos": "vnd.youtube.music://music.youtube.com/@placeholder?feature=applinks",
+   "urlApplinksWeb": "https://music.youtube.com/@placeholder?feature=applinks",
+   "urlCanonical": "https://music.youtube.com/@placeholder",
+   "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/@placeholder?feature=twitter-deep-link",
+   "urlTwitterIos": "vnd.youtube.music://music.youtube.com/@placeholder?feature=twitter-deep-link"
+  }
+ }
+}

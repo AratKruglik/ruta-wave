@@ -9,6 +9,8 @@ extension SearchSection.Kind {
         case .albums: "Albums"
         case .artists: "Artists"
         case .playlists: "Playlists"
+        case .podcasts: "Podcasts"
+        case .episodes: "Episodes"
         }
     }
 }
@@ -71,13 +73,15 @@ struct SearchScreen: View {
                 }
             } else {
                 switch SearchSection.Kind(filter: model.filter) {
-                case .albums, .artists, .playlists:
+                case .albums, .artists, .playlists, .podcasts:
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: Metrics.cardSize), spacing: Metrics.space16, alignment: .top)],
                         alignment: .leading, spacing: Metrics.space24
                     ) {
                         ForEach(0..<12, id: \.self) { _ in MusicCard(item: .placeholder) }
                     }
+                case .episodes:
+                    VStack(spacing: 0) { ForEach(0..<8, id: \.self) { _ in EpisodeRow(episode: .placeholder) } }
                 case .songs, .videos, .none: placeholderRows(8)
                 }
             }
@@ -151,7 +155,13 @@ struct SearchScreen: View {
                 }
             }
             .trackSelection($selection, songs: section.kind == .songs ? songs : [])
-        case .albums, .artists, .playlists:
+        case .episodes:
+            VStack(spacing: 0) {
+                ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
+                    if case .episode(let episode) = item { EpisodeRow(episode: episode) }
+                }
+            }
+        case .albums, .artists, .playlists, .podcasts:
             ShelfView(shelf: Shelf(title: nil, layout: .cards, items: section.items), onMore: { navigation.push(Route(target: $0)) }, pageMargin: padding)
         }
     }
@@ -167,7 +177,14 @@ struct SearchScreen: View {
     private func filtered(_ content: SearchModel.Content) -> some View {
         let items = content.items
         let songs = items.compactMap { if case .track(let song) = $0 { song } else { nil } }
-        if songs.count == items.count {
+        let episodes = items.compactMap { if case .episode(let episode) = $0 { episode } else { nil } }
+        if !episodes.isEmpty, episodes.count == items.count {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(episodes.enumerated()), id: \.offset) { index, episode in
+                    EpisodeRow(episode: episode).onAppear { prefetch(index, of: items.count) }
+                }
+            }
+        } else if songs.count == items.count {
             let order = songs.map(\.rowKey)
             LazyVStack(spacing: 0) {
                 ForEach(Array(songs.enumerated()), id: \.offset) { index, song in

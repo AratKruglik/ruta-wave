@@ -16,6 +16,26 @@ import Catalog
         #expect(artist.radio?.playlistId?.rawValue.hasPrefix("RD") == true)
     }
 
+    @Test func podcastChannelIsAnArtistPageWithEpisodeAndShowShelves() throws {
+        let channel = try ArtistPage(artist: Fixture.json("podcast-channel"))
+        #expect(channel.name == "fwdays")
+        #expect(channel.channelId == "UC3NDbeN0Jq_InNAhiJtvHcQ")
+        #expect(channel.isSubscribed == false)
+        #expect(channel.subscriberCountText != nil)
+        #expect(channel.shuffle == nil && channel.radio == nil && channel.description == nil)
+        #expect(channel.shelves.count == 2)
+        let episodes = channel.shelves[0]
+        #expect(episodes.items.count == 3)
+        #expect(episodes.items.allSatisfy { if case .episode = $0 { true } else { false } })
+        #expect(episodes.more?.browseId == "UC3NDbeN0Jq_InNAhiJtvHcQ")
+        #expect(episodes.more?.params != nil)
+        guard case .podcast(let show)? = channel.shelves[1].items.first, channel.shelves[1].items.count == 1 else {
+            Issue.record("expected one show")
+            return
+        }
+        #expect(show.browseId == "MPSPPLPcgQFk9n9y9kc6MilJKf9EXhe_RbcpAu")
+    }
+
     @Test func topSongsIsTheListShelfWithAPlaylistTarget() throws {
         let top = try #require(ArtistPage(artist: Fixture.json("artist")).shelves.first)
         #expect(top.title == "Top songs")

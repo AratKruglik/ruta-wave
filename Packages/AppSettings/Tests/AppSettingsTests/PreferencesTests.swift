@@ -160,6 +160,7 @@ struct PreferencesTests {
         #expect(!preferences.alwaysOnTop)
         #expect(preferences.showDislikeButton)
         #expect(!preferences.karaokeEnabled)
+        #expect(!preferences.usePodcastParticipantAsArtist)
     }
 
     @Test func playbackRepeatIsStoredAsItsPreferenceString() {
@@ -209,7 +210,7 @@ struct PreferencesTests {
             #expect(preferences.startingPage == page)
         }
         preferences.startingPage = "settings"
-        #expect(preferences.startingPage == "library", "an unknown value is refused, not stored")
+        #expect(preferences.startingPage == "podcasts", "an unknown value is refused, not stored")
         defaults.set("settings", forKey: "startingPage")
         #expect(preferences.startingPage == nil)
         preferences.startingPage = nil
@@ -222,7 +223,9 @@ struct PreferencesTests {
         preferences.alwaysOnTop = true
         preferences.showDislikeButton = false
         preferences.karaokeEnabled = true
+        preferences.usePodcastParticipantAsArtist = true
         #expect(preferences.karaokeEnabled)
+        #expect(preferences.usePodcastParticipantAsArtist)
         #expect(!preferences.resumeOnStart)
         #expect(preferences.alwaysOnTop)
         #expect(!preferences.showDislikeButton)

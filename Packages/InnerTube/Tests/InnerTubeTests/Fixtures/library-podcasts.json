@@ -1,0 +1,1087 @@
+{
+ "contents": {
+  "singleColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "gridRenderer": {
+           "itemSize": "COLLECTION_STYLE_ITEM_SIZE_SMALL",
+           "items": [
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "navigationEndpoint": {
+               "openPopupAction": {
+                "popup": {
+                 "menuPopupRenderer": {
+                  "items": [
+                   {
+                    "menuServiceItemRenderer": {
+                     "icon": {
+                      "iconType": "RSS"
+                     },
+                     "serviceEndpoint": {
+                      "commandExecutorCommand": {
+                       "commands": [
+                        {
+                         "openPopupAction": {
+                          "popup": {
+                           "flowRootRenderer": {
+                            "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                            "steps": [
+                             {
+                              "flowStepRenderer": {
+                               "content": {
+                                "musicAddByUrlDialogViewModel": {
+                                 "addButtonViewModel": {
+                                  "buttonViewModel": {
+                                   "onTap": {
+                                    "innertubeCommand": {
+                                     "commandExecutorCommand": {
+                                      "commands": [
+                                       {
+                                        "getFlowCommand": {
+                                         "flowId": "FEmusic_podcasts_add_by_url",
+                                         "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                                         "flowStatePassingSpec": "FLOW_STATE_PASSING_SPEC_FULL_STATE",
+                                         "targetId": "add-by-url-target-id"
+                                        }
+                                       },
+                                       {
+                                        "addToToastAction": {
+                                         "item": {
+                                          "notificationTextRenderer": {
+                                           "successResponseText": {
+                                            "simpleText": "Триває додавання подкасту. Це може зайняти кілька хвилин."
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      ]
+                                     }
+                                    }
+                                   },
+                                   "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+                                   "title": "Додати",
+                                   "type": "BUTTON_VIEW_MODEL_TYPE_FILLED"
+                                  }
+                                 },
+                                 "disclaimer": {
+                                  "commandRuns": [
+                                   {
+                                    "length": 10,
+                                    "onTap": {
+                                     "innertubeCommand": {
+                                      "urlEndpoint": {
+                                       "target": "TARGET_NEW_WINDOW",
+                                       "url": "https://support.google.com/youtubemusic/answer/13946190?nohelpkit=1"
+                                      }
+                                     }
+                                    },
+                                    "startIndex": 216
+                                   }
+                                  ],
+                                  "content": "Ви додаєте подкаст, розміщений на сторонній платформі, у свою бібліотеку YouTube Music. Він може не відповідати правилам спільноти YouTube. Запустивши подкаст зі сторонньої платформи, ви передасте їй свою ІР-адресу. Докладніше",
+                                  "styleRuns": [
+                                   {
+                                    "fontColor": 4289374890,
+                                    "length": 215,
+                                    "startIndex": 0
+                                   },
+                                   {
+                                    "fontColor": 4282296063,
+                                    "length": 10,
+                                    "startIndex": 216
+                                   }
+                                  ]
+                                 },
+                                 "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                                 "placeholderText": "https://www.example.org/podcast.xml",
+                                 "prompt": "Введіть URL-адресу RSS-фіду"
+                                }
+                               },
+                               "screenLoggingData": {
+                                "screenVeType": 198305
+                               },
+                               "stepId": "add_by_url-step1"
+                              }
+                             }
+                            ],
+                            "targetId": "add-by-url-target-id"
+                           }
+                          },
+                          "popupType": "DIALOG",
+                          "reusePopup": true
+                         }
+                        },
+                        {
+                         "entityUpdateCommand": {
+                          "entityBatchUpdate": {
+                           "mutations": [
+                            {
+                             "entityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                             "payload": {
+                              "flowStateEntity": {
+                               "currentStepId": "add_by_url-step1",
+                               "key": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D"
+                              }
+                             },
+                             "type": "ENTITY_MUTATION_TYPE_REPLACE"
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     "text": {
+                      "simpleText": "Додати RSS-фід"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "popupType": "DIALOG",
+                "reusePopup": true
+               }
+              },
+              "subtitle": {},
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 210,
+                   "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/placeholder email",
+                   "width": 210
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "openPopupAction": {
+                   "popup": {
+                    "menuPopupRenderer": {
+                     "items": [
+                      {
+                       "menuServiceItemRenderer": {
+                        "icon": {
+                         "iconType": "RSS"
+                        },
+                        "serviceEndpoint": {
+                         "commandExecutorCommand": {
+                          "commands": [
+                           {
+                            "openPopupAction": {
+                             "popup": {
+                              "flowRootRenderer": {
+                               "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                               "steps": [
+                                {
+                                 "flowStepRenderer": {
+                                  "content": {
+                                   "musicAddByUrlDialogViewModel": {
+                                    "addButtonViewModel": {
+                                     "buttonViewModel": {
+                                      "onTap": {
+                                       "innertubeCommand": {
+                                        "commandExecutorCommand": {
+                                         "commands": [
+                                          {
+                                           "getFlowCommand": {
+                                            "flowId": "FEmusic_podcasts_add_by_url",
+                                            "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                                            "flowStatePassingSpec": "FLOW_STATE_PASSING_SPEC_FULL_STATE",
+                                            "targetId": "add-by-url-target-id"
+                                           }
+                                          },
+                                          {
+                                           "addToToastAction": {
+                                            "item": {
+                                             "notificationTextRenderer": {
+                                              "successResponseText": {
+                                               "simpleText": "Триває додавання подкасту. Це може зайняти кілька хвилин."
+                                              }
+                                             }
+                                            }
+                                           }
+                                          }
+                                         ]
+                                        }
+                                       }
+                                      },
+                                      "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+                                      "title": "Додати",
+                                      "type": "BUTTON_VIEW_MODEL_TYPE_FILLED"
+                                     }
+                                    },
+                                    "disclaimer": {
+                                     "commandRuns": [
+                                      {
+                                       "length": 10,
+                                       "onTap": {
+                                        "innertubeCommand": {
+                                         "urlEndpoint": {
+                                          "target": "TARGET_NEW_WINDOW",
+                                          "url": "https://support.google.com/youtubemusic/answer/13946190?nohelpkit=1"
+                                         }
+                                        }
+                                       },
+                                       "startIndex": 216
+                                      }
+                                     ],
+                                     "content": "Ви додаєте подкаст, розміщений на сторонній платформі, у свою бібліотеку YouTube Music. Він може не відповідати правилам спільноти YouTube. Запустивши подкаст зі сторонньої платформи, ви передасте їй свою ІР-адресу. Докладніше",
+                                     "styleRuns": [
+                                      {
+                                       "fontColor": 4289374890,
+                                       "length": 215,
+                                       "startIndex": 0
+                                      },
+                                      {
+                                       "fontColor": 4282296063,
+                                       "length": 10,
+                                       "startIndex": 216
+                                      }
+                                     ]
+                                    },
+                                    "flowStateEntityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                                    "placeholderText": "https://www.example.org/podcast.xml",
+                                    "prompt": "Введіть URL-адресу RSS-фіду"
+                                   }
+                                  },
+                                  "screenLoggingData": {
+                                   "screenVeType": 198305
+                                  },
+                                  "stepId": "add_by_url-step1"
+                                 }
+                                }
+                               ],
+                               "targetId": "add-by-url-target-id"
+                              }
+                             },
+                             "popupType": "DIALOG",
+                             "reusePopup": true
+                            }
+                           },
+                           {
+                            "entityUpdateCommand": {
+                             "entityBatchUpdate": {
+                              "mutations": [
+                               {
+                                "entityKey": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D",
+                                "payload": {
+                                 "flowStateEntity": {
+                                  "currentStepId": "add_by_url-step1",
+                                  "key": "Eh9hZGQtYnktdXJsLWZsb3ctc3RhdGUtZW50aXR5LWlkIPwBKAE%3D"
+                                 }
+                                },
+                                "type": "ENTITY_MUTATION_TYPE_REPLACE"
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          ]
+                         }
+                        },
+                        "text": {
+                         "simpleText": "Додати RSS-фід"
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   "popupType": "DIALOG",
+                   "reusePopup": true
+                  }
+                 },
+                 "text": "Додати подкаст"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                 }
+                },
+                "browseId": "VLRDPN"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "Створено автоматично"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "5 серій"
+                }
+               ]
+              },
+              "subtitleBadges": [
+               {
+                "musicInlineBadgeRenderer": {
+                 "icon": {
+                  "iconType": "KEEP"
+                 }
+                }
+               }
+              ],
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "playlistId": "RDPN"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 192,
+                   "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/new-episodes-delhi-192.png",
+                   "width": 192
+                  },
+                  {
+                   "height": 576,
+                   "url": "https://www.gstatic.com/youtube/media/ytm/images/pbg/new-episodes-delhi-576.png",
+                   "width": 576
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                    }
+                   },
+                   "browseId": "VLRDPN"
+                  }
+                 },
+                 "text": "Нові випуски"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "musicItemRendererDisplayPolicy": "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_DEFAULT",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                 }
+                },
+                "browseId": "MPSPPLwj_3ikgO3CJ2h89RxKvgGBo2g7L6RULh"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UC6If-LcFxUDJhgL9dmB8oMA"
+                  }
+                 },
+                 "text": "DOU"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "playlistId": "PLwj_3ikgO3CJ2h89RxKvgGBo2g7L6RULh"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 226,
+                   "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w226-c-h226-k-c0x00ffffff-no-l90-rj",
+                   "width": 226
+                  },
+                  {
+                   "height": 544,
+                   "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+                   "width": 544
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                    }
+                   },
+                   "browseId": "MPSPPLwj_3ikgO3CJ2h89RxKvgGBo2g7L6RULh"
+                  }
+                 },
+                 "text": "DOU News"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "musicItemRendererDisplayPolicy": "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_DEFAULT",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                 }
+                },
+                "browseId": "MPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UC6If-LcFxUDJhgL9dmB8oMA"
+                  }
+                 },
+                 "text": "DOU"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 226,
+                   "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w226-c-h226-k-c0x00ffffff-no-l90-rj",
+                   "width": 226
+                  },
+                  {
+                   "height": 544,
+                   "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+                   "width": 544
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                    }
+                   },
+                   "browseId": "MPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": "DOU Podcast"
+                }
+               ]
+              }
+             }
+            }
+           ]
+          }
+         }
+        ],
+        "header": {
+         "musicSideAlignedItemRenderer": {
+          "endItems": [
+           {
+            "musicSortFilterButtonRenderer": {
+             "icon": {
+              "iconType": "CHEVRON_DOWN"
+             },
+             "menu": {
+              "musicMultiSelectMenuRenderer": {
+               "formEntityKey": "Ek9QQUdFX1RZUEVfTElCUkFSWV9MQU5ESU5HX1BBR0UtUEFHRV9UWVBFX0xJQlJBUllfUE9EQ0FTVF9TVUJTQ1JJUFRJT05fTElTVF9QQUdFIJABKAE%3D",
+               "options": [
+                {
+                 "musicMultiSelectMenuItemRenderer": {
+                  "formItemEntityKey": "EocBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0FEREVEX1RJTUVTVEFNUF9Tb3J0U3BlY19PcmRlcl9ERVNDRU5ESU5HIJEBKAE%3D",
+                  "selectedCommand": {
+                   "commandExecutorCommand": {
+                    "commands": [
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EocBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0FEREVEX1RJTUVTVEFNUF9Tb3J0U3BlY19PcmRlcl9ERVNDRU5ESU5HIJEBKAE%3D",
+                       "newCheckedState": true
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoMBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0RFU0NFTkRJTkcgkQEoAQ%3D%3D",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoIBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0FTQ0VORElORyCRASgB",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "browseSectionListReloadEndpoint": {
+                       "continuation": {
+                        "reloadContinuationData": {
+                         "continuation": "PLACEHOLDER_CONTINUATION_1",
+                         "showSpinnerOverlay": true
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "selectedIcon": {
+                   "iconType": "CHECK"
+                  },
+                  "title": {
+                   "runs": [
+                    {
+                     "text": "Останні збережені"
+                    }
+                   ]
+                  }
+                 }
+                },
+                {
+                 "musicMultiSelectMenuItemRenderer": {
+                  "formItemEntityKey": "EoIBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0FTQ0VORElORyCRASgB",
+                  "selectedCommand": {
+                   "commandExecutorCommand": {
+                    "commands": [
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoMBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0RFU0NFTkRJTkcgkQEoAQ%3D%3D",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoIBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0FTQ0VORElORyCRASgB",
+                       "newCheckedState": true
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EocBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0FEREVEX1RJTUVTVEFNUF9Tb3J0U3BlY19PcmRlcl9ERVNDRU5ESU5HIJEBKAE%3D",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "browseSectionListReloadEndpoint": {
+                       "continuation": {
+                        "reloadContinuationData": {
+                         "continuation": "PLACEHOLDER_CONTINUATION_2",
+                         "showSpinnerOverlay": true
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "selectedIcon": {
+                   "iconType": "CHECK"
+                  },
+                  "title": {
+                   "runs": [
+                    {
+                     "text": "Від А до Я"
+                    }
+                   ]
+                  }
+                 }
+                },
+                {
+                 "musicMultiSelectMenuItemRenderer": {
+                  "formItemEntityKey": "EoMBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0RFU0NFTkRJTkcgkQEoAQ%3D%3D",
+                  "selectedCommand": {
+                   "commandExecutorCommand": {
+                    "commands": [
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EocBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0FEREVEX1RJTUVTVEFNUF9Tb3J0U3BlY19PcmRlcl9ERVNDRU5ESU5HIJEBKAE%3D",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoIBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0FTQ0VORElORyCRASgB",
+                       "newCheckedState": false
+                      }
+                     },
+                     {
+                      "musicCheckboxFormItemMutatedCommand": {
+                       "formItemEntityKey": "EoMBUEFHRV9UWVBFX0xJQlJBUllfTEFORElOR19QQUdFLVBBR0VfVFlQRV9MSUJSQVJZX1BPRENBU1RfU1VCU0NSSVBUSU9OX0xJU1RfUEFHRS1Tb3J0U3BlY19UeXBlX0VOVElUWV9OQU1FX1NvcnRTcGVjX09yZGVyX0RFU0NFTkRJTkcgkQEoAQ%3D%3D",
+                       "newCheckedState": true
+                      }
+                     },
+                     {
+                      "browseSectionListReloadEndpoint": {
+                       "continuation": {
+                        "reloadContinuationData": {
+                         "continuation": "PLACEHOLDER_CONTINUATION_3",
+                         "showSpinnerOverlay": true
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "selectedIcon": {
+                   "iconType": "CHECK"
+                  },
+                  "title": {
+                   "runs": [
+                    {
+                     "text": "Від Я до А"
+                    }
+                   ]
+                  }
+                 }
+                }
+               ],
+               "title": {
+                "musicMenuTitleRenderer": {
+                 "primaryText": {
+                  "runs": [
+                   {
+                    "text": "Порядок сортування"
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             "title": {
+              "runs": [
+               {
+                "text": "Останні збережені"
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "startItems": [
+           {
+            "chipCloudRenderer": {
+             "chips": [
+              {
+               "chipCloudChipRenderer": {
+                "icon": {
+                 "iconType": "CLOSE"
+                },
+                "isSelected": true,
+                "navigationEndpoint": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_landing"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_landing"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "onDeselectedCommand": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_landing"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_landing"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "uniqueId": "Очистити фільтри"
+               }
+              },
+              {
+               "chipCloudChipRenderer": {
+                "isSelected": true,
+                "navigationEndpoint": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_non_music_audio_list"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_non_music_audio_list"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "onDeselectedCommand": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_landing"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_landing"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "text": {
+                 "runs": [
+                  {
+                   "text": "Подкасти"
+                  }
+                 ]
+                },
+                "uniqueId": "Подкасти"
+               }
+              },
+              {
+               "chipCloudChipRenderer": {
+                "isSelected": false,
+                "navigationEndpoint": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_non_music_audio_channels_list",
+                     "params": "ggMCCAQ%3D"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_non_music_audio_channels_list",
+                       "params": "ggMCCAQ%3D"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "onDeselectedCommand": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "browseEndpoint": {
+                     "browseId": "FEmusic_library_non_music_audio_list"
+                    }
+                   },
+                   {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                     "command": {
+                      "browseEndpoint": {
+                       "browseId": "FEmusic_library_non_music_audio_list"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "text": {
+                 "runs": [
+                  {
+                   "text": "Канали"
+                  }
+                 ]
+                },
+                "uniqueId": "Канали"
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      "endpoint": {
+       "commandExecutorCommand": {
+        "commands": [
+         {
+          "musicLibraryPersistLaunchNavigationCommand": {
+           "command": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_library_landing"
+            }
+           }
+          }
+         },
+         {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_LIBRARY_CONTENT_LANDING_PAGE"
+            }
+           },
+           "browseId": "FEmusic_library_landing"
+          }
+         }
+        ]
+       }
+      },
+      "selected": true,
+      "tabIdentifier": "FEmusic_library_landing",
+      "title": "Бібліотека"
+     }
+    },
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "continuations": [
+         {
+          "reloadContinuationData": {
+           "continuation": "PLACEHOLDER_CONTINUATION_4"
+          }
+         }
+        ]
+       }
+      },
+      "endpoint": {
+       "commandExecutorCommand": {
+        "commands": [
+         {
+          "musicLibraryPersistLaunchNavigationCommand": {
+           "command": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_offline"
+            }
+           }
+          }
+         },
+         {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_DOWNLOADS_CONTENT_LANDING_PAGE"
+            }
+           },
+           "browseId": "FEmusic_offline"
+          }
+         }
+        ]
+       }
+      },
+      "selected": false,
+      "tabIdentifier": "FEmusic_offline",
+      "title": "Завантаження"
+     }
+    }
+   ]
+  }
+ }
+}

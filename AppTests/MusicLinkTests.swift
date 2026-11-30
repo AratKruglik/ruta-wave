@@ -26,7 +26,17 @@ struct MusicLinkTests {
         ("rutawave://search?q=%20daft%20punk%0A", .route(.search(query: "daft punk", filter: nil))),
         ("rutawave://search?q=daft+punk", .route(.search(query: "daft punk", filter: nil))),
         ("https://music.youtube.com/podcast/PCx", .openInBrowser(URL(string: "https://music.youtube.com/podcast/PCx")!)),
-        ("https://music.youtube.com/browse/MPSPabc", .openInBrowser(URL(string: "https://music.youtube.com/browse/MPSPabc")!)),
+        ("https://music.youtube.com/browse/MPSPabc", .route(.podcast(browseId: "MPSPabc"))),
+        ("https://music.youtube.com/browse/MPED12345678901", .play(WatchTarget(videoId: "12345678901"))),
+        ("https://music.youtube.com/podcast/MPSPabc", .route(.podcast(browseId: "MPSPabc"))),
+        ("https://music.youtube.com/podcast/PLabc", .route(.podcast(browseId: "MPSPPLabc"))),
+        ("https://music.youtube.com/podcast/PLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", .route(.podcast(browseId: "MPSPPLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))),
+        ("https://music.youtube.com/podcast/PLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", .openInBrowser(URL(string: "https://music.youtube.com/podcast/PLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")!)),
+        ("https://music.youtube.com/browse/VLSE", .section(.podcasts)),
+        ("https://music.youtube.com/playlist?list=SE", .section(.podcasts)),
+        ("https://music.youtube.com/browse/FEmusic_library_non_music_audio_list", .section(.podcasts)),
+        ("https://music.youtube.com/browse/FEmusic_library_non_music_audio_channels_list", .section(.podcasts)),
+        ("https://music.youtube.com/podcast/12345678901", .play(WatchTarget(videoId: "12345678901"))),
     ])
     func accepts(_ string: String, expected: MusicLink) {
         #expect(link(string) == expected)
@@ -49,6 +59,7 @@ struct MusicLinkTests {
         "rutawave://playlist",
         "rutawave://browse/%2e%2e",
         "rutawave://browse/FEunknown",
+        "rutawave://browse/MPEDbad",
         "rutawave://browse/VLPL1/extra",
         "rutawave://channel/abc",
         "rutawave://search",

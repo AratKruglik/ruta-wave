@@ -23,6 +23,8 @@ public final class PlayerEngine {
     public private(set) var isAd = false
     public private(set) var isBuffering = false
     /// Set by the app: the engine has no InnerTube dependency, so a like is written through this closure.
+    /// Applies from the next song. Off (the default) names the channel owner as the artist of a podcast episode, on names the show.
+    @ObservationIgnored public var usePodcastParticipantAsArtist = false
     @ObservationIgnored public var rate: (@MainActor (_ videoId: VideoID, _ status: LikeStatus) async throws -> Void)?
 
     @ObservationIgnored private var continuations: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
@@ -484,7 +486,7 @@ public final class PlayerEngine {
         let origin = message.frameInfo.securityOrigin
         guard PlayerRules.isTrustedMessage(
             isMainFrame: message.frameInfo.isMainFrame, scheme: origin.protocol, host: origin.host, port: origin.port),
-            let decoded = BridgeMessage.decode(message.body) else { return }
+            let decoded = BridgeMessage.decode(message.body, usePodcastParticipantAsArtist: usePodcastParticipantAsArtist) else { return }
         _ = handle(decoded)
     }
 
