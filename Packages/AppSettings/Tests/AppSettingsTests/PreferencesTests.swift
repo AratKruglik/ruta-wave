@@ -176,9 +176,10 @@ struct PreferencesTests {
 
     @Test func lastPlaybackRefusesInvalidIdsAndPositions() {
         let (preferences, defaults) = makePreferences()
-        preferences.lastPlayback = LastPlayback(videoId: "a b", playlistId: nil, elapsed: 1)
+        defaults.set("a b", forKey: "lastVideoId")
         #expect(preferences.lastPlayback == nil)
-        preferences.lastPlayback = LastPlayback(videoId: "abc", playlistId: "PL/../x", elapsed: -5)
+        preferences.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: -5)
+        defaults.set("PL/../x", forKey: "lastPlaylistId")
         #expect(preferences.lastPlayback == LastPlayback(videoId: "abc", playlistId: nil, elapsed: 0))
         preferences.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: .nan)
         #expect(preferences.lastPlayback?.elapsed == 0)

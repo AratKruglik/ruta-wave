@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import OSLog
 import Playback
+import SharedKernel
 import WebKit
 
 @MainActor @Observable
@@ -29,17 +30,17 @@ public final class PlayerEngine {
     @ObservationIgnored var isEphemeral = true
     @ObservationIgnored private let isReachable: @Sendable (URL) async -> Bool
     @ObservationIgnored private let playerTimeout: Duration
-    @ObservationIgnored var target: (videoId: String, playlistId: String?)?
+    @ObservationIgnored var target: (videoId: VideoID, playlistId: PlaylistID?)?
     @ObservationIgnored var position: TimeInterval = 0
     @ObservationIgnored var attempts = 0
     @ObservationIgnored var resumeAt: TimeInterval?
     // Every page load brings back the volume the page's player bar stored, not the one set through the player.
     @ObservationIgnored var requestedVolume: Double?
-    @ObservationIgnored var resumeQueue: [String] = []
+    @ObservationIgnored var resumeQueue: [VideoID] = []
     /// Set by `resume`: the page autoplays every load, so playback is paused until the user starts it.
     @ObservationIgnored var holdsPause = false
     // InnerTube writes the like; the hidden page keeps reporting its stale status for that track.
-    @ObservationIgnored var ratedLike: (videoId: String, status: LikeStatus)?
+    @ObservationIgnored var ratedLike: (videoId: VideoID, status: LikeStatus)?
     @ObservationIgnored var watchdog: Task<Void, Never>?
     @ObservationIgnored var committedAt: ContinuousClock.Instant?
     @ObservationIgnored private var loadGeneration = 0
@@ -138,7 +139,7 @@ public final class PlayerEngine {
         emit(.stopped)
     }
 
-    public func load(videoId: String, playlistId: String?) {
+    public func load(videoId: VideoID, playlistId: PlaylistID?) {
         guard let webView else {
             Self.log.error("load ignored: player not started")
             return
@@ -156,7 +157,7 @@ public final class PlayerEngine {
     }
 
     /// Like `load`, but the track stays paused at `time` instead of playing from the start.
-    public func resume(videoId: String, playlistId: String?, at time: TimeInterval) {
+    public func resume(videoId: VideoID, playlistId: PlaylistID?, at time: TimeInterval) {
         load(videoId: videoId, playlistId: playlistId)
         guard target?.videoId == videoId else { return }
         if time.isFinite, time > 0 { resumeAt = time }
@@ -219,7 +220,7 @@ public final class PlayerEngine {
         }
         Task {
             do {
-                try await rate(videoId, status)
+                try await rate(videoId.rawValue, status)
                 ratedLike = (videoId, status)
                 guard song?.videoId == videoId else { return }
                 like = status
@@ -367,7 +368,7 @@ public final class PlayerEngine {
         if let resume = resumeAt {
             resumeAt = nil
             if newSong.videoId == target?.videoId { send(.seek(to: resume)) }
-            if !resumeQueue.isEmpty, let webView, isReady { run(("append", [resumeQueue]), in: webView) }
+            if !resumeQueue.isEmpty, let webView, isReady { run(("append", [resumeQueue.map(\.rawValue)]), in: webView) }
             resumeQueue = []
         } else {
             attempts = 0

@@ -1,10 +1,11 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 @testable import PlayerEngine
 
 struct BridgeCallTests {
-    private func item(_ id: String, current: Bool = false, setId: String? = nil) -> QueueEntry {
+    private func item(_ id: VideoID, current: Bool = false, setId: String? = nil) -> QueueEntry {
         QueueEntry(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current, playlistSetVideoId: setId)
     }
 
@@ -76,12 +77,11 @@ struct BridgeCallTests {
         #expect(PlayerRules.bridgeCall(for: .moveQueueItem(from: 0, to: 3), queue: queue) == nil)
     }
 
-    @Test func enqueueValidatesTheID() throws {
+    @Test func enqueueSendsRawIdsWithinTheBatchLimit() throws {
         let call = try #require(PlayerRules.bridgeCall(for: .enqueue(videoIds: ["abc", "def"], playNext: true), queue: []))
         #expect(call.args[0] as? [String] == ["abc", "def"] && call.args[1] as? Bool == true)
-        #expect(PlayerRules.bridgeCall(for: .enqueue(videoIds: ["abc", "a&b"], playNext: false), queue: []) == nil)
         #expect(PlayerRules.bridgeCall(for: .enqueue(videoIds: [], playNext: false), queue: []) == nil)
-        let tooMany = (0...PlayerRules.maxRestoredQueueItems).map { "id\($0)" }
+        let tooMany = (0...PlayerRules.maxRestoredQueueItems).compactMap { VideoID("id\($0)") }
         #expect(PlayerRules.bridgeCall(for: .enqueue(videoIds: tooMany, playNext: false), queue: []) == nil)
     }
 

@@ -46,7 +46,7 @@ struct TrackRow: View {
     private var item: MusicItem { .track(song) }
     private var isCurrent: Bool { isCurrentRow ?? nowPlaying.isPlaying(item) }
     private var showsActions: Bool { isHovering || focus != nil || selection?.isSelected == true }
-    private var rating: Rating? { nowPlaying.rowRatings[song.videoId.rawValue] ?? knownRating }
+    private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating }
     private var durationText: String? { song.duration.map { PlaybackRules.formatDuration(TimeInterval($0.components.seconds)) } }
 
     private var height: CGFloat {
@@ -254,7 +254,7 @@ struct TrackRow: View {
             popover = .signIn(reason: String(localized: target == .like ? "Sign in to like songs" : "Sign in to dislike songs"))
             return
         }
-        nowPlaying.rate(videoId: song.videoId.rawValue, rating == target ? .indifferent : target)
+        nowPlaying.rate(videoId: song.videoId, rating == target ? .indifferent : target)
     }
 
     private var accessibilityLabel: String {

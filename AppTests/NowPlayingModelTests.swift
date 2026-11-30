@@ -56,11 +56,11 @@ private struct Harness {
     ) {
         let prefs = preferences ?? Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         self.preferences = prefs
-        var resolveQueue: (@MainActor (WatchTarget) async throws -> [String])?
+        var resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])?
         if let resolve {
             resolveQueue = { target in
                 let first = try await resolve(target)
-                return first.map { [$0] } ?? []
+                return first.flatMap(VideoID.init).map { [$0] } ?? []
             }
         }
         model = NowPlayingModel(
@@ -82,7 +82,7 @@ private struct Harness {
     }
 }
 
-private func item(_ id: String, current: Bool) -> QueueEntry {
+private func item(_ id: VideoID, current: Bool) -> QueueEntry {
     QueueEntry(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current)
 }
 
@@ -97,7 +97,7 @@ private final class FailSwitch {
     var isOn = true
 }
 
-private func song(_ id: String) -> SongInfo {
+private func song(_ id: VideoID) -> SongInfo {
     SongInfo(videoId: id, title: "T", artist: "A", duration: 1, url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
 }
 
@@ -619,7 +619,7 @@ struct NowPlayingModelTests {
 
     @Test func enqueueingNothingSendsNothing() {
         let h = Harness()
-        h.model.enqueue([String](), playNext: false)
+        h.model.enqueue([VideoID](), playNext: false)
         #expect(h.player.sent.isEmpty)
     }
 
@@ -801,7 +801,7 @@ struct NowPlayingModelTests {
             return nextResponse(for: target.videoId?.rawValue ?? "", lyrics: nil, related: nil)
         })
         var albums: [String] = []
-        h.model.albumChanged = { videoId, _ in albums.append(videoId) }
+        h.model.albumChanged = { videoId, _ in albums.append(videoId.rawValue) }
         await h.start()
         h.player.song = song("a")
         h.player.emit(.songChanged(song("a")))
@@ -935,7 +935,7 @@ struct NetworkRecoveryTests {
 
 @MainActor
 struct ResumeOnStartTests {
-    private func playing(_ id: String, playlistId: String? = "PL1") -> SongInfo {
+    private func playing(_ id: VideoID, playlistId: PlaylistID? = "PL1") -> SongInfo {
         SongInfo(videoId: id, title: "T", artist: "A", duration: 300, playlistId: playlistId,
                  url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
     }

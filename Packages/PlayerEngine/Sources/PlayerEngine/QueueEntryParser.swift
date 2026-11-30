@@ -17,11 +17,11 @@ extension QueueEntry {
     private static let maxSetIdLength = 128
 
     static func make(_ raw: Raw) -> QueueEntry? {
-        guard VideoID(raw.videoId) != nil, (raw.setId?.count ?? 0) <= maxSetIdLength else { return nil }
+        guard let videoId = VideoID(raw.videoId), (raw.setId?.count ?? 0) <= maxSetIdLength else { return nil }
         // A live stream or a localized label has no m:ss length; the row still counts, or every later index would shift.
         let duration = raw.length.flatMap(PlayerRules.parseDuration) ?? 0
         return QueueEntry(
-            videoId: raw.videoId,
+            videoId: videoId,
             title: String(decoding: raw.title.utf8.prefix(maxNameBytes), as: UTF8.self),
             artist: String(decoding: raw.artist.utf8.prefix(maxNameBytes), as: UTF8.self),
             artworkURL: raw.artwork.flatMap(PlayerRules.artworkURL(from:)),

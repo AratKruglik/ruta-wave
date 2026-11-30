@@ -1,11 +1,12 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 @testable import PlayerEngine
 
 @MainActor
 struct RecoveryTests {
-    private func makeSong(_ id: String = "abc") -> SongInfo {
+    private func makeSong(_ id: VideoID = "abc") -> SongInfo {
         SongInfo(videoId: id, title: "T", artist: "A", album: nil, artworkURL: nil, duration: 100,
                  elapsed: 0, isPaused: false, playlistId: "PL1", url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
     }

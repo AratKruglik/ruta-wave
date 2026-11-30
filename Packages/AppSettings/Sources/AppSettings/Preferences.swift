@@ -103,20 +103,20 @@ public struct Preferences: @unchecked Sendable {
     /// so this is cleared whenever the signed-in account changes.
     public var lastPlayback: LastPlayback? {
         get {
-            guard let videoId = defaults.string(forKey: Key.lastVideoId).flatMap({ VideoID($0)?.rawValue }) else { return nil }
+            guard let videoId = defaults.string(forKey: Key.lastVideoId).flatMap(VideoID.init) else { return nil }
             let elapsed = defaults.double(forKey: Key.lastElapsed)
             return LastPlayback(
-                videoId: videoId, playlistId: defaults.string(forKey: Key.lastPlaylistId).flatMap { PlaylistID($0)?.rawValue },
+                videoId: videoId, playlistId: defaults.string(forKey: Key.lastPlaylistId).flatMap(PlaylistID.init),
                 elapsed: elapsed.isFinite && elapsed > 0 ? elapsed : 0)
         }
         nonmutating set {
-            guard let newValue, VideoID(newValue.videoId) != nil else {
+            guard let newValue else {
                 for key in [Key.lastVideoId, Key.lastPlaylistId, Key.lastElapsed] { defaults.removeObject(forKey: key) }
                 return
             }
-            defaults.set(newValue.videoId, forKey: Key.lastVideoId)
-            if let playlistId = newValue.playlistId.flatMap({ PlaylistID($0)?.rawValue }) {
-                defaults.set(playlistId, forKey: Key.lastPlaylistId)
+            defaults.set(newValue.videoId.rawValue, forKey: Key.lastVideoId)
+            if let playlistId = newValue.playlistId {
+                defaults.set(playlistId.rawValue, forKey: Key.lastPlaylistId)
             } else {
                 defaults.removeObject(forKey: Key.lastPlaylistId)
             }
@@ -249,12 +249,12 @@ public struct Preferences: @unchecked Sendable {
 }
 
 public struct LastPlayback: Sendable, Equatable {
-    public var videoId: String
-    public var playlistId: String?
+    public var videoId: VideoID
+    public var playlistId: PlaylistID?
     /// Seconds into the track.
     public var elapsed: TimeInterval
 
-    public init(videoId: String, playlistId: String?, elapsed: TimeInterval) {
+    public init(videoId: VideoID, playlistId: PlaylistID?, elapsed: TimeInterval) {
         self.videoId = videoId
         self.playlistId = playlistId
         self.elapsed = elapsed

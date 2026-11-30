@@ -1,7 +1,8 @@
 import Foundation
+import SharedKernel
 
 public struct SongInfo: Equatable, Sendable {
-    public let videoId: String
+    public let videoId: VideoID
     public let title: String
     public let artist: String
     public let album: String?
@@ -9,12 +10,12 @@ public struct SongInfo: Equatable, Sendable {
     public let duration: TimeInterval
     public let elapsed: TimeInterval
     public let isPaused: Bool
-    public let playlistId: String?
+    public let playlistId: PlaylistID?
     public let url: URL
 
     public init(
-        videoId: String, title: String, artist: String, album: String? = nil, artworkURL: URL? = nil,
-        duration: TimeInterval, elapsed: TimeInterval = 0, isPaused: Bool = false, playlistId: String? = nil, url: URL
+        videoId: VideoID, title: String, artist: String, album: String? = nil, artworkURL: URL? = nil,
+        duration: TimeInterval, elapsed: TimeInterval = 0, isPaused: Bool = false, playlistId: PlaylistID? = nil, url: URL
     ) {
         self.videoId = videoId
         self.title = title

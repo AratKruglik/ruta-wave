@@ -1,7 +1,8 @@
 import Foundation
+import SharedKernel
 
 public struct QueueEntry: Sendable, Equatable {
-    public let videoId: String
+    public let videoId: VideoID
     public let title: String
     public let artist: String
     public let artworkURL: URL?
@@ -10,7 +11,7 @@ public struct QueueEntry: Sendable, Equatable {
     /// The page's id for this row; queue edits send it so the page can refuse a row that moved.
     public let playlistSetVideoId: String?
 
-    public init(videoId: String, title: String, artist: String, artworkURL: URL?, duration: TimeInterval, isCurrent: Bool,
+    public init(videoId: VideoID, title: String, artist: String, artworkURL: URL?, duration: TimeInterval, isCurrent: Bool,
                 playlistSetVideoId: String? = nil) {
         self.videoId = videoId
         self.title = title

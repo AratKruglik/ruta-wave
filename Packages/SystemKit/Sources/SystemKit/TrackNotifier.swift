@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import UniformTypeIdentifiers
 
 /// The seam to `UNUserNotificationCenter`, which only works inside an app bundle.
@@ -38,7 +39,7 @@ public final class TrackNotifier {
     }
 
     /// The track restored at launch counts as already announced.
-    public func skipRestored(videoId: String) {
+    public func skipRestored(videoId: VideoID) {
         state.announcedVideoId = videoId
     }
 

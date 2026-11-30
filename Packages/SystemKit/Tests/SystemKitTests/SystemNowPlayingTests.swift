@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import PlayerEngine
 import Testing
 
@@ -16,7 +17,7 @@ struct SystemNowPlayingTests {
         SystemNowPlaying(send: { recorder.sent.append($0) }, publish: { recorder.published.append($0) })
     }
 
-    private func song(_ id: String) -> SongInfo {
+    private func song(_ id: VideoID) -> SongInfo {
         SongInfo(
             videoId: id, title: "T", artist: "A", artworkURL: URL(string: "https://i.ytimg.com/x.jpg"), duration: 100,
             url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)

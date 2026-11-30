@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 public enum PlayerCommand: Sendable, Equatable {
     case play, pause, togglePlay, next, previous
@@ -12,12 +13,12 @@ public enum PlayerCommand: Sendable, Equatable {
     case setLike(LikeStatus)
     /// An index refers to a position in the last `queueChanged`.
     case playQueueItem(index: Int)
-    case enqueue(videoIds: [String], playNext: Bool)
+    case enqueue(videoIds: [VideoID], playNext: Bool)
     case removeQueueItem(index: Int)
     case moveQueueItem(from: Int, to: Int)
-    case load(videoId: String, playlistId: String?)
+    case load(videoId: VideoID, playlistId: PlaylistID?)
     /// Loads a track and holds it paused at `at` seconds, for bringing back the last session at launch.
-    case resume(videoId: String, playlistId: String?, at: TimeInterval)
+    case resume(videoId: VideoID, playlistId: PlaylistID?, at: TimeInterval)
     /// Reloads the current target after a network outage, keeping position and queue. Does nothing without a target.
     case recover
 }

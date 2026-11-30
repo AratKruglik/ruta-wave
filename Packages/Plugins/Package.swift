@@ -11,11 +11,15 @@ let package = Package(
             name: "Plugins",
             dependencies: [
                 .product(name: "Playback", package: "Music"),
+                .product(name: "SharedKernel", package: "Music"),
                 .product(name: "AppSettings", package: "AppSettings"),
                 .product(name: "SystemKit", package: "SystemKit"),
             ]),
         .testTarget(
             name: "PluginsTests",
-            dependencies: ["Plugins", .product(name: "Playback", package: "Music"), .product(name: "SystemKit", package: "SystemKit")]),
+            dependencies: [
+                "Plugins", .product(name: "Playback", package: "Music"), .product(name: "SharedKernel", package: "Music"),
+                .product(name: "SystemKit", package: "SystemKit"),
+            ]),
     ]
 )

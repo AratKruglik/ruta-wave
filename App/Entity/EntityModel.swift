@@ -400,7 +400,7 @@ final class EntityModel {
     }
 
     /// Every track id for Like all: an album has them all, a playlist is paged to the end first.
-    func allTrackIds() async -> [String] {
+    func allTrackIds() async -> [VideoID] {
         guard !isRetired else { return [] }
         let captured = generation
         while let token = continuation {
@@ -408,9 +408,9 @@ final class EntityModel {
             append(page, requestedWith: token)
         }
         guard !isRetired, generation == captured, case .loaded(let content) = state else { return [] }
-        var ids: [String]
-        if case .album(let album) = content.entity { ids = album.tracks.map(\.track.videoId.rawValue) } else { ids = content.tracks.map(\.videoId.rawValue) }
-        var seenIds = Set<String>()
+        var ids: [VideoID]
+        if case .album(let album) = content.entity { ids = album.tracks.map(\.track.videoId) } else { ids = content.tracks.map(\.videoId) }
+        var seenIds = Set<VideoID>()
         ids = ids.filter { seenIds.insert($0).inserted }
         return ids
     }

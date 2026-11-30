@@ -2,6 +2,7 @@
 import Catalog
 import Playback
 import PlayerEngine
+import SharedKernel
 import SwiftUI
 
 struct PlayerDebugView: View {
@@ -79,7 +80,7 @@ private struct CommandGrid: View {
             HStack {
                 TextField("videoId", text: $videoId).accessibilityLabel("Video ID")
                 TextField("playlistId", text: $playlistId).accessibilityLabel("Playlist ID")
-                button("Load") { .load(videoId: videoId, playlistId: playlistId.isEmpty ? nil : playlistId) }
+                button("Load") { VideoID(videoId).map { .load(videoId: $0, playlistId: PlaylistID(playlistId)) } }
             }
             HStack {
                 button("Play") { .play }
@@ -110,15 +111,16 @@ private struct CommandGrid: View {
             }
             HStack {
                 TextField("videoId to enqueue", text: $enqueueId).accessibilityLabel("Video ID to enqueue")
-                button("Play next") { .enqueue(videoIds: [enqueueId], playNext: true) }
-                button("Add to end") { .enqueue(videoIds: [enqueueId], playNext: false) }
+                button("Play next") { VideoID(enqueueId).map { .enqueue(videoIds: [$0], playNext: true) } }
+                button("Add to end") { VideoID(enqueueId).map { .enqueue(videoIds: [$0], playNext: false) } }
             }
         }
         .textFieldStyle(.roundedBorder)
     }
 
-    private func button(_ title: String, command: @escaping () -> PlayerCommand) -> some View {
-        Button(title) { player.send(command()) }
+    // A typed id that fails the format check sends nothing.
+    private func button(_ title: String, command: @escaping () -> PlayerCommand?) -> some View {
+        Button(title) { if let command = command() { player.send(command) } }
             .accessibilityLabel(title)
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import Playback
+import SharedKernel
 import Testing
 
 @testable import SystemKit
@@ -30,7 +31,7 @@ actor FakePosting: NotificationPosting {
 
 @MainActor
 struct TrackNotifierTests {
-    private func song(_ id: String, title: String) -> SongInfo {
+    private func song(_ id: VideoID, title: String) -> SongInfo {
         SongInfo(
             videoId: id, title: title, artist: "A", artworkURL: URL(string: "https://i.ytimg.com/\(id).jpg"),
             duration: 200, url: URL(string: "https://music.youtube.com/watch?v=\(id)")!)
