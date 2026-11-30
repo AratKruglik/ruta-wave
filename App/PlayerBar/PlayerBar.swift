@@ -99,7 +99,9 @@ struct PlayerBar: View {
     private var nowPlayingInfo: some View {
         HStack(spacing: Metrics.space12) {
             Button { isPlayerPagePresented.toggle() } label: {
-                Artwork(url: player.song?.artworkURL, isVideo: isVideo)
+                ArtworkImage(
+                    url: player.song?.artworkURL, width: isVideo ? Metrics.videoArtworkWidth : Metrics.artworkSize,
+                    height: Metrics.artworkSize, cornerRadius: Metrics.radiusThumb, decodeSide: Metrics.playerArtworkMax)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -207,22 +209,6 @@ struct PlayerBar: View {
         case .all: Text("All")
         case .one: Text("One")
         }
-    }
-}
-
-private struct Artwork: View {
-    let url: URL?
-    let isVideo: Bool
-
-    var body: some View {
-        AsyncImage(url: url) { image in
-            image.resizable().scaledToFill()
-        } placeholder: {
-            Rectangle().fill(.surfaceFill)
-        }
-        .frame(width: isVideo ? Metrics.videoArtworkWidth : Metrics.artworkSize, height: Metrics.artworkSize)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusThumb))
-        .accessibilityHidden(true)
     }
 }
 

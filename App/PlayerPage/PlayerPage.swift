@@ -124,12 +124,12 @@ struct PlayerPage: View {
 
     private var artwork: some View {
         GeometryReader { proxy in
-            let isVideo = nowPlaying.details?.isVideo == true
+            let isVideo = currentDetails?.isVideo == true
             let side = max(min(proxy.size.width, proxy.size.height, Metrics.playerArtworkMax), 0)
             Button(action: nowPlaying.togglePlay) {
                 ArtworkImage(
                     url: nowPlaying.player.song?.artworkURL, width: side, height: isVideo ? side * 9 / 16 : side,
-                    cornerRadius: Metrics.radiusCover)
+                    cornerRadius: Metrics.radiusCover, decodeSide: Metrics.playerArtworkMax)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

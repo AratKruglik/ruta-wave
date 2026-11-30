@@ -5,7 +5,11 @@ import SwiftUI
 @MainActor
 final class ArtworkCache {
     static let shared = ArtworkCache()
-    private let cache = NSCache<NSString, NSImage>()
+    private let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.totalCostLimit = 128 << 20
+        return cache
+    }()
 
     func cachedImage(for url: URL, pixelSize: CGFloat) -> NSImage? {
         cache.object(forKey: Self.key(url, pixelSize))
@@ -16,7 +20,7 @@ final class ArtworkCache {
         if let cached = cache.object(forKey: key) { return cached }
         guard let decoded = await Self.download(url, maxPixel: pixelSize) else { return nil }
         let image = NSImage(cgImage: decoded, size: .zero)
-        cache.setObject(image, forKey: key)
+        cache.setObject(image, forKey: key, cost: decoded.bytesPerRow * decoded.height)
         return image
     }
 
@@ -46,6 +50,8 @@ struct ArtworkImage: View {
     var isCircle = false
     var cornerRadius = Metrics.radiusCard
     var placeholderSymbol = "music.note"
+    /// Decodes at this side (points) instead of the frame, so views of different sizes share one cache entry.
+    var decodeSide: CGFloat?
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,11 +59,14 @@ struct ArtworkImage: View {
     @State private var failed = false
     @State private var fadesIn = false
 
+    private var pixelSize: CGFloat { (decodeSide ?? max(width, height)) * displayScale }
+
     var body: some View {
+        let shown = image ?? url.flatMap { ArtworkCache.shared.cachedImage(for: $0, pixelSize: pixelSize) }
         ZStack {
             Rectangle().fill(.surfaceFill)
-            if let image {
-                Image(nsImage: image)
+            if let shown {
+                Image(nsImage: shown)
                     .resizable()
                     .scaledToFill()
                     .frame(width: width, height: height)
@@ -77,7 +86,6 @@ struct ArtworkImage: View {
             image = nil
             failed = false
             guard let url else { return }
-            let pixelSize = max(width, height) * displayScale
             if let cached = ArtworkCache.shared.cachedImage(for: url, pixelSize: pixelSize) {
                 image = cached
                 return
