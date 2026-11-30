@@ -52,7 +52,7 @@ private let allChips = [
 private func loader(
     _ calls: Calls, search: @escaping @Sendable (String, String?) async throws -> SearchResults,
     more: @escaping @Sendable (String) async throws -> Page<MusicItem> = { _ in Page(items: [], continuation: nil) },
-    subscribe: @escaping @Sendable (String, Bool) async throws -> Void = { _, _ in }
+    subscribe: @escaping @Sendable (ChannelID, Bool) async throws -> Void = { _, _ in }
 ) -> SearchLoader {
     SearchLoader(
         suggestions: { _ in SearchSuggestions() },

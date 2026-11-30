@@ -3,6 +3,7 @@ import AppSettings
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import Observation
 import Playback
 import SharedKernel
@@ -51,7 +52,7 @@ final class NowPlayingModel {
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
     @ObservationIgnored private let client: InnerTubeClient?
     @ObservationIgnored private let fetchNext: (@MainActor (WatchTarget) async throws -> WatchNext)?
-    @ObservationIgnored private let rateVideo: @MainActor (String, Rating) async throws -> Void
+    @ObservationIgnored private let rateVideo: @MainActor (VideoID, Rating) async throws -> Void
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
     @ObservationIgnored private var lastLoad: (key: String, at: ContinuousClock.Instant)?
@@ -63,7 +64,7 @@ final class NowPlayingModel {
         isSignedIn: @escaping @MainActor () -> Bool, client: InnerTubeClient?,
         resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
-        rateVideo: (@MainActor (String, Rating) async throws -> Void)? = nil,
+        rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,
         now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.now = now
@@ -196,7 +197,7 @@ final class NowPlayingModel {
         rowRatings[videoId] = rating
         Task { [weak self] in
             do {
-                try await client.rate(videoId: videoId.rawValue, rating)
+                try await client.rate(videoId: videoId, rating)
             } catch {
                 guard let self, ratingGeneration == captured else { return }
                 rowRatings[videoId] = previous
@@ -273,7 +274,7 @@ final class NowPlayingModel {
             for videoId in videoIds {
                 guard let self, ratingGeneration == captured else { return }
                 do {
-                    try await rateVideo(videoId.rawValue, rating)
+                    try await rateVideo(videoId, rating)
                     guard ratingGeneration == captured else { return }
                     rowRatings[videoId] = rating
                     done += 1

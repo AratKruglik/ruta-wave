@@ -2,6 +2,7 @@ import AppSettings
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import Playback
 import SharedKernel
 import Testing
@@ -51,7 +52,7 @@ private struct Harness {
     init(
         signedIn: Bool = false, preferences: Preferences? = nil,
         client: InnerTubeClient? = nil, resolve: (@MainActor (WatchTarget) async throws -> String?)? = nil,
-        clock: TestClock = TestClock(), rateVideo: (@MainActor (String, Rating) async throws -> Void)? = nil,
+        clock: TestClock = TestClock(), rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil
     ) {
         let prefs = preferences ?? Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)

@@ -1,7 +1,7 @@
 import AppSettings
 import Catalog
 import Foundation
-import InnerTube
+import Library
 import Testing
 
 private struct Failure: Error {}

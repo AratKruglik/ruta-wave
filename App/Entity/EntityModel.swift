@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import Observation
 import SharedKernel
 
@@ -200,7 +201,7 @@ final class EntityModel {
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId.rawValue, !subscribed)
+                try await loader.subscribe(channelId, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 update { $0.isSubscribed = subscribed }
@@ -217,11 +218,11 @@ final class EntityModel {
         let captured = generation
         Task { [loader] in
             do {
-                let added = try await loader.edit(browseId, [.add(videoId: song.videoId.rawValue)])
+                let added = try await loader.edit(browseId, [.add(videoId: song.videoId)])
                 guard generation == captured else { return }
                 var needsReload = false
                 update { content in
-                    if let row = added.first(where: { $0.videoId == song.videoId.rawValue }) {
+                    if let row = added.first(where: { $0.videoId == song.videoId }) {
                         let newSong = song.withPlaylistSetVideoId(row.setVideoId)
                         if seen.insert(newSong.rowKey).inserted { content.tracks.append(newSong) }
                     } else if !content.tracks.contains(where: { $0.videoId == song.videoId }) {
@@ -286,7 +287,7 @@ final class EntityModel {
         let captured = generation
         update { $0.tracks.removeAll { removedKeys.contains($0.rowKey) } }
         let edits = removed.compactMap { entry in
-            entry.element.playlistSetVideoId.map { PlaylistEdit.remove(videoId: entry.element.videoId.rawValue, setVideoId: $0) }
+            entry.element.playlistSetVideoId.map { PlaylistEdit.remove(videoId: entry.element.videoId, setVideoId: $0) }
         }
         let placements = Self.placements(of: removed.map(\.offset), in: before)
         Task { [weak self, loader] in
@@ -297,7 +298,7 @@ final class EntityModel {
                 let count = removed.count
                 toasts.show(
                     count == 1 ? "Removed from the playlist" : "Removed \(count) songs",
-                    undo: { [weak self] in self?.restore(removed.map(\.element.videoId.rawValue), placements: placements) })
+                    undo: { [weak self] in self?.restore(removed.map(\.element.videoId), placements: placements) })
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: before)
@@ -322,7 +323,7 @@ final class EntityModel {
 
     // Re-adding appends, so each row is moved before the row that followed it; rows that were last stay where the append put them.
     // The first-to-last order keeps rows that shared a successor in order.
-    private func restore(_ videoIds: [String], placements: [String?]) {
+    private func restore(_ videoIds: [VideoID], placements: [String?]) {
         guard case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [weak self, loader] in

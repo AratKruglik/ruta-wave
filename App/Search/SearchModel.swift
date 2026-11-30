@@ -1,5 +1,6 @@
 import Catalog
 import Observation
+import SharedKernel
 
 struct SearchSection: Equatable {
     enum Kind: CaseIterable { case songs, videos, albums, artists, playlists }
@@ -190,7 +191,7 @@ final class SearchModel {
         let captured = generation
         Task { [loader] in
             do {
-                try await loader.subscribe(channelId.rawValue, !subscribed)
+                try await loader.subscribe(channelId, !subscribed)
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 setSubscribed(subscribed)

@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import SharedKernel
 import Testing
 @testable import InnerTube
@@ -70,9 +71,6 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
             try await client.createPlaylist(title: String(repeating: "🎵", count: 151))
         }
         await #expect(throws: InnerTubeError.invalidArgument) { try await client.createPlaylist(title: " \n ") }
-        await #expect(throws: InnerTubeError.invalidArgument) {
-            try await client.createPlaylist(title: "x", videoIds: [""])
-        }
         #expect(script.requests.count == 1)
     }
 
@@ -135,8 +133,8 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
     }
 
     @Test(arguments: [
-        [], [PlaylistEdit.rename("  ")], [.rename(String(repeating: "a", count: 151))], [.add(videoId: "")],
-        [.remove(videoId: "v", setVideoId: "")], [.remove(videoId: "", setVideoId: "s")], [.move(setVideoId: "", before: nil)],
+        [], [PlaylistEdit.rename("  ")], [.rename(String(repeating: "a", count: 151))],
+        [.remove(videoId: "v", setVideoId: "")], [.move(setVideoId: "", before: nil)],
         [.move(setVideoId: "s", before: "")],
     ])
     func invalidEditsSendNothing(edits: [PlaylistEdit]) async {
@@ -173,11 +171,12 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
         #expect(script.requests.isEmpty)
     }
 
-    @Test func emptyIdsAreInvalid() async {
+    // Video and channel ids are typed, so only a playlist id can still arrive empty.
+    @Test func emptyPlaylistIdsAreInvalid() async {
         let script = Script([ok()])
         let client = script.client(credentials)
-        await #expect(throws: InnerTubeError.invalidArgument) { try await client.rate(videoId: "", .like) }
-        await #expect(throws: InnerTubeError.invalidArgument) { try await client.setSubscribed(true, channelId: "") }
+        await #expect(throws: InnerTubeError.invalidArgument) { try await client.rate(playlistId: "", .like) }
+        await #expect(throws: InnerTubeError.invalidArgument) { try await client.deletePlaylist("VL") }
         #expect(script.requests.isEmpty)
     }
 

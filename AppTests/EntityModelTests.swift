@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import SharedKernel
 import Testing
 
@@ -678,7 +679,7 @@ private final class Changes {
         draft.title = "Renamed"
         draft.privacy = .public
         #expect(await model.editDetails(draft))
-        #expect(calls.all == ["[InnerTube.PlaylistEdit.rename(\"Renamed\"), InnerTube.PlaylistEdit.setPrivacy(Catalog.PlaylistPrivacy.public)]"])
+        #expect(calls.all == ["[Library.PlaylistEdit.rename(\"Renamed\"), Library.PlaylistEdit.setPrivacy(Catalog.PlaylistPrivacy.public)]"])
         toasts.undo()
         #expect(await waitUntil { calls.all.count == 2 })
         #expect(calls.all[1].contains("rename(\"Mine\")") && calls.all[1].contains("private"))
@@ -702,7 +703,7 @@ private final class Changes {
         loader.playlist = { _ in ownPage(["a", "b", "c", "d"]) }
         loader.edit = { _, edits in
             calls.record("\(edits)")
-            return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id) } else { nil } }
+            return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id.rawValue) } else { nil } }
         }
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
@@ -734,7 +735,7 @@ private final class Changes {
             Page(items: [Shelf(title: "Suggestions", layout: .list, items: [.track(song("x"))])], continuation: nil)
         }
         loader.edit = { _, edits in
-            if case .add(let id) = edits[0] { return [AddedPlaylistRow(videoId: id, setVideoId: "s" + id)] }
+            if case .add(let id) = edits[0] { return [AddedPlaylistRow(videoId: id, setVideoId: "s" + id.rawValue)] }
             try await Task.sleep(for: .milliseconds(100))
             throw Failure()
         }

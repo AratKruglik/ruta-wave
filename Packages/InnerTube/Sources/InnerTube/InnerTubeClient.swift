@@ -1,6 +1,7 @@
 import Foundation
 import SharedKernel
 import Catalog
+import Library
 
 public enum InnerTubeError: Error, Sendable, Equatable {
     case missingSAPISID
@@ -218,9 +219,8 @@ public actor InnerTubeClient {
         return SearchSuggestions(suggestions: try await fetch("music/get_search_suggestions", body: ["input": input], credentials: credentials))
     }
 
-    public func rate(videoId: String, _ rating: Rating) async throws {
-        guard !videoId.isEmpty else { throw InnerTubeError.invalidArgument }
-        _ = try await mutate(rating.endpoint, body: ["target": ["videoId": videoId]])
+    public func rate(videoId: VideoID, _ rating: Rating) async throws {
+        _ = try await mutate(rating.endpoint, body: ["target": ["videoId": videoId.rawValue]])
     }
 
     /// Save to library is `.like`, remove from library is `.indifferent`. An album passes `AlbumPage.audioPlaylistId`.
@@ -231,14 +231,13 @@ public actor InnerTubeClient {
 
     /// Returns the bare playlist id. Not retried: after `.network` reload the playlists instead of calling again.
     public func createPlaylist(
-        title: String, description: String = "", privacy: PlaylistPrivacy = .private, videoIds: [String] = []
-    ) async throws -> String {
+        title: String, description: String = "", privacy: PlaylistPrivacy = .private, videoIds: [VideoID] = []
+    ) async throws -> PlaylistID {
         guard let title = PlaylistEdit.validTitle(title) else { throw InnerTubeError.invalidArgument }
-        guard !videoIds.contains(where: \.isEmpty) else { throw InnerTubeError.invalidArgument }
         var body: [String: any Sendable] = ["title": title, "description": description, "privacyStatus": privacy.rawValue]
-        if !videoIds.isEmpty { body["videoIds"] = videoIds }
+        if !videoIds.isEmpty { body["videoIds"] = videoIds.map(\.rawValue) }
         let json = try JSONValue(response: await mutate("playlist/create", body: body))
-        guard let id = json["playlistId"]?.string, !id.isEmpty else { throw InnerTubeError.unexpectedResponse }
+        guard let id = json["playlistId"]?.string.flatMap(PlaylistID.init) else { throw InnerTubeError.unexpectedResponse }
         return id
     }
 
@@ -260,10 +259,9 @@ public actor InnerTubeClient {
     }
 
     /// `channelId` is `ArtistPage.channelId`, never the page `browseId`.
-    public func setSubscribed(_ subscribed: Bool, channelId: String) async throws {
-        guard !channelId.isEmpty else { throw InnerTubeError.invalidArgument }
+    public func setSubscribed(_ subscribed: Bool, channelId: ChannelID) async throws {
         _ = try await mutate(
-            subscribed ? "subscription/subscribe" : "subscription/unsubscribe", body: ["channelIds": [channelId]])
+            subscribed ? "subscription/subscribe" : "subscription/unsubscribe", body: ["channelIds": [channelId.rawValue]])
     }
 
     /// Tokens are bound to the account that fetched them: cancel a delayed send (Undo window) on sign-out or account switch.
@@ -362,4 +360,4 @@ public actor InnerTubeClient {
     }
 }
 
-extension InnerTubeClient: CatalogRepository {}
+extension InnerTubeClient: CatalogRepository, LibraryRepository, LibraryEditing {}

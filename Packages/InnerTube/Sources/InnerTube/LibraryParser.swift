@@ -1,4 +1,5 @@
 import Catalog
+import Library
 extension LibraryPage {
     // Podcasts and uploads are out of scope (#7); profiles are user channels, which have no page here.
     private static func isHiddenSection(_ browseId: String) -> Bool {

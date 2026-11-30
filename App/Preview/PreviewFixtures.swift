@@ -3,6 +3,7 @@ import AppSettings
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import Observation
 import Playback
 import SharedKernel

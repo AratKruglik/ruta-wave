@@ -48,6 +48,8 @@ targets:
         product: Catalog
       - package: Music
         product: Playback
+      - package: Music
+        product: Library
       - package: AppSettings
       - package: InnerTube
       - package: PlayerEngine
@@ -124,6 +126,8 @@ targets:
         product: Catalog
       - package: Music
         product: Playback
+      - package: Music
+        product: Library
       - package: PlayerEngine
       - package: InnerTube
       - package: AppSettings

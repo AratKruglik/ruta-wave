@@ -1,6 +1,7 @@
 import Testing
 @testable import InnerTube
 import Catalog
+import Library
 
 private func library(_ name: String) throws -> LibraryPage {
     try LibraryPage(library: Fixture.json(name))

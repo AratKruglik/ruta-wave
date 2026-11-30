@@ -1,10 +1,11 @@
 import Catalog
+import SharedKernel
 import SwiftUI
 
 /// The user's playlists with a search field. Playlists whose owner is not yet known are listed too:
 /// the server refuses a non-owned add and the toast says so.
 struct AddToPlaylistPopover: View {
-    let videoIds: [String]
+    let videoIds: [VideoID]
     let onDismiss: () -> Void
 
     @Environment(SidebarModel.self) private var sidebar

@@ -1,7 +1,9 @@
 import Catalog
 import Foundation
 import InnerTube
+import Library
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class SidebarModel {
@@ -92,7 +94,7 @@ final class SidebarModel {
         do {
             let id = try await loader.create(draft)
             guard generation == captured else { return .discarded }
-            let browseId = "VL" + id
+            let browseId = "VL" + id.rawValue
             let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
             ownership[browseId] = true
             pendingRemovals.remove(browseId)
@@ -110,7 +112,7 @@ final class SidebarModel {
     }
 
     /// Adds songs to one of the user's playlists. The server refuses a playlist the user does not own, which shows as an error toast.
-    func add(videoIds: [String], to browseId: String) async {
+    func add(videoIds: [VideoID], to browseId: String) async {
         guard !videoIds.isEmpty, isSignedIn() else { return }
         let captured = generation
         let title = playlistTitle(browseId)
