@@ -119,7 +119,7 @@ These shapes only occur when signed in or could not be reproduced as a guest. Th
 Private individuals appear in real captures as playlist owners, uploaders and `facepile` entries. Only YouTube Music-owned (`RDCLAK…`) and artist-owned (`OLAK…`) playlists were captured. For the history capture steps, keep each `REMOVE_FROM_HISTORY` item (its token stays a `PLACEHOLDER_FEEDBACK_*` value, the other menu items are dropped) and replace titles and IDs with public catalogue items. Check `python3 -I Scripts/test_scrub_fixture.py` after every change to the scrubber.
 | `search-artist-subscribe.json` | A signed-in unfiltered search whose artist top-result card carries a `subscribeButtonRenderer` in `buttons[]` after Shuffle and Mix. The renderer shape is copied from artist.json's `header.subscriptionButton.subscribeButtonRenderer`. Its placement in `buttons[]` is an **assumption** (no signed-in search capture exists). Replace with a scrubbed signed-in capture. |
 
-S5 scrub checklist (signed-in capture of `browse VLSE` and one continuation):
+S5 scrub checklist (signed-in capture of `browse VLSE`). Applied to `episodes-for-later.json` and `episodes-for-later-empty.json`. The captured list has one row and no continuation, so `episodes-for-later-continuation.json` stays hand-written. Follow it again for any new `VLSE` capture:
 
 - delete `playerParams` from signed-in episode rows
 - post-scrub grep for the owner name, own `UC…` id and `ggpht`: 0 hits
