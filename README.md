@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/badge/release-0.1.0--beta.5-E8253F" alt="Latest release"></a>
+  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/badge/release-0.1.0--beta.9-E8253F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-111" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
@@ -46,13 +46,19 @@ RutaWave is a YouTube Music client built for the Mac:
 - **Home** with mood chips and horizontal shelves
 - **Explore**: new releases, **charts** with a country picker, moods & genres
 - Artist pages (with *Subscribe* and *Radio*), album and playlist pages, plus *More* lists for every shelf
-- **Search** with suggestions as you type, a top result and filters (songs, videos, albums, artists, playlists)
+- **Search** with suggestions as you type, a top result and filters (songs, videos, albums, artists, playlists, podcasts, episodes)
 
 ### 📚 Library (signed in)
 - Playlists, songs, albums, artists, subscriptions and liked music
 - Your playlists in the sidebar, and *New playlist* (⌘N)
 - Like, save to library, add to playlist, edit your own playlists
 - Listening history, with removal from history
+
+### 🎙️ Podcasts (signed in)
+- A **Podcasts** section in the sidebar (⌘4): saved shows, *Episodes for Later* and the podcast channels you follow
+- Show pages with the description, *Play latest*, *Save* and episodes with date, length and listening progress
+- Podcast channel pages with the latest episodes and the channel's shows
+- Podcast links open in the app, and Podcasts can be the start page
 
 ### 🍎 Built for macOS
 - **Now Playing** in Control Centre, media keys and AirPods controls
@@ -85,7 +91,10 @@ RutaWave is a YouTube Music client built for the Mac:
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/charts.jpg" alt="Charts"><p align="center"><sub><b>Charts</b>: daily and weekly, for any country</sub></p></td>
-    <td align="center"><img src="docs/assets/screenshots/settings.jpg" alt="Settings" width="70%"><p align="center"><sub><b>Settings</b>: language, start page, menu bar, Dock, window</sub></p></td>
+    <td><img src="docs/assets/screenshots/podcasts.jpg" alt="Podcasts"><p align="center"><sub><b>Podcasts</b>: saved shows, <i>Episodes for Later</i> and channels</sub></p></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/assets/screenshots/settings.jpg" alt="Settings" width="35%"><p align="center"><sub><b>Settings</b>: language, start page, menu bar, Dock, window</sub></p></td>
   </tr>
 </table>
 
@@ -148,7 +157,7 @@ xcodebuild test -project Rutawave.xcodeproj -scheme Rutawave -destination 'platf
 
 ```
 ┌────────────────────────── RutaWave.app (SwiftUI) ──────────────────────────┐
-│  Shell · Home · Explore · Search · Library · Player page · Settings        │
+│  Shell · Home · Explore · Search · Library · Podcasts · Player · Settings  │
 │        │                          │                          │              │
 │   InnerTube  ◄── cookies ──  Auth (Keychain)           PlayerEngine         │
 │   (browse, search, library,                            hidden WKWebView     │
