@@ -1,8 +1,8 @@
 #if DEBUG
 import AppSettings
+import Auth
 import Catalog
 import Foundation
-import InnerTube
 import Library
 import Lyrics
 import Observation
@@ -128,7 +128,7 @@ enum PreviewFixtures {
         return BrowseLoader(
             page: { _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
-                if variant == .failing { throw InnerTubeError.unexpectedResponse }
+                if variant == .failing { throw PreviewFailure.unreadable }
                 return ChartsPage(
                     page: BrowsePage(title: nil, chips: pageChips, shelves: Page(items: items, continuation: nil)),
                     countries: [], selectedCountry: nil)
@@ -180,14 +180,14 @@ enum PreviewFixtures {
             playlist: { _ in
                 switch variant {
                 case .loading: try await Task.sleep(for: .seconds(3600))
-                case .notAvailable: throw InnerTubeError.notAvailable
+                case .notAvailable: throw PreviewFailure.notAvailable
                 default: break
                 }
                 return PlaylistPage(
                     header: header, tracks: Page(items: tracks, continuation: isPartial ? "t1" : nil), sectionsContinuation: "s1",
                     isOwned: isOwned)
             },
-            moreTracks: { _ in throw InnerTubeError.unexpectedResponse },
+            moreTracks: { _ in throw PreviewFailure.unreadable },
             sections: { _ in
                 Page(items: [Shelf(title: "Suggestions", layout: .list, items: tracks.suffix(3).map(MusicItem.track))], continuation: nil)
             },
@@ -224,7 +224,7 @@ enum PreviewFixtures {
             suggestions: { _ in SearchSuggestions() },
             search: { _, _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
-                if variant == .failing { throw InnerTubeError.unexpectedResponse }
+                if variant == .failing { throw PreviewFailure.unreadable }
                 let page = variant == .empty ? [] : (filtered ? filteredItems : items)
                 return SearchResults(
                     chips: chips, topResult: variant == .all ? topResult : nil, items: Page(items: page, continuation: nil),
@@ -243,7 +243,7 @@ enum PreviewFixtures {
             items: variant == .suggestions ? [cardItems[2], cardItems[0]] : [],
             history: variant == .history ? ["daft punk", "boards of canada", "burial"].map { SearchHistoryEntry(query: $0, feedbackToken: $0) } : [])
         let loader = SearchLoader(
-            suggestions: { _ in suggestions }, search: { _, _ in throw InnerTubeError.unexpectedResponse },
+            suggestions: { _ in suggestions }, search: { _, _ in throw PreviewFailure.unreadable },
             more: { _ in Page(items: [], continuation: nil) }, feedback: { _ in },
             subscribe: { _, _ in })
         let model = SearchFieldModel(
@@ -264,7 +264,7 @@ enum PreviewFixtures {
         return SidebarLoader(
             playlists: {
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
-                if variant == .failed { throw InnerTubeError.unexpectedResponse }
+                if variant == .failed { throw PreviewFailure.unreadable }
                 return list
             },
             create: { _ in "VLNEW" }, edit: { _, _ in [] }, delete: { _ in }, removeFromLibrary: { _ in }, isOwned: { _ in false })
@@ -312,7 +312,7 @@ enum PreviewFixtures {
         return LibraryLoader(
             page: { _ in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
-                if variant == .failed { throw InnerTubeError.unexpectedResponse }
+                if variant == .failed { throw PreviewFailure.unreadable }
                 return LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil))
             },
             reload: { _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
@@ -327,10 +327,10 @@ enum PreviewFixtures {
             HistoryDay(title: "Yesterday", entries: songs.dropFirst(3).prefix(3).map { HistoryEntry(song: $0, feedbackToken: nil) }),
         ]
         let loader = LibraryLoader(
-            page: { _ in throw InnerTubeError.unexpectedResponse }, reload: { _ in throw InnerTubeError.unexpectedResponse }, more: { _ in throw InnerTubeError.unexpectedResponse },
+            page: { _ in throw PreviewFailure.unreadable }, reload: { _ in throw PreviewFailure.unreadable }, more: { _ in throw PreviewFailure.unreadable },
             history: {
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
-                if variant == .failed { throw InnerTubeError.unexpectedResponse }
+                if variant == .failed { throw PreviewFailure.unreadable }
                 return variant == .empty ? [] : days
             },
             feedback: { _ in })
@@ -338,3 +338,10 @@ enum PreviewFixtures {
     }
 }
 #endif
+
+private struct PreviewFailure: ClassifiedFailure {
+    let remoteFailure: RemoteFailure
+
+    static let unreadable = PreviewFailure(remoteFailure: .unreadableResponse)
+    static let notAvailable = PreviewFailure(remoteFailure: .notAvailable)
+}

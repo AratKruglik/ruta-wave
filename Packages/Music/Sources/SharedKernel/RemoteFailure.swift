@@ -2,9 +2,16 @@
 public enum RemoteFailure: Sendable, Equatable {
     /// The item is private, deleted or never existed.
     case notAvailable
-    /// The request may have reached the server, so a write must not be resent.
-    case outcomeUnknown
+    /// The session was rejected.
+    case unauthorized
+    /// The server answered with something the adapter could not read.
+    case unreadableResponse
+    /// No answer, or a server error: worth retrying a read later.
+    case transient
     case failed
+
+    /// A write that failed this way may still have reached the server, so it must not be resent.
+    public var isOutcomeUnknown: Bool { self == .unreadableResponse || self == .transient }
 }
 
 /// Adapters' errors conform so contexts can react to a failure without importing the adapter.

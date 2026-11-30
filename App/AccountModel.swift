@@ -1,6 +1,6 @@
 import Auth
 import Foundation
-import InnerTube
+import SharedKernel
 import Observation
 
 @MainActor @Observable
@@ -19,9 +19,8 @@ final class AccountModel {
 
     @ObservationIgnored private let fetch: Fetch
 
-    init(fetch: Fetch? = nil) {
-        let client = InnerTubeClient.sessionless()
-        self.fetch = fetch ?? { try await client.accountMenu(cookies: $0) }
+    init(fetch: @escaping Fetch) {
+        self.fetch = fetch
     }
 
     func load(session: AuthSession) async {
@@ -41,7 +40,7 @@ final class AccountModel {
             let info = try await fetch(cookies)
             guard !Task.isCancelled else { return }
             state = .loaded(info)
-        } catch InnerTubeError.unauthorized {
+        } catch where error.remoteFailure == .unauthorized {
             let stillSignedIn = await expire(cookies)
             guard !Task.isCancelled, stillSignedIn else { return }
             state = .failed

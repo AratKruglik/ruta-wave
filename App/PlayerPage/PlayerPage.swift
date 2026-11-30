@@ -1,4 +1,3 @@
-import InnerTube
 import SwiftUI
 
 struct PlayerPage: View {

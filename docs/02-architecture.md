@@ -33,13 +33,14 @@ RutaWave.app
 ├─ Packages/Music   — the domain
 │  ├─ SharedKernel  — typed ids (`VideoID`, `PlaylistID`, `BrowseID`, `ChannelID`), `SessionProvider`, `RemoteFailure`
 │  ├─ Catalog       — tracks, albums, artists, playlists, shelves, search; port `CatalogRepository`
-│  ├─ Playback      — player contract, `PlaybackSession`, `PlaybackService`; ports `PlayerPort`, `PlaybackSettings`
+│  ├─ Playback      — player contract, `PlaybackSession`, `PlaybackService`, up-next details (`WatchNext`);
+│  │                  ports `PlayerPort`, `PlaybackSettings`, `UpNextRepository`
 │  ├─ Library       — library pages, history, ratings, playlist edits, `LibraryService`, `PlaylistUndo`;
 │  │                  ports `LibraryRepository`, `LibraryEditing`
 │  └─ Lyrics        — plain and timed lyrics, word timing, enhanced LRC; port `LyricsRepository`
-├─ InnerTube        — adapter: HTTP client and parsers; implements Catalog, Library and Lyrics ports
+├─ InnerTube        — adapter: HTTP client and parsers; implements Catalog, Playback (up next), Library and Lyrics ports
 ├─ PlayerEngine     — adapter: hidden WKWebView and JS bridge; implements `PlayerPort`
-├─ Auth             — sign-in window, cookies, Keychain, session state; implements `SessionProvider`
+├─ Auth             — sign-in window, cookies, Keychain, session state, `AccountInfo`; implements `SessionProvider`
 ├─ AppSettings      — typed settings on top of UserDefaults; implements `PlaybackSettings`
 ├─ SystemKit        — Now Playing, media keys, notifications, menus, hotkeys
 └─ Plugins          — plugin protocol, registry, built-in plugins
@@ -54,7 +55,7 @@ Catalog ──► SharedKernel
 Playback, Library ──► Catalog, SharedKernel
 Lyrics                               (no dependencies)
 
-InnerTube    ──► Catalog, Library, Lyrics, SharedKernel, Auth
+InnerTube    ──► Catalog, Playback, Library, Lyrics, SharedKernel, Auth
 PlayerEngine ──► Playback, SharedKernel, Auth
 Auth         ──► SharedKernel
 AppSettings  ──► Playback, SharedKernel
@@ -62,7 +63,8 @@ SystemKit    ──► PlayerEngine, Playback, AppSettings, SharedKernel
 Plugins      ──► SystemKit, Playback, AppSettings, SharedKernel
 ```
 
-Contexts never import an adapter. `InnerTube` and `PlayerEngine` do not know about each other. A context's types
+Contexts never import an adapter, and neither do the App's screen models and views: only the composition root
+(`RutawaveApp`, `RootView`, `PlayerHost`, `GuestModel`) imports `InnerTube` to build the client and hand it on as ports. `InnerTube` and `PlayerEngine` do not know about each other. A context's types
 cross into another context only through `Catalog` (Playback and Library build on its `Track` and `WatchTarget`) or
 `SharedKernel`.
 
@@ -76,8 +78,9 @@ Rules that hold across contexts:
   scenario logic and report outcomes as notices (`PlaybackNotice`, `LibraryNotice`); the App maps those to toasts,
   so user-facing strings stay in the one String Catalog.
 - **Failures are classified, not imported.** An adapter's error conforms to `ClassifiedFailure`, and a caller checks
-  `error.remoteFailure` (`notAvailable`, `outcomeUnknown`, `failed`) instead of matching `InnerTubeError`.
-  `outcomeUnknown` means a write may have reached the server and must not be resent.
+  `error.remoteFailure` (`notAvailable`, `unauthorized`, `unreadableResponse`, `transient`, `failed`) instead of
+  matching `InnerTubeError`. `isOutcomeUnknown` (an unreadable response or a transient failure) means a write may have
+  reached the server and must not be resent.
 
 Glossary of the terms each context uses: [11 §6](11-ddd-architecture-review.md).
 
@@ -334,13 +337,14 @@ Single account: the multi-account switcher (backlog 1.3) was removed. On the fir
 ```
 InnerTube
 ├─ InnerTubeClient (actor)  — builds, signs and runs requests, follows `continuation`;
-│                             implements CatalogRepository, LibraryRepository, LibraryEditing, LyricsRepository
+│                             implements CatalogRepository, UpNextRepository, LibraryRepository, LibraryEditing,
+│                             LyricsRepository
 ├─ Mutations                — request bodies for ratings, playlist edits, subscriptions, feedback
 └─ Parsers                  — JSON → domain types of Catalog, Library and Lyrics; one file per page type
 ```
 
-InnerTube is an anti-corruption layer: it has no models of its own beyond the response details the app still reads
-directly (`WatchNext` and its up-next `QueueItem`, `AccountInfo`). Credentials come from the `SessionProvider` passed
+InnerTube is an anti-corruption layer with no public models of its own: every parser returns a type of a context
+(`AccountInfo` belongs to Auth). Credentials come from the `SessionProvider` passed
 to its initializer, never as a method argument. `InnerTubeError` conforms to `ClassifiedFailure` (§2).
 
 InnerTube responses are deeply nested "renderer" structures that change often.

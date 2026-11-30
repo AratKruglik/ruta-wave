@@ -15,15 +15,18 @@ let package = Package(
                 .product(name: "Catalog", package: "Music"),
                 .product(name: "Library", package: "Music"),
                 .product(name: "Lyrics", package: "Music"),
+                .product(name: "Playback", package: "Music"),
             ]),
         .testTarget(
             name: "InnerTubeTests",
             dependencies: [
                 "InnerTube",
+                .product(name: "Auth", package: "Auth"),
                 .product(name: "SharedKernel", package: "Music"),
                 .product(name: "Catalog", package: "Music"),
                 .product(name: "Library", package: "Music"),
                 .product(name: "Lyrics", package: "Music"),
+                .product(name: "Playback", package: "Music"),
             ],
             resources: [.copy("Fixtures")]),
     ]

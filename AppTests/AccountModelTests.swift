@@ -1,3 +1,4 @@
+import Auth
 import Foundation
 import InnerTube
 import Testing

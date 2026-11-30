@@ -1,4 +1,3 @@
-import Foundation
 import Catalog
 
 public struct QueueItem: Sendable, Equatable {
@@ -37,4 +36,9 @@ public struct WatchNext: Sendable, Equatable {
         self.lyricsBrowseId = lyricsBrowseId
         self.relatedBrowseId = relatedBrowseId
     }
+}
+
+/// The details the player page and the Up next panel show beside the live queue.
+public protocol UpNextRepository: Sendable {
+    func watchNext(_ target: WatchTarget) async throws -> WatchNext
 }

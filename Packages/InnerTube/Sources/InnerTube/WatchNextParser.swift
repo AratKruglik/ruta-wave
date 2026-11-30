@@ -1,3 +1,4 @@
+import Playback
 import Catalog
 extension WatchNext {
     init(next json: JSONValue) throws(InnerTubeError) {

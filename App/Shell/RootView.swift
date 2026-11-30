@@ -25,7 +25,7 @@ struct RootView: View {
     @State private var searchField: SearchFieldModel
     @State private var trackTabs: TrackTabsModel
     @State private var navigation: NavigationModel
-    @State private var account = AccountModel()
+    @State private var account = AccountModel.live()
     @State private var sidebar: SidebarModel
     @State private var guest = GuestModel()
     @State private var isSigningIn = false
@@ -306,4 +306,11 @@ private struct KeychainUnavailableView: View {
 
 #Preview("Keychain unavailable") {
     KeychainUnavailableView(onRetry: {}, onContinue: {})
+}
+
+extension AccountModel {
+    static func live() -> AccountModel {
+        let client = InnerTubeClient.sessionless()
+        return AccountModel { try await client.accountMenu(cookies: $0) }
+    }
 }

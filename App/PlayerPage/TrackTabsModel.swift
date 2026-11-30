@@ -1,5 +1,5 @@
 import Catalog
-import InnerTube
+import SharedKernel
 import Lyrics
 import Observation
 
@@ -69,7 +69,7 @@ final class TrackTabsModel {
         let loader = loader
         await load(id, into: \.related) {
             let page: BrowsePage
-            do { page = try await loader.related(id) } catch InnerTubeError.unexpectedResponse, InnerTubeError.notAvailable { return nil }
+            do { page = try await loader.related(id) } catch where [.unreadableResponse, .notAvailable].contains(error.remoteFailure) { return nil }
             return page.shelves.items.isEmpty && page.about == nil ? nil : page
         }
     }

@@ -3,6 +3,8 @@ import Lyrics
 import SharedKernel
 import Catalog
 import Library
+import Playback
+import Auth
 
 public enum InnerTubeError: Error, Sendable, Equatable {
     case missingSAPISID
@@ -32,8 +34,10 @@ extension InnerTubeError: ClassifiedFailure {
     public var remoteFailure: RemoteFailure {
         switch self {
         case .notAvailable: .notAvailable
-        case .network, .unexpectedResponse: .outcomeUnknown
-        case .httpStatus(let status) where status >= 500: .outcomeUnknown
+        case .unauthorized: .unauthorized
+        case .unexpectedResponse: .unreadableResponse
+        case .network: .transient
+        case .httpStatus(let status) where status >= 500: .transient
         default: .failed
         }
     }
@@ -372,4 +376,4 @@ public actor InnerTubeClient {
     }
 }
 
-extension InnerTubeClient: CatalogRepository, LibraryRepository, LibraryEditing, LyricsRepository {}
+extension InnerTubeClient: CatalogRepository, LibraryRepository, LibraryEditing, LyricsRepository, UpNextRepository {}
