@@ -25,6 +25,9 @@
    (user's decision); public distribution carries the risk of claims from
    Google, and Apple can revoke a notarization or a Developer ID certificate
    following a complaint.
+   Acting as a brand account adds no new kind of exposure (the web client sends the same `X-Goog-PageId`,
+   `pageid` and `skip_identity_prompt`), but any enforcement against unofficial clients would then also hit
+   that channel, which may be a monetized creator channel with several managers.
 2. **Trademarks.** "YouTube", "YouTube Music" and the logo belong to Google.
    The app must have its own name and icon and must not pass itself off as official.
 3. **The original's license is MIT.** Ideas, the `peard:*` protocol, regular

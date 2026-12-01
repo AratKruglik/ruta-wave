@@ -1,5 +1,4 @@
 import Auth
-import InnerTube
 import SwiftUI
 
 struct AccountView: View {

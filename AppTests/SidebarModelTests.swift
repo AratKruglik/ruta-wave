@@ -295,6 +295,21 @@ struct SidebarModelTests {
         #expect(calls.all.last?.contains("remove") == true)
     }
 
+    @Test func undoAfterAnIdentityChangeSendsNothing() async {
+        let calls = CallLog()
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VL1", title: "Mix")] }
+        loader.edit = { id, edits in calls.record("\(id) \(edits)"); return [AddedPlaylistRow(videoId: "a", setVideoId: "s1")] }
+        let toasts = ToastCenter()
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        await model.add(videoIds: ["a"], to: "VL1")
+        model.reset()
+        toasts.undo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 1)
+    }
+
     @Test func addingNothingNewReportsAlreadyThere() async {
         let toasts = ToastCenter()
         let model = makeModel(.stub, toasts: toasts)

@@ -99,7 +99,7 @@ public actor InnerTubeClient {
     /// The personal profile and the brand accounts (channels) of the signed-in Google account.
     public func accountSwitcher(cookies: [HTTPCookie]) async throws -> AccountSwitcher {
         let request = try InnerTubeRequest.makeGet(path: "/getAccountSwitcherEndpoint", cookies: cookies, now: Date())
-        return AccountIdentity.switcher(try await send(request))
+        return AccountSwitcher(accountSwitcher: try await send(request))
     }
 
     public func connectAsGuest() async throws {

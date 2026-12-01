@@ -1,3 +1,4 @@
+import Auth
 import Foundation
 import Testing
 @testable import InnerTube
@@ -19,7 +20,7 @@ private func entry(
 }
 
 private func identities(_ items: String...) throws -> [AccountIdentity] {
-    AccountIdentity.identities(accountSwitcher: try parse(#"{"a":[\#(items.joined(separator: ","))]}"#))
+    AccountSwitcher(accountSwitcher: try parse(#"{"a":[\#(items.joined(separator: ","))]}"#)).identities
 }
 
 private let personalURL = "/signin?action_handle_signin=true&authuser=0&next=%2F"
@@ -41,20 +42,20 @@ private func brandURL(_ id: String, authuser: Int = 0) -> String { "/signin?auth
 
     @Test func aListWithADroppedItemIsIncomplete() throws {
         let complete = try parse(#"{"a":[\#(entry("Test User", url: personalURL)),\#(entry("Test Channel", url: brandURL("123"), token: true))]}"#)
-        #expect(AccountIdentity.switcher(complete).isComplete)
+        #expect(AccountSwitcher(accountSwitcher: complete).isComplete)
         let ambiguous = try parse(#"{"a":[\#(entry("Test User", url: personalURL)),\#(entry("Test Channel", url: personalURL, token: true))]}"#)
-        let switcher = AccountIdentity.switcher(ambiguous)
+        let switcher = AccountSwitcher(accountSwitcher: ambiguous)
         #expect(switcher.identities.map(\.name) == ["Test User"])
         #expect(!switcher.isComplete)
     }
 
     @Test func itemsUnderSiblingKeysComeOutInTheSameOrderEveryTime() throws {
         let json = try parse(#"{"z":\#(entry("Z", url: brandURL("1"), token: true)),"a":\#(entry("A", url: brandURL("2"), token: true)),"m":\#(entry("M", url: brandURL("3"), token: true))}"#)
-        #expect(AccountIdentity.identities(accountSwitcher: json).map(\.name) == ["A", "M", "Z"])
+        #expect(AccountSwitcher(accountSwitcher: json).identities.map(\.name) == ["A", "M", "Z"])
     }
 
     @Test func emptyWhenNoItems() throws {
-        #expect(AccountIdentity.identities(accountSwitcher: try parse(#"{"actions":[]}"#)).isEmpty)
+        #expect(AccountSwitcher(accountSwitcher: try parse(#"{"actions":[]}"#)).identities.isEmpty)
     }
 
     @Test func dropsItemWithoutName() throws {
@@ -75,22 +76,22 @@ private func brandURL(_ id: String, authuser: Int = 0) -> String { "/signin?auth
 
     @Test func dropsConflictingAuthUser() throws {
         let json = #"{"accountItem":{"accountName":{"simpleText":"T"},"a":{"signinUrl":"/s?authuser=0"},"b":{"signinUrl":"/s?authuser=1"}}}"#
-        #expect(AccountIdentity.identities(accountSwitcher: try parse(json)).isEmpty)
+        #expect(AccountSwitcher(accountSwitcher: try parse(json)).identities.isEmpty)
     }
 
     @Test func keepsRepeatedAgreeingUrls() throws {
         let json = #"{"accountItem":{"accountName":{"simpleText":"T"},"a":{"signinUrl":"/s?authuser=0&pageid=42"},"b":{"signinUrl":"/t?authuser=0&pageid=42"}}}"#
-        #expect(AccountIdentity.identities(accountSwitcher: try parse(json)).map(\.pageId) == ["42"])
+        #expect(AccountSwitcher(accountSwitcher: try parse(json)).identities.map(\.pageId) == ["42"])
     }
 
     @Test func dropsConflictingPageId() throws {
         let json = #"{"accountItem":{"accountName":{"simpleText":"T"},"a":{"signinUrl":"/s?authuser=0&pageid=42"},"b":{"signinUrl":"/s?authuser=0&pageid=43"}}}"#
-        #expect(AccountIdentity.identities(accountSwitcher: try parse(json)).isEmpty)
+        #expect(AccountSwitcher(accountSwitcher: try parse(json)).identities.isEmpty)
     }
 
     @Test func dropsPageIdPresentInOnlyOneUrl() throws {
         let json = #"{"accountItem":{"accountName":{"simpleText":"T"},"a":{"signinUrl":"/s?authuser=0&pageid=42"},"b":{"signinUrl":"/s?authuser=0"}}}"#
-        #expect(AccountIdentity.identities(accountSwitcher: try parse(json)).isEmpty)
+        #expect(AccountSwitcher(accountSwitcher: try parse(json)).identities.isEmpty)
     }
 
     @Test(arguments: ["12a", "", "١٢٣", "12%0A", "12%0D%0A3", "-5", "1%202"])
@@ -126,7 +127,7 @@ private func brandURL(_ id: String, authuser: Int = 0) -> String { "/signin?auth
     @Test func parsesWithXSSIPrefix() throws {
         let body = ")]}'\n" + #"{"a":[\#(entry("Test User", url: personalURL))]}"#
         let json = try JSONValue(response: Data(body.utf8))
-        #expect(AccountIdentity.identities(accountSwitcher: json).map(\.name) == ["Test User"])
+        #expect(AccountSwitcher(accountSwitcher: json).identities.map(\.name) == ["Test User"])
     }
 }
 

@@ -1,6 +1,5 @@
 import Auth
 import Foundation
-import InnerTube
 import SharedKernel
 import Observation
 
@@ -60,12 +59,8 @@ final class AccountModel {
         if let list { listed = (try? await list(cookies)).flatMap { $0.identities.isEmpty ? nil : $0 } }
         guard !Task.isCancelled else { return }
         identities = listed?.identities ?? []
-        // true: listed; false: a complete list lacks it; nil: unknown, since a failed or partial list proves nothing.
-        let isListed: Bool? = listed.flatMap { listed in
-            if listed.identities.contains(where: { $0.pageId == channel?.pageId }) { return true }
-            return listed.isComplete ? false : nil
-        }
-        if let channel, isListed == false {
+        // Only a complete list that lacks the channel proves it is gone; a failed, empty or partial one proves nothing.
+        if let channel, let listed, listed.isComplete, !listed.identities.contains(where: { $0.pageId == channel.pageId }) {
             lose(channel, onChannelLost)
             return
         }
@@ -73,12 +68,6 @@ final class AccountModel {
             let info = try await fetch(cookies, channel?.pageId)
             guard !Task.isCancelled else { return }
             state = .loaded(info)
-        } catch InnerTubeError.unexpectedResponse where listed != nil && isListed == nil {
-            // A list that loaded but left the channel unconfirmed, plus a menu without an account, means the page id
-            // no longer belongs to the account (live check, 2026-12-01). A failed list proves nothing and keeps it.
-            guard !Task.isCancelled else { return }
-            guard let channel else { state = .failed; return }
-            lose(channel, onChannelLost)
         } catch where error.remoteFailure == .unauthorized {
             let stillSignedIn = await expire(cookies)
             guard !Task.isCancelled, stillSignedIn else { return }

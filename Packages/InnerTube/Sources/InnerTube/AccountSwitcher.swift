@@ -1,32 +1,15 @@
 import Auth
 import Foundation
 
-/// One identity of the signed-in Google account: its personal profile (`pageId == nil`) or a brand channel.
-public struct AccountIdentity: Sendable, Equatable, Identifiable {
-    public let name: String
-    public let avatarURL: URL?
-    public let pageId: String?
-
-    public var id: String { pageId ?? "personal" }
-
-    public init(name: String, avatarURL: URL?, pageId: String?) {
-        self.name = name
-        self.avatarURL = avatarURL
-        self.pageId = pageId
-    }
-
+extension AccountSwitcher {
     /// Personal profile first, then channels in a stable order (array order, then sorted object keys). Items of other Google accounts
     /// (authuser != 0) and ambiguous items are dropped, never guessed.
-    static func identities(accountSwitcher json: JSONValue) -> [AccountIdentity] {
-        switcher(json).identities
-    }
-
-    static func switcher(_ json: JSONValue) -> AccountSwitcher {
+    init(accountSwitcher json: JSONValue) {
         let items = json.values(forKey: "accountItem")
-        let all = items.compactMap(identity)
+        let all = items.compactMap(Self.identity)
         var seen = Set<String>()
         let unique = all.filter { seen.insert($0.id).inserted }
-        return AccountSwitcher(
+        self.init(
             identities: unique.filter { $0.pageId == nil } + unique.filter { $0.pageId != nil },
             isComplete: all.count == items.count)
     }
@@ -54,17 +37,6 @@ public struct AccountIdentity: Sendable, Equatable, Identifiable {
             avatarURL: json["accountPhoto"].flatMap(lastThumbnailURL),
             pageId: pageId
         )
-    }
-}
-
-public struct AccountSwitcher: Sendable, Equatable {
-    public let identities: [AccountIdentity]
-    /// `false` when an item was dropped as ambiguous: a channel missing from such a list may still exist.
-    public let isComplete: Bool
-
-    public init(identities: [AccountIdentity], isComplete: Bool) {
-        self.identities = identities
-        self.isComplete = isComplete
     }
 }
 

@@ -725,6 +725,53 @@ private final class Changes {
         #expect(calls.all[2].range(of: "nb")!.lowerBound < calls.all[2].range(of: "nc")!.lowerBound)
     }
 
+    @Test func undoAfterTheModelIsRetiredSendsNothing() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b"]) }
+        loader.edit = { _, edits in calls.record("\(edits)"); return [] }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.removeRows(["sb"])
+        #expect(await waitUntil { toasts.toast?.undo != nil })
+        model.cancelInFlight()
+        toasts.undo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 1)
+    }
+
+    @Test func undoOfADetailsEditAfterTheModelIsRetiredSendsNothing() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a"]) }
+        loader.edit = { _, edits in calls.record("\(edits)"); return [] }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        var draft = model.editDraft ?? NewPlaylistDraft()
+        draft.title = "Renamed"
+        #expect(await model.editDetails(draft))
+        model.cancelInFlight()
+        toasts.undo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 1)
+    }
+
+    @Test func undoOfAMoveAfterTheModelIsRetiredLeavesTheOrder() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.edit = { _, _ in [] }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.moveRow("sc", before: "sa")
+        #expect(await waitUntil { toasts.toast?.undo != nil })
+        model.cancelInFlight()
+        toasts.undo()
+        #expect(trackIds(model) == ["c", "a", "b"])
+    }
+
     @Test func moveRowReordersOptimisticallyAndRollsBack() async {
         var loader = EntityLoader.stub
         loader.playlist = { _ in ownPage(["a", "b", "c"]) }

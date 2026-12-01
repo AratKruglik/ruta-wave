@@ -97,12 +97,11 @@ struct AccountModelTests {
         #expect(model.lostChannel == nil)
     }
 
-    @Test func anUnconfirmedChannelWhoseMenuHasNoAccountIsLost() async {
-        var lost = 0
+    @Test func anUnconfirmedChannelWhoseMenuFailsIsKept() async {
+        // An unreadable menu may be a format change, not a removed channel.
         let model = AccountModel(list: { _ in listed(personal, complete: false) }, fetch: { _, _ in throw InnerTubeError.unexpectedResponse })
-        await model.load(cookies: cookies, channel: channel, onChannelLost: { lost += 1; return true }) { _ in true }
-        #expect(lost == 1)
-        #expect(model.lostChannel == "Test Channel")
+        await model.load(cookies: cookies, channel: channel, onChannelLost: keep) { _ in true }
+        guard case .failed = model.state else { Issue.record("expected failed"); return }
     }
 
     @Test func aFailedListKeepsTheChannelEvenIfTheMenuFails() async {
