@@ -76,7 +76,7 @@ public actor InnerTubeClient {
         self.init(session: session, transport: { try await urlSession.data(for: $0) }, retryDelay: .milliseconds(500))
     }
 
-    /// For calls that never read the session: `refreshClientVersion`, `connectAsGuest`, `accountMenu(cookies:)` and `timedLyrics`.
+    /// For calls that never read the session: `refreshClientVersion`, `connectAsGuest`, `accountMenu(cookies:pageId:)`, `accountSwitcher(cookies:)` and `timedLyrics`.
     public static func sessionless() -> InnerTubeClient {
         InnerTubeClient(session: NoSession())
     }
@@ -92,8 +92,14 @@ public actor InnerTubeClient {
         ClientVersion.shared.accept(ClientVersion.extract(fromPage: String(decoding: data, as: UTF8.self)))
     }
 
-    public func accountMenu(cookies: [HTTPCookie]) async throws -> AccountInfo {
-        try AccountInfo(accountMenu: await post("account/account_menu", cookies: cookies))
+    public func accountMenu(cookies: [HTTPCookie], pageId: String?) async throws -> AccountInfo {
+        try AccountInfo(accountMenu: await post("account/account_menu", cookies: cookies, pageId: pageId))
+    }
+
+    /// The personal profile and the brand accounts (channels) of the signed-in Google account.
+    public func accountSwitcher(cookies: [HTTPCookie]) async throws -> AccountSwitcher {
+        let request = try InnerTubeRequest.makeGet(path: "/getAccountSwitcherEndpoint", cookies: cookies, now: Date())
+        return AccountSwitcher(accountSwitcher: try await send(request))
     }
 
     public func connectAsGuest() async throws {
@@ -331,12 +337,14 @@ public actor InnerTubeClient {
     func post(
         _ endpoint: String,
         body: [String: any Sendable] = [:],
-        cookies: [HTTPCookie]
+        cookies: [HTTPCookie],
+        pageId: String?
     ) async throws -> JSONValue {
         let request = try InnerTubeRequest.make(
             endpoint: endpoint,
             body: body,
             cookies: cookies,
+            pageId: pageId,
             now: Date(),
             locale: .current
         )
@@ -356,7 +364,7 @@ public actor InnerTubeClient {
     private func mutate(_ endpoint: String, body: [String: any Sendable]) async throws -> Data {
         guard let credentials = await session.currentCredentials() else { throw InnerTubeError.signInRequired }
         let request = try InnerTubeRequest.make(
-            endpoint: endpoint, body: body, cookies: credentials.cookies,
+            endpoint: endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId,
             now: Date(), locale: .current)
         return try await attemptOnce(request)
     }
@@ -376,7 +384,7 @@ public actor InnerTubeClient {
 
     private func fetch(_ endpoint: String, body: [String: any Sendable], credentials: Credentials?) async throws -> JSONValue {
         guard let credentials else { return try await postGuest(endpoint, body: body) }
-        return try await post(endpoint, body: body, cookies: credentials.cookies)
+        return try await post(endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId)
     }
 
     private func send(_ request: URLRequest) async throws -> JSONValue {

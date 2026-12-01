@@ -151,6 +151,76 @@ private final class KeychainSpy: KeychainStore, @unchecked Sendable {
         #expect(await unavailable.currentCredentials() == nil)
     }
 
+    @Test func aSelectedChannelSurvivesARelaunchAndSignsRequests() async throws {
+        let keychain = KeychainSpy()
+        let (session, _) = try signedInSession(keychain)
+        let channel = SelectedChannel(pageId: "123456789012345678901", name: "Test Channel")
+        session.selectChannel(channel)
+        #expect(await session.currentCredentials()?.pageId == "123456789012345678901")
+
+        let relaunched = AuthSession(keychain: keychain, defaults: defaults)
+        #expect(relaunched.channel == channel)
+        #expect(await relaunched.currentCredentials()?.pageId == "123456789012345678901")
+    }
+
+    @Test func identityNamesWhoTheAppActsAs() throws {
+        #expect(AuthSession(keychain: KeychainSpy(), defaults: defaults).identity == .guest)
+        let (session, _) = try signedInSession(KeychainSpy())
+        #expect(session.identity == .personal)
+        session.selectChannel(SelectedChannel(pageId: "1", name: "Test Channel"))
+        #expect(session.identity == .channel(pageId: "1"))
+    }
+
+    @Test func choosingThePersonalProfileDropsThePageId() async throws {
+        let keychain = KeychainSpy()
+        let (session, _) = try signedInSession(keychain)
+        session.selectChannel(SelectedChannel(pageId: "1", name: "Test Channel"))
+        session.selectChannel(nil)
+        #expect(await session.currentCredentials()?.pageId == nil)
+        #expect(AuthSession(keychain: keychain, defaults: defaults).channel == nil)
+    }
+
+    @Test func signingOutForgetsTheChannel() async throws {
+        let keychain = KeychainSpy()
+        let (session, _) = try signedInSession(keychain)
+        session.selectChannel(SelectedChannel(pageId: "1", name: "Test Channel"))
+        await session.signOut()
+        #expect(session.channel == nil)
+        #expect(AuthSession(keychain: keychain, defaults: defaults).channel == nil)
+    }
+
+    @Test func anExpiredSessionForgetsTheChannel() async throws {
+        let keychain = KeychainSpy()
+        let (session, cookies) = try signedInSession(keychain)
+        session.selectChannel(SelectedChannel(pageId: "1", name: "Test Channel"))
+        await session.expireSession(cookies: cookies)
+        #expect(session.channel == nil)
+    }
+
+    @Test(arguments: ["12a", "", "1\r\nX: y"])
+    func aStoredChannelWithABadPageIdIsIgnored(_ pageId: String) throws {
+        defaults.set(try JSONEncoder().encode(SelectedChannel(pageId: pageId, name: "Test Channel")), forKey: "selectedChannel")
+        let keychain = KeychainSpy()
+        keychain.stored = try validData()
+        #expect(AuthSession(keychain: keychain, defaults: defaults).identity == .personal)
+    }
+
+    @Test func aFreshSignInStartsOnThePersonalProfile() throws {
+        defaults.set(try JSONEncoder().encode(SelectedChannel(pageId: "1", name: "Test Channel")), forKey: "selectedChannel")
+        let keychain = KeychainSpy()
+        keychain.readError = KeychainError(status: errSecInteractionNotAllowed)
+        let session = AuthSession(keychain: keychain, defaults: defaults)
+        session.continueAsGuest()
+        #expect(session.channel == nil)
+        #expect(session.completeSignIn(with: SessionCookies.requiredNames.map { makeCookie($0) }))
+        #expect(session.identity == .personal)
+    }
+
+    @Test func aChannelLeftWithoutASessionIsForgottenAtLaunch() {
+        defaults.set(try? JSONEncoder().encode(SelectedChannel(pageId: "1", name: "Test Channel")), forKey: "selectedChannel")
+        #expect(AuthSession(keychain: KeychainSpy(), defaults: defaults).channel == nil)
+    }
+
     @Test func expireSessionSignsOutAndFlags() async throws {
         let keychain = KeychainSpy()
         let (session, cookies) = try signedInSession(keychain)

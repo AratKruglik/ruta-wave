@@ -3,6 +3,10 @@ import SwiftUI
 
 struct AccountView: View {
     let state: AccountModel.State
+    /// The personal profile and the channels; rows appear only when there is a channel to switch to.
+    let identities: [AccountIdentity]
+    let activePageId: String?
+    let onSelectIdentity: (AccountIdentity) -> Void
     let isSigningOut: Bool
     let signOutFailed: Bool
     let onHistory: () -> Void
@@ -18,6 +22,12 @@ struct AccountView: View {
                 AccountHeader(info: info)
             case .failed:
                 retry("Couldn't load your account")
+            }
+            if rows.count > 1 || activePageId != nil {
+                Divider().overlay(.strokeSubtle)
+                ForEach(rows) { identity in
+                    IdentityRow(identity: identity, isActive: identity.pageId == activePageId) { onSelectIdentity(identity) }
+                }
             }
             Divider().overlay(.strokeSubtle)
             MenuRow(title: "History", action: onHistory)
@@ -42,6 +52,12 @@ struct AccountView: View {
         .frame(width: 280)
         .noInitialPopoverFocus()
         .popoverSurface()
+    }
+
+    /// A way back to the personal profile even when the list failed or left it out.
+    private var rows: [AccountIdentity] {
+        guard activePageId != nil, !identities.contains(where: { $0.pageId == nil }) else { return identities }
+        return [AccountIdentity(name: String(localized: "Personal profile"), avatarURL: nil, pageId: nil)] + identities
     }
 
     private func retry(_ message: LocalizedStringKey) -> some View {
@@ -73,6 +89,31 @@ private struct MenuRow: View {
     }
 }
 
+private struct IdentityRow: View {
+    let identity: AccountIdentity
+    let isActive: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Metrics.space8) {
+                AccountAvatar(url: identity.avatarURL, size: 24)
+                Text(verbatim: identity.name)
+                    .font(.rwBody)
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isActive { Image(systemName: "checkmark").foregroundStyle(.textPrimary) }
+            }
+            .padding(.horizontal, Metrics.space8)
+            .frame(minHeight: Metrics.hitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
 private struct AccountHeader: View {
     let info: AccountInfo
 
@@ -90,11 +131,18 @@ private struct AccountHeader: View {
 #if DEBUG
 #Preview("Loaded") {
     AccountView(
-        state: .loaded(PreviewFixtures.account), isSigningOut: false, signOutFailed: false,
+        state: .loaded(PreviewFixtures.account),
+        identities: [
+            AccountIdentity(name: "Personal", avatarURL: nil, pageId: nil),
+            AccountIdentity(name: "Music Channel", avatarURL: nil, pageId: "1"),
+        ],
+        activePageId: "1", onSelectIdentity: { _ in }, isSigningOut: false, signOutFailed: false,
         onHistory: {}, onSignOut: {}, onRetry: {})
 }
 #endif
 
 #Preview("Failed") {
-    AccountView(state: .failed, isSigningOut: false, signOutFailed: true, onHistory: {}, onSignOut: {}, onRetry: {})
+    AccountView(
+        state: .failed, identities: [], activePageId: nil, onSelectIdentity: { _ in },
+        isSigningOut: false, signOutFailed: true, onHistory: {}, onSignOut: {}, onRetry: {})
 }

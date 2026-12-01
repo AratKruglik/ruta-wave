@@ -1,3 +1,4 @@
+import Auth
 import Foundation
 import Playback
 import SharedKernel
@@ -39,7 +40,8 @@ public enum PlayerRules {
 
     /// The site ignores `authuser` on `/watch` and keeps the last account it switched to,
     /// so signed-in playback always goes through `/signin`, the site's own account switch, even for index 0.
-    static func loadURL(videoId: VideoID, playlistId: PlaylistID?, signedIn: Bool) -> URL? {
+    /// A `pageId` signs in as that brand account (channel); it must be ASCII digits or no URL is built.
+    static func loadURL(videoId: VideoID, playlistId: PlaylistID?, signedIn: Bool, pageId: String? = nil) -> URL? {
         guard let watch = watchURL(videoId: videoId, playlistId: playlistId) else { return nil }
         guard signedIn else { return watch }
         guard let query = watch.query else { return nil }
@@ -50,7 +52,13 @@ public enum PlayerRules {
         components.scheme = "https"
         components.host = playerHost
         components.path = "/signin"
-        components.percentEncodedQuery = "action_handle_signin=true&authuser=0&next=\(next)"
+        // An account with channels otherwise lands on /signin_prompt (a chooser) and never reaches /watch.
+        var identity = "authuser=0&skip_identity_prompt=true"
+        if let pageId {
+            guard SelectedChannel.isValid(pageId: pageId) else { return nil }
+            identity += "&pageid=\(pageId)"
+        }
+        components.percentEncodedQuery = "action_handle_signin=true&\(identity)&next=\(next)"
         return components.url
     }
 

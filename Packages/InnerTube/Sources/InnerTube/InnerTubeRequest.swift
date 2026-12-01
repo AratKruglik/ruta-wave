@@ -11,13 +11,21 @@ enum InnerTubeRequest {
         endpoint: String,
         body: [String: any Sendable] = [:],
         cookies: [HTTPCookie],
+        pageId: String? = nil,
         now: Date,
         locale: Locale
     ) throws(InnerTubeError) -> URLRequest {
         var request = try signed(
             URL(string: "\(origin)/youtubei/v1/\(endpoint)?prettyPrint=false")!,
-            cookies: cookies, now: now)
+            cookies: cookies, pageId: pageId, now: now)
         try attachPayload(&request, body: body, locale: locale)
+        return request
+    }
+
+    /// A signed GET to a site path outside `/youtubei/v1`, such as the account switcher.
+    static func makeGet(path: String, cookies: [HTTPCookie], now: Date) throws(InnerTubeError) -> URLRequest {
+        var request = try signed(URL(string: origin + path)!, cookies: cookies, pageId: nil, now: now)
+        request.httpMethod = "GET"
         return request
     }
 
@@ -59,6 +67,7 @@ enum InnerTubeRequest {
     private static func signed(
         _ url: URL,
         cookies: [HTTPCookie],
+        pageId: String?,
         now: Date
     ) throws(InnerTubeError) -> URLRequest {
         guard let sapisid = cookies.first(where: { $0.name == "SAPISID" && isYouTubeRoot($0.domain) })?.value else {
@@ -70,6 +79,7 @@ enum InnerTubeRequest {
         var headers = HTTPCookie.requestHeaderFields(with: live)
         headers["Authorization"] = "SAPISIDHASH \(hash)"
         headers["X-Goog-AuthUser"] = "0"
+        if let pageId, SelectedChannel.isValid(pageId: pageId) { headers["X-Goog-PageId"] = pageId }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         return request
     }

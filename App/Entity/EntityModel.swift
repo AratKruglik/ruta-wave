@@ -324,7 +324,8 @@ final class EntityModel {
     }
 
     private func restore(_ videoIds: [VideoID], placements: [String?]) {
-        guard case .playlist(let browseId) = kind, isSignedIn() else { return }
+        // A retired model belongs to an earlier identity: its undo must not go out as the current one.
+        guard !isRetired, case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [weak self, loader] in
             guard let self else { return }
@@ -370,8 +371,9 @@ final class EntityModel {
                 _ = try await loader.edit(browseId, [.move(setVideoId: moving, before: beforeKey)])
                 guard generation == captured else { return }
                 toasts.show("Moved in playlist", undo: { [weak self] in
-                    self?.send([.move(setVideoId: moving, before: successor)], failure: "Couldn't undo")
-                    self?.rollBack(to: before)
+                    guard let self, !isRetired else { return }
+                    send([.move(setVideoId: moving, before: successor)], failure: "Couldn't undo")
+                    rollBack(to: before)
                 })
             } catch {
                 guard generation == captured else { return }
@@ -382,7 +384,7 @@ final class EntityModel {
     }
 
     private func send(_ edits: [PlaylistEdit], failure: LocalizedStringResource) {
-        guard !edits.isEmpty, case .playlist(let browseId) = kind, isSignedIn() else { return }
+        guard !isRetired, !edits.isEmpty, case .playlist(let browseId) = kind, isSignedIn() else { return }
         let captured = generation
         Task { [weak self, loader] in
             guard let self else { return }

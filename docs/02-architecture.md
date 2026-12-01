@@ -134,8 +134,11 @@ Consequences we accept:
   - `applicationNameForUserAgent = SignInRules.safariApplicationName` — the same Safari identity as the sign-in window;
   - a `WKUserScript` with the bridge, injected `atDocumentEnd`, main frame only.
 - A guest loads `https://music.youtube.com/watch?v=<id>&list=<playlistId>`. Signed-in playback always loads
-  `https://music.youtube.com/signin?action_handle_signin=true&authuser=0&next=<encoded /watch?...>`,
+  `https://music.youtube.com/signin?action_handle_signin=true&authuser=0&skip_identity_prompt=true&next=<encoded /watch?...>`,
   index 0 included: the site ignores `authuser` on `/watch` and keeps the last account it switched to (MC-8, 2026-11-19).
+  With a channel selected the URL also carries `&pageid=<pageId>`, and a switch of channel restarts the player.
+  `skip_identity_prompt=true` matters for accounts with channels: without it `/signin` goes to `/signin_prompt`, a chooser,
+  and the track never loads (verified live on 2026-12-01; the site's own switcher URLs carry the same parameter).
   IDs must match `^[A-Za-z0-9_-]{1,64}$`, otherwise nothing is loaded.
 - **Navigation lock.** The view holds the Google-wide session, so the main frame
   may only load `https://music.youtube.com` (plus hosts that stage 3 proves it
@@ -309,7 +312,8 @@ Everything in this section is **[known]** from open projects and is verified at 
   - `Cookie` — session cookies;
   - `Authorization: SAPISIDHASH <ts>_<sha1("<ts> <SAPISID> <origin>")>`;
   - `X-Origin: https://music.youtube.com`, same for `Origin`;
-  - `X-Goog-AuthUser: 0` — the app works with one account.
+  - `X-Goog-AuthUser: 0` — the app works with one account;
+  - `X-Goog-PageId: <pageId>` — only when a brand account (channel) is selected; ASCII digits only, otherwise not sent.
 - Headers of a guest request: `Content-Type`, `Origin`, `X-Origin`, `User-Agent`, and `X-Goog-Visitor-Id` once known;
   never `Cookie`, `Authorization` or `X-Goog-AuthUser`. `visitorData` comes from `responseContext.visitorData` of a
   guest response (the latest valid value wins), is kept in memory only and is reset on sign-in and sign-out.
@@ -327,10 +331,13 @@ Everything in this section is **[known]** from open projects and is verified at 
 | `subscription/subscribe`, `subscription/unsubscribe` | artist subscription |
 | `feedback` | remove a search-history entry or a History row by `feedbackToken` |
 | `account/account_menu` | account name and avatar, session check |
+| `GET /getAccountSwitcherEndpoint` (outside `/youtubei/v1`, may start with `)]}'`) | the personal profile and brand accounts (channels) of the signed-in account |
 
 Mutations are signed-only (a guest call throws `signInRequired` before any request) and are never retried. Feedback tokens and `playlistSetVideoId` values are bound to the account that fetched them: send them only with that account's credentials, and cancel any delayed send (Undo window) on sign-out.
 
 Single account: the multi-account switcher (backlog 1.3) was removed. On the first launch after that update `AuthSession` wipes every signed-in session once (WebKit data, then the Keychain item) and starts as a guest, because a multi-login session cannot be reduced to one account without signing in again. The `singleAccountMigrated` flag in `UserDefaults` marks it done; it is written only after the Keychain item is gone, so a failed wipe is retried on the next launch. The old `authUserIndex` key is deleted at the same time.
+
+Brand accounts (channels): the account popover lists the personal profile and the channels from `getAccountSwitcherEndpoint` (items with `pageIdToken` / a `pageid` in `signinUrl`; items of other Google accounts are dropped). `AuthSession` keeps the selected channel (page id and name) in `UserDefaults` and forgets it on sign-out and expiry; `Credentials.pageId` adds `X-Goog-PageId` to every signed request. `AuthSession.identity` (guest, personal, channel) keys pages, the sidebar and the player, so a switch resets them like a sign-in. Only a complete list without the selected channel makes the app fall back to the personal profile, and it says so in an alert; a list that fails, comes back empty or dropped ambiguous items keeps the selection, and an unreadable `account_menu` only fails the account pane. Undo toasts from before a switch send nothing: the sidebar and retired entity models check the identity generation first. A fresh sign-in always starts on the personal profile. Verified live on 2026-12-01: the header switches `account_menu` and the library to the channel with `WEB_REMIX`; a bogus page id returns 200 without an account header.
 
 ### 5.3. Module layout
 

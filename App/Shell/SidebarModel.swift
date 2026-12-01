@@ -119,16 +119,16 @@ final class SidebarModel {
                 toasts.show("Already in \(title)")
                 return
             }
-            toasts.show("Added to \(title)", undo: { [weak self] in self?.undoAdd(added, from: browseId, title: title) })
+            toasts.show("Added to \(title)", undo: { [weak self] in self?.undoAdd(added, from: browseId, generation: captured) })
         } catch {
             guard generation == captured else { return }
             toasts.show("Couldn't add to \(title)")
         }
     }
 
-    private func undoAdd(_ added: [AddedPlaylistRow], from browseId: String, title: String) {
-        guard isSignedIn() else { return }
-        let captured = generation
+    /// `captured` is the add's generation: after an identity change the undo would go out as another profile.
+    private func undoAdd(_ added: [AddedPlaylistRow], from browseId: String, generation captured: Int) {
+        guard isSignedIn(), generation == captured else { return }
         Task {
             do {
                 _ = try await loader.edit(browseId, PlaylistUndo.removing(added))
