@@ -19,6 +19,28 @@ private let signedIn = Credentials(
         #expect(script.requests[1].value(forHTTPHeaderField: "Authorization")?.hasPrefix("SAPISIDHASH") == true)
     }
 
+    @Test func aChannelSessionSendsItsPageIdOnReadsAndMutations() async throws {
+        let script = Script([try Step.fixture("home"), .status(200, "{}")])
+        let client = script.client(Credentials(cookies: signedIn.cookies, pageId: "123456789012345678901"))
+        _ = try await client.home()
+        try await client.rate(videoId: "v", .like)
+        #expect(script.requests.map { $0.value(forHTTPHeaderField: "X-Goog-PageId") } == ["123456789012345678901", "123456789012345678901"])
+        #expect(script.requests.allSatisfy { $0.value(forHTTPHeaderField: "X-Goog-AuthUser") == "0" })
+    }
+
+    @Test func thePersonalProfileSendsNoPageId() async throws {
+        let script = Script([try Step.fixture("home")])
+        _ = try await script.client(signedIn).home()
+        #expect(script.requests[0].value(forHTTPHeaderField: "X-Goog-PageId") == nil)
+    }
+
+    @Test(arguments: ["", "12a", "1\r\nX-Evil: y", "١٢٣"])
+    func aPageIdThatIsNotASCIIDigitsIsNotSent(_ pageId: String) async throws {
+        let script = Script([try Step.fixture("home")])
+        _ = try await script.client(Credentials(cookies: signedIn.cookies, pageId: pageId)).home()
+        #expect(script.requests[0].value(forHTTPHeaderField: "X-Goog-PageId") == nil)
+    }
+
     @Test func aGuestMutationThrowsBeforeAnyRequest() async {
         let script = Script([.status(200, "{}")])
         await #expect(throws: InnerTubeError.signInRequired) { try await script.client().rate(videoId: "v", .like) }

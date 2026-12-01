@@ -61,6 +61,26 @@ struct PlayerEngineTests {
         #expect(engine.song?.videoId == "a")
     }
 
+    @Test func switchingChannelRestartsThePlayer() async {
+        let engine = makeEngine()
+        await engine.start(.signedIn(cookies: []))
+        let first = engine.webView
+        engine.commit(makeSong("a"))
+        await engine.start(.signedIn(cookies: []), pageId: "123")
+        defer { engine.stop() }
+        #expect(engine.webView !== first)
+        #expect(engine.song == nil)
+    }
+
+    @Test func restartingTheSameChannelKeepsThePlayer() async {
+        let engine = makeEngine()
+        await engine.start(.signedIn(cookies: []), pageId: "123")
+        let first = engine.webView
+        await engine.start(.signedIn(cookies: []), pageId: "123")
+        defer { engine.stop() }
+        #expect(engine.webView === first)
+    }
+
     @Test func newDocumentClearsAStuckAd() async {
         let engine = makeEngine()
         _ = engine.handle(.ad(true))

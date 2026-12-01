@@ -39,7 +39,7 @@ private struct PlayerHostView: View {
     var body: some View {
         PlayerHost(engine: player)
             .frame(width: 1, height: 1)
-            .onChange(of: session.state.isSignedIn) {
+            .onChange(of: session.identity) {
                 InnerTubeClient.resetGuestVisitor()
                 onIdentityChange()
             }
@@ -60,7 +60,7 @@ private struct PlayerHostView: View {
             player.stop()
             return
         case .guest, .account:
-            await player.start(session.state)
+            await player.start(session.state, pageId: session.channel?.pageId)
         }
         guard !Task.isCancelled else { return }
         onStarted()
@@ -73,13 +73,14 @@ private struct PlayerHostView: View {
 }
 
 // Tears the signed-in web view down as soon as sign-out starts; the wipe of the shared store may already be running.
+// The channel is part of the key, so switching channels restarts the player as the new identity.
 private enum PlayerSession: Equatable {
-    case guest, account, off
+    case guest, account(pageId: String?), off
 
     @MainActor init(_ session: AuthSession) {
         switch session.state {
         case .keychainUnavailable: self = .off
-        case .signedIn: self = session.isSigningOut ? .off : .account
+        case .signedIn: self = session.isSigningOut ? .off : .account(pageId: session.channel?.pageId)
         case .signedOut: self = .guest
         }
     }

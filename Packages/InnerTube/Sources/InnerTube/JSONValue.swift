@@ -26,8 +26,9 @@ enum JSONValue: Decodable, Sendable, Equatable {
     }
 
     init(response data: Data) throws(InnerTubeError) {
+        let guardPrefix = Data(")]}'".utf8)
         do {
-            self = try JSONDecoder().decode(JSONValue.self, from: data)
+            self = try JSONDecoder().decode(JSONValue.self, from: data.starts(with: guardPrefix) ? data.dropFirst(guardPrefix.count) : data)
         } catch {
             throw .unexpectedResponse
         }

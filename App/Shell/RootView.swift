@@ -10,7 +10,7 @@ private struct ThemeKey: Equatable {
 }
 
 private struct ReloadKey: Equatable {
-    let identity: Bool
+    let identity: SessionIdentity
     let attempt: Int
 }
 
@@ -25,14 +25,14 @@ struct RootView: View {
     @State private var searchField: SearchFieldModel
     @State private var trackTabs: TrackTabsModel
     @State private var navigation: NavigationModel
-    @State private var account = AccountModel.live()
+    @State private var account = AccountModel.live(listsIdentities: true)
     @State private var sidebar: SidebarModel
     @State private var guest = GuestModel()
     @State private var isSigningIn = false
     @State private var isAccountPresented = false
     @State private var isNewPlaylistPresented = false
     @State private var isCreatingPlaylist = false
-    @State private var sidebarIdentity: Bool?
+    @State private var sidebarIdentity: SessionIdentity?
     @State private var accountAttempt = 0
     @State private var sidebarAttempt = 0
     @State private var guestAttempt = 0
@@ -133,8 +133,8 @@ struct RootView: View {
             showsDislikeButton = preferences.showDislikeButton
             karaokeEnabled = preferences.karaokeEnabled
         }
-        .onChange(of: session.state.isSignedIn) { _, signedIn in
-            if signedIn {
+        .onChange(of: session.identity) { _, identity in
+            if identity.isSignedIn {
                 isSigningIn = false
             } else {
                 isAccountPresented = false
@@ -172,6 +172,14 @@ struct RootView: View {
         .onChange(of: session.isSessionExpired, initial: true) { _, expired in
             if expired { isSigningIn = true }
         }
+        .alert(
+            "Channel not available",
+            isPresented: Binding(get: { account.lostChannel != nil }, set: { if !$0 { account.lostChannel = nil } })
+        ) {
+            Button("OK") {}
+        } message: {
+            Text("“\(account.lostChannel ?? "")” is no longer part of your account. RutaWave now uses your personal profile.")
+        }
         .sheet(isPresented: Binding(get: { isSigningIn && !Self.isFixture }, set: { if !$0 { cancelSignIn() } })) {
             SignInSheet(session: session, onCancel: cancelSignIn)
         }
@@ -184,7 +192,7 @@ struct RootView: View {
 
     private var shell: some View {
         ShellView(
-            isSignedIn: session.state.isSignedIn, avatarURL: avatarURL,
+            identity: session.identity, avatarURL: avatarURL,
             sidebar: sidebar, guestFailed: !session.state.isSignedIn && guest.state == .failed, isOffline: !network.isOnline,
             isAccountPresented: $isAccountPresented, onRetrySidebar: { sidebarAttempt += 1 },
             onNewPlaylist: { navigation.requestNewPlaylist() },
@@ -192,7 +200,12 @@ struct RootView: View {
             onRetryGuest: { guestAttempt += 1 }, onSignIn: { isSigningIn = true }
         ) {
             AccountView(
-                state: account.state, isSigningOut: session.isSigningOut,
+                state: account.state, identities: account.identities, activePageId: session.channel?.pageId,
+                onSelectIdentity: { identity in
+                    isAccountPresented = false
+                    session.selectChannel(identity.pageId.map { SelectedChannel(pageId: $0, name: identity.name) })
+                },
+                isSigningOut: session.isSigningOut,
                 signOutFailed: session.signOutError != nil,
                 onHistory: {
                     isAccountPresented = false
@@ -201,18 +214,18 @@ struct RootView: View {
                 onSignOut: { Task { await session.signOut() } },
                 onRetry: { accountAttempt += 1 })
         }
-        .task(id: ReloadKey(identity: session.state.isSignedIn, attempt: accountAttempt)) {
+        .task(id: ReloadKey(identity: session.identity, attempt: accountAttempt)) {
             await account.load(session: session)
         }
-        .task(id: ReloadKey(identity: session.state.isSignedIn, attempt: sidebarAttempt)) {
+        .task(id: ReloadKey(identity: session.identity, attempt: sidebarAttempt)) {
             // Reset here rather than in `onChange`: a reset that lands after this load started would drop its result.
-            if sidebarIdentity != session.state.isSignedIn {
+            if sidebarIdentity != session.identity {
                 sidebar.reset()
-                sidebarIdentity = session.state.isSignedIn
+                sidebarIdentity = session.identity
             }
             await sidebar.load()
         }
-        .task(id: ReloadKey(identity: session.state.isSignedIn, attempt: guestAttempt)) {
+        .task(id: ReloadKey(identity: session.identity, attempt: guestAttempt)) {
             guard !session.state.isSignedIn, !Self.isFixture else { return }
             await guest.connect()
         }
@@ -309,8 +322,13 @@ private struct KeychainUnavailableView: View {
 }
 
 extension AccountModel {
-    static func live() -> AccountModel {
+    /// Only main windows list identities, so Settings never drops a channel or reports it lost.
+    static func live(listsIdentities: Bool) -> AccountModel {
         let client = InnerTubeClient.sessionless()
-        return AccountModel { try await client.accountMenu(cookies: $0) }
+        var list: List?
+        if listsIdentities { list = { try await client.accountSwitcher(cookies: $0) } }
+        return AccountModel(
+            list: list,
+            fetch: { try await client.accountMenu(cookies: $0, pageId: $1) })
     }
 }

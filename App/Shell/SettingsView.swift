@@ -388,7 +388,7 @@ private struct ShortcutsSettings: View {
 
 private struct AccountSettings: View {
     let session: AuthSession
-    @State private var account = AccountModel.live()
+    @State private var account = AccountModel.live(listsIdentities: false)
 
     var body: some View {
         Form {
@@ -415,7 +415,7 @@ private struct AccountSettings: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
-        .task(id: session.state.isSignedIn) {
+        .task(id: session.identity) {
             await account.load(session: session)
         }
     }

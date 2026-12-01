@@ -3597,6 +3597,36 @@
           }
         }
       }
+    },
+    "Channel not available" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Канал недоступний"
+          }
+        }
+      }
+    },
+    "“%@” is no longer part of your account. RutaWave now uses your personal profile." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» більше не входить до вашого облікового запису. RutaWave тепер використовує ваш особистий профіль."
+          }
+        }
+      }
+    },
+    "Personal profile" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Особистий профіль"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

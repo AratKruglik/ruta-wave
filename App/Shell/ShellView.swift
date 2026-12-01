@@ -1,9 +1,11 @@
 import AppKit
 import AppSettings
+import Auth
 import SwiftUI
 
 struct ShellView<AccountPopover: View>: View {
-    let isSignedIn: Bool
+    /// Pages and the sidebar are rebuilt when it changes, so nothing of the previous identity stays on screen.
+    let identity: SessionIdentity
     let avatarURL: URL?
     let sidebar: SidebarModel
     let guestFailed: Bool
@@ -27,6 +29,7 @@ struct ShellView<AccountPopover: View>: View {
     @State private var detailLeadingEdge: CGFloat = 0
     @State private var isSidebarCollapsedPreference = Preferences().sidebarCollapsed
 
+    private var isSignedIn: Bool { identity.isSignedIn }
     private var isNarrow: Bool { WindowLayout.isNarrow(width: width) }
     private var isBarVisible: Bool { nowPlaying.player.song != nil }
     private var isSidebarVisible: Bool {
@@ -45,7 +48,7 @@ struct ShellView<AccountPopover: View>: View {
                     model: sidebar, onSelectSection: navigation.select, onSelectPlaylist: openPlaylist,
                     onNewPlaylist: onNewPlaylist, onPlaylistRemoved: onPlaylistRemoved, onRetry: onRetrySidebar, onSignIn: onSignIn
                 )
-                .id(isSignedIn)
+                .id(identity)
                 .focusSection()
                 .focusable(!navigation.isPlayerPagePresented)
                 .accessibilityHidden(navigation.isPlayerPagePresented)
@@ -141,7 +144,7 @@ struct ShellView<AccountPopover: View>: View {
                         .ignoresSafeArea(.container, edges: .top)
                 }
         }
-        .id(StackIdentity(section: navigation.selection, content: isSignedIn))
+        .id(StackIdentity(section: navigation.selection, content: identity))
         .disabled(navigation.isPlayerPagePresented)
         .accessibilityHidden(navigation.isPlayerPagePresented)
     }
@@ -223,7 +226,7 @@ private extension View {
 
 private struct StackIdentity: Hashable {
     let section: SidebarSection
-    let content: Bool
+    let content: SessionIdentity
 }
 
 private struct GuestBanner: View {
@@ -299,7 +302,7 @@ private struct ShellPreview: View {
 
     var body: some View {
         ShellView(
-            isSignedIn: isSignedIn, avatarURL: nil,
+            identity: isSignedIn ? .personal : .guest, avatarURL: nil,
             sidebar: sidebar, guestFailed: false, isOffline: false,
             isAccountPresented: .constant(false), onRetrySidebar: {}, onNewPlaylist: {}, onPlaylistRemoved: { _, _ in },
             onRetryGuest: {}, onSignIn: {},

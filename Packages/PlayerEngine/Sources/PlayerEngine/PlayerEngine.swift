@@ -30,6 +30,8 @@ public final class PlayerEngine {
     @ObservationIgnored private var continuations: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
     @ObservationIgnored private var songTask: Task<Void, Never>?
     @ObservationIgnored var isEphemeral = true
+    /// The brand account the signed-in player plays as; `nil` is the personal profile.
+    @ObservationIgnored private(set) var pageId: String?
     @ObservationIgnored private let isReachable: @Sendable (URL) async -> Bool
     @ObservationIgnored private let playerTimeout: Duration
     @ObservationIgnored var target: (videoId: VideoID, playlistId: PlaylistID?)?
@@ -72,7 +74,8 @@ public final class PlayerEngine {
 
     private static let terminationReason = "Player web view is active"
 
-    public func start(_ state: AuthSession.State) async {
+    /// A switch to another channel stops the old player first, so its track does not resume under the new identity.
+    public func start(_ state: AuthSession.State, pageId: String? = nil) async {
         let ephemeral: Bool
         let cookies: [HTTPCookie]
         switch state {
@@ -84,8 +87,10 @@ public final class PlayerEngine {
             stop()
             return
         }
-        if webView != nil, isEphemeral == ephemeral { return }
+        let wanted = ephemeral ? nil : pageId
+        if webView != nil, isEphemeral == ephemeral, self.pageId == wanted { return }
         stop()
+        self.pageId = wanted
 
         let store = ephemeral ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore.default()
         let view = makeWebView(store: store)
@@ -146,7 +151,7 @@ public final class PlayerEngine {
             Self.log.error("load ignored: player not started")
             return
         }
-        guard let url = PlayerRules.loadURL(videoId: videoId, playlistId: playlistId, signedIn: !isEphemeral) else {
+        guard let url = PlayerRules.loadURL(videoId: videoId, playlistId: playlistId, signedIn: !isEphemeral, pageId: pageId) else {
             Self.log.error("load ignored: invalid id")
             return
         }
@@ -255,7 +260,7 @@ public final class PlayerEngine {
             return nil
         }
         attempts += 1
-        return PlayerRules.loadURL(videoId: target.videoId, playlistId: target.playlistId, signedIn: !isEphemeral)
+        return PlayerRules.loadURL(videoId: target.videoId, playlistId: target.playlistId, signedIn: !isEphemeral, pageId: pageId)
     }
 
     /// A page that stalled and came back resumes on its own; one that gave up is reloaded where it was.

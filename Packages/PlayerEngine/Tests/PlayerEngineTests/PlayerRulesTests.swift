@@ -47,11 +47,27 @@ struct PlayerRulesTests {
 
     @Test func loadURLForAccountGoesThroughSignin() throws {
         let url = try #require(PlayerRules.loadURL(videoId: "abc", playlistId: "PL1", signedIn: true))
-        #expect(url.absoluteString == "https://music.youtube.com/signin?action_handle_signin=true&authuser=0&next=/watch%3Fv%3Dabc%26list%3DPL1")
+        // Without skip_identity_prompt an account with channels lands on /signin_prompt and never plays (live, 2026-12-01).
+        #expect(url.absoluteString == "https://music.youtube.com/signin?action_handle_signin=true&authuser=0&skip_identity_prompt=true&next=/watch%3Fv%3Dabc%26list%3DPL1")
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
-        #expect(items.map(\.name) == ["action_handle_signin", "authuser", "next"])
+        #expect(items.map(\.name) == ["action_handle_signin", "authuser", "skip_identity_prompt", "next"])
         #expect(items.last?.value == "/watch?v=abc&list=PL1")
         #expect(PlayerRules.isAllowedMainFrameNavigation(url))
+    }
+
+    @Test func loadURLForAChannelSignsInAsThatChannel() throws {
+        let url = try #require(PlayerRules.loadURL(videoId: "abc", playlistId: nil, signedIn: true, pageId: "123"))
+        #expect(url.absoluteString == "https://music.youtube.com/signin?action_handle_signin=true&authuser=0&skip_identity_prompt=true&pageid=123&next=/watch%3Fv%3Dabc")
+        #expect(PlayerRules.isAllowedMainFrameNavigation(url))
+    }
+
+    @Test func aGuestNeverCarriesAPageId() {
+        #expect(PlayerRules.loadURL(videoId: "abc", playlistId: nil, signedIn: false, pageId: "123")?.absoluteString == "https://music.youtube.com/watch?v=abc")
+    }
+
+    @Test(arguments: ["12a", "1&next=/evil", ""])
+    func aPageIdThatIsNotDigitsBuildsNoURL(_ pageId: String) {
+        #expect(PlayerRules.loadURL(videoId: "abc", playlistId: nil, signedIn: true, pageId: pageId) == nil)
     }
 
     // The watch URL only takes typed ids, so a bad one is stopped before it can be built.

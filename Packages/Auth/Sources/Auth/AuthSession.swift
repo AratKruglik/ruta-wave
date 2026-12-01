@@ -13,12 +13,15 @@ public final class AuthSession {
 
     static let migrationKey = "singleAccountMigrated"
     private static let legacyIndexKey = "authUserIndex"
+    static let channelKey = "selectedChannel"
 
     public private(set) var state: State = .signedOut
     public private(set) var signInError: (any Error)?
     public private(set) var signOutError: KeychainError?
     public private(set) var isSigningOut = false
     public private(set) var isSessionExpired = false
+    /// `nil` is the personal profile.
+    public private(set) var channel: SelectedChannel?
     /// Set for the rest of the launch once the migration dropped a session that may have belonged to several accounts.
     public private(set) var droppedLegacySession = false
 
@@ -34,7 +37,26 @@ public final class AuthSession {
     init(keychain: any KeychainStore, defaults: UserDefaults) {
         self.keychain = keychain
         self.defaults = defaults
+        channel = defaults.data(forKey: Self.channelKey)
+            .flatMap { try? JSONDecoder().decode(SelectedChannel.self, from: $0) }
+            .flatMap { SelectedChannel.isValid(pageId: $0.pageId) ? $0 : nil }
         restore()
+    }
+
+    public var identity: SessionIdentity {
+        guard state.isSignedIn else { return .guest }
+        return channel.map { .channel(pageId: $0.pageId) } ?? .personal
+    }
+
+    /// A channel with an invalid page id is ignored rather than turned into the personal profile.
+    public func selectChannel(_ channel: SelectedChannel?) {
+        if let channel, !SelectedChannel.isValid(pageId: channel.pageId) { return }
+        self.channel = channel
+        if let data = channel.flatMap({ try? JSONEncoder().encode($0) }) {
+            defaults.set(data, forKey: Self.channelKey)
+        } else {
+            defaults.removeObject(forKey: Self.channelKey)
+        }
     }
 
     public func restore() {
@@ -52,6 +74,7 @@ public final class AuthSession {
         case .signedOut, .corrupt:
             if data != nil { try? keychain.delete() }
             state = .signedOut
+            selectChannel(nil)
         }
         migrateToSingleAccount()
     }
@@ -91,6 +114,7 @@ public final class AuthSession {
     public func continueAsGuest() {
         guard case .keychainUnavailable = state else { return }
         state = .signedOut
+        selectChannel(nil)
         // The unread Keychain may hold a multi-account session whose cookies are still in WebKit; a sign-in would reuse them.
         if !defaults.bool(forKey: Self.migrationKey) { dropLegacySession(deletingKeychain: false) }
     }
@@ -123,6 +147,7 @@ public final class AuthSession {
             return
         }
         state = .signedOut
+        selectChannel(nil)
     }
 
     // The caller passes the cookies it sent, so a late 401 from a replaced session is ignored.
@@ -139,6 +164,8 @@ public final class AuthSession {
             let data = try SessionCookies.encode(cookies)
             guard case .signedIn(let restored) = SessionCookies.restore(from: data, now: Date()) else { return false }
             try keychain.write(data)
+            // A sign-in may be another Google account, so it never inherits a channel chosen before it.
+            selectChannel(nil)
             state = .signedIn(cookies: restored)
             isSessionExpired = false
             signInError = nil
@@ -159,6 +186,6 @@ extension AuthSession.State {
 extension AuthSession: SessionProvider {
     public func currentCredentials() async -> Credentials? {
         guard case .signedIn(let cookies) = state else { return nil }
-        return Credentials(cookies: cookies)
+        return Credentials(cookies: cookies, pageId: channel?.pageId)
     }
 }
