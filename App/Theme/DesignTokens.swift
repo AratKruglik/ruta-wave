@@ -117,6 +117,7 @@ enum Metrics {
     static let playerPanelMinWidth: CGFloat = 360
     static let playerPanelMaxWidth: CGFloat = 420
     static let searchFieldHeight: CGFloat = 42
+    static let searchFieldHeightCompact: CGFloat = 32
     static let searchRowHeight: CGFloat = 48
     static let searchEntityRowHeight: CGFloat = 56
     static let entityCover: CGFloat = 240

@@ -145,7 +145,7 @@ struct EntityHeader: View {
     private var actions: some View {
         HStack(spacing: Metrics.space12) {
             Button(action: play) {
-                Image(systemName: "play.fill")
+                Image(systemName: showsPause ? "pause.fill" : "play.fill")
                     .font(.rwIcon(Metrics.iconBar))
                     .foregroundStyle(.textOnInverse)
                     .frame(width: Metrics.playButton, height: Metrics.playButton)
@@ -153,8 +153,8 @@ struct EntityHeader: View {
                     .contentShape(Circle())
             }
             .buttonStyle(IconButtonStyle())
-            .help(model.isPodcast ? "Play latest" : "Play (⌥-click to shuffle)")
-            .accessibilityLabel(model.isPodcast ? "Play latest" : "Play")
+            .help(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play (⌥-click to shuffle)")
+            .accessibilityLabel(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play")
             if !model.isPodcast {
                 CircleIconButton(symbol: "shuffle", label: "Shuffle") { nowPlaying.play(model.shuffleTarget) }
             }
@@ -200,6 +200,9 @@ struct EntityHeader: View {
         }
     }
 
+    private var isCurrentPage: Bool { pageItem.map(nowPlaying.isPlaying) ?? false }
+    private var showsPause: Bool { isCurrentPage && !nowPlaying.player.isPaused }
+
     @ViewBuilder private var moreMenu: some View {
         if let item = pageItem {
             Menu {
@@ -225,6 +228,10 @@ struct EntityHeader: View {
 
     private func play() {
         let shuffles = !model.isPodcast && NSEvent.modifierFlags.contains(.option)
-        nowPlaying.play(shuffles ? model.shuffleTarget : model.playTarget)
+        if isCurrentPage && !shuffles {
+            nowPlaying.togglePlay()
+        } else {
+            nowPlaying.play(shuffles ? model.shuffleTarget : model.playTarget)
+        }
     }
 }

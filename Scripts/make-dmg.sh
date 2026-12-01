@@ -44,6 +44,7 @@ codesign --verify --deep --strict "$APP"
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
 cp -R "$APP" "$STAGING/"
+cp LICENSE THIRD_PARTY_NOTICES.md "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
 
 mkdir -p "$OUT"

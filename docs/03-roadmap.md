@@ -230,5 +230,5 @@ works on a clean user account.
 - [ ] Auto-update (Sparkle) from GitHub Releases, with stable and beta channels and an appcast on GitHub Pages at `rutawave.kruhlyk.pro` (#109): built and keyed, waiting for the first update delivered end to end.
 - [ ] README: installing from the DMG, limitations, disclaimer of any affiliation with Google.
 - [ ] Review the name, icon and copy for Google trademarks.
-- [ ] License review: if code or text was ported from `pear-desktop`, keep the
-      MIT copyright notice.
+- [x] License review: MIT (`LICENSE`); no code or text from `pear-desktop` was found in the app, and
+      bundled components are listed in `THIRD_PARTY_NOTICES.md` (#194).
