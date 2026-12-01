@@ -103,7 +103,8 @@ struct ShellView<AccountPopover: View>: View {
         .ignoresSafeArea(.container, edges: .top)
         .overlay(alignment: .top) {
             if !LiquidGlass.isAvailable {
-                themeBase.frame(height: Metrics.topBarHeight).allowsHitTesting(false).accessibilityHidden(true)
+                themeBase.frame(height: Metrics.topBarHeight).ignoresSafeArea(.container, edges: .top)
+                    .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .windowFrameMonitor { newWidth in

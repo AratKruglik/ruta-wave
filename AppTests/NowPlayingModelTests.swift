@@ -1126,4 +1126,16 @@ struct ResumeOnStartTests {
         h.model.play(.episode(Episode(videoId: "e3", title: "E", isAvailable: false)))
         #expect(h.player.sent.count == 1)
     }
+
+    @Test func albumsAndPlaylistsMatchTheCurrentCollectionByPlaylistId() {
+        let h = Harness()
+        let liked = WatchTarget(playlistId: "LM")
+        let playlist = MusicItem.playlist(Playlist(browseId: "VLLM", title: "Liked", playTarget: liked))
+        let album = MusicItem.album(Album(browseId: "MPREb", title: "A", playTarget: WatchTarget(playlistId: "OLAK")))
+        #expect(!h.model.isPlaying(playlist))
+        h.player.song = SongInfo(
+            videoId: "a", title: "T", artist: "A", duration: 1, playlistId: "LM", url: URL(string: "https://music.youtube.com/watch?v=a")!)
+        #expect(h.model.isPlaying(playlist))
+        #expect(!h.model.isPlaying(album))
+    }
 }

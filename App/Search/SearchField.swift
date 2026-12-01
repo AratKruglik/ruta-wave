@@ -58,7 +58,7 @@ struct SearchField: View {
             }
         }
         .padding(.horizontal, Metrics.space12)
-        .frame(height: Metrics.searchFieldHeight)
+        .frame(height: LiquidGlass.isAvailable ? Metrics.searchFieldHeight : Metrics.searchFieldHeightCompact)
         .glassSurface(in: shape, fallback: .surfaceField)
         .contentShape(shape)
         .onTapGesture { isFocused = true }
