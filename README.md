@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/badge/release-0.1.0--beta.9-E8253F" alt="Latest release"></a>
+  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/badge/release-0.1.0--beta.10-E8253F" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-111" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
