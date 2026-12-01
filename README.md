@@ -188,6 +188,11 @@ These are product decisions, not gaps:
 - block ads or analytics (free accounts and guests hear the ads YouTube serves);
 - run on Windows, Linux or iOS, or ship through the App Store.
 
+## License
+
+[MIT](LICENSE). RutaWave is provided as is, without warranty of any kind: you use it at your own risk.
+Bundled third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Disclaimer
 
 *RutaWave is an independent project and is not affiliated with, endorsed or sponsored by Google or YouTube.* "YouTube" and "YouTube Music" are trademarks of Google LLC and appear here only to describe what the app works with.

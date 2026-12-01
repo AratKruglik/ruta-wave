@@ -19,10 +19,15 @@ targets:
   Rutawave:
     type: application
     platform: macOS
-    sources: [App]
+    sources:
+      - App
+      # Sparkle's license requires its notice in every binary copy.
+      - {path: LICENSE, buildPhase: resources}
+      - {path: THIRD_PARTY_NOTICES.md, buildPhase: resources}
     info:
       path: App/Info.plist
       properties:
+        NSHumanReadableCopyright: © 2026 Oleksii Kruhlyk. MIT License.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UTExportedTypeDeclarations:
