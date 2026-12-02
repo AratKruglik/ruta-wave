@@ -46,6 +46,7 @@ Guest Home, Explore, New releases and mood content follows the capturer's IP add
 | `podcast-missing.json` | `browse`: `{"browseId":"MPSPPLdoesnotexist0000000000000000000"}`. HTTP 200 and no `contents` key. | as returned |
 | `search-episodes.json` | `search`: `{"query":"joe rogan","params":"EgWKAQJIAWoSEAUQCRADEAQQEBAKEA4QFRAR"}` (Episodes filter) | 3 rows and a token |
 | `search-podcasts.json` | `search`: `{"query":"joe rogan","params":"EgWKAQJQAWoSEAUQCRADEAQQEBAKEA4QFRAR"}` (Podcasts filter) | 3 rows and a token |
+| `search-podcast-show.json` | `search`: `{"query":"Бездушне електро"}`, guest, `hl=uk`, `gl=UA`, 2026-12-02 (#230), the playlist owner masked: no top-result card; the show is alone in an untitled first `musicShelfRenderer`, a video and a community playlist follow in `itemSectionRenderer`s | none (3 rows) |
 
 ## Real signed-in captures (2026-11-30, `hl=uk`)
 

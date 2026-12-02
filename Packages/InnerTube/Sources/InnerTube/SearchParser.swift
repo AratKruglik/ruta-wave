@@ -17,13 +17,20 @@ extension SearchResults {
         var blocks: [JSONValue] = []
         var topResult: MusicItem?
         var continuation: String?
-        for section in sections {
+        let hasCard = sections.contains { $0["musicCardShelfRenderer"] != nil }
+        for (index, section) in sections.enumerated() {
             if let card = section["musicCardShelfRenderer"] {
                 topResult = topResult ?? ItemParser.card(card)
             } else if let inner = section["itemSectionRenderer"]?["contents"]?.array {
                 blocks += inner
             } else if let shelf = section["musicShelfRenderer"] {
-                blocks += shelf["contents"]?.array ?? []
+                var contents = shelf["contents"]?.array ?? []
+                // Without a card the best match comes alone in an untitled first shelf; filtered shelves have a title.
+                if index == 0, !hasCard, shelf["title"] == nil, let first = contents.first, let item = ItemParser.item(first) {
+                    topResult = item
+                    contents.removeFirst()
+                }
+                blocks += contents
                 continuation = continuation ?? shelf.nextContinuation
             } else {
                 parserLog.notice("Skipped block \(blockKey(section), privacy: .public)")
