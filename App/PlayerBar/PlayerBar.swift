@@ -33,6 +33,8 @@ struct PlayerBar: View {
         }
         .padding(.horizontal, Metrics.space16)
         .frame(height: Metrics.playerBarHeight)
+        .contentShape(Rectangle())
+        .onTapGesture { isPlayerPagePresented.toggle() }
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.volumeSliderMinBarWidth } action: { showsVolumeSlider = $0 }
         .glassSurface(in: barShape)
         .modifier(PreGlassScrim(cornerRadius: cornerRadius))
