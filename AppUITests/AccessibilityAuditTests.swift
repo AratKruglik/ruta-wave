@@ -78,6 +78,9 @@ final class AccessibilityAuditTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         if [.sufficientElementDescription, .parentChild].contains(issue.auditType), element.elementType == .group,
            element.frame.origin == window.origin, element.frame.height == window.height { return true } // #244
+        // SwiftUI's lazy stacks and grids: unlabelled containers of labelled rows and cards.
+        if issue.auditType == .sufficientElementDescription, element.elementType == .other,
+           element.children(matching: .any).count > 0 { return true } // #244
         // The knob AppKit adds inside SwiftUI's Slider; the slider itself is labelled "Volume".
         if issue.auditType == .sufficientElementDescription, element.elementType == .valueIndicator,
            app.sliders["Volume"].frame.contains(element.frame) { return true } // #244

@@ -30,10 +30,19 @@ private struct WindowBackdrop: ViewModifier {
     @Environment(\.themeBase) private var themeBase
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    /// UI tests render the window opaque, so the contrast audit does not depend on the desktop behind it (#244).
+    private var isOpaque: Bool {
+        #if DEBUG
+        reduceTransparency || UITestFixtures.isEnabled
+        #else
+        reduceTransparency
+        #endif
+    }
+
     func body(content: Content) -> some View {
         if #available(macOS 15, *) {
             content.containerBackground(for: .window) {
-                if reduceTransparency {
+                if isOpaque {
                     themeBase
                 } else {
                     ZStack {
