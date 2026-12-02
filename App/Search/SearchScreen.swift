@@ -240,7 +240,7 @@ private struct CorrectionLine: View {
                     .font(.rwBody)
                     .foregroundStyle(.accentLink)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LinkButtonStyle())
         }
     }
 }

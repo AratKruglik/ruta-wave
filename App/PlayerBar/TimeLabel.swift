@@ -22,7 +22,7 @@ struct TimeLabel: View {
                 .lineLimit(1)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .help("Show remaining time")
         .accessibilityLabel("Playback time")
         .accessibilityValue(Text(verbatim: text))

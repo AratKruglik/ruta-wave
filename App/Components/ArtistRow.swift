@@ -38,7 +38,7 @@ struct ArtistRow: View {
             .overlay { RoundedRectangle(cornerRadius: Metrics.radiusThumb).stroke(.strokeFocus, lineWidth: isFocused ? 2 : 0) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .focused($isFocused)
         .onReturn(open)
         .onHover { isHovering = $0 }

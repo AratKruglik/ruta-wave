@@ -23,7 +23,7 @@ struct ExploreTiles: View {
                     .background(.surfaceFill, in: RoundedRectangle(cornerRadius: Metrics.radiusTile))
                     .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusTile))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IconButtonStyle())
                 .onReturn { navigation.push(Route(target: link.target)) }
             }
         }

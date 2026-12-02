@@ -97,7 +97,7 @@ struct MusicCard: View {
                     url: item.thumbnailURL, width: cardWidth, height: height, isCircle: item.isArtist, placeholderSymbol: item.artworkSymbol)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle())
             .focused($focus, equals: .main)
             .onReturn { activate(item, navigation: navigation, nowPlaying: nowPlaying) }
             .accessibilityLabel(accessibilityLabel)
@@ -155,6 +155,14 @@ struct MusicCard: View {
     }
 
     private var texts: some View {
+        Button { activate(item, navigation: navigation, nowPlaying: nowPlaying) } label: { textBlock }
+            .buttonStyle(IconButtonStyle(hover: .none))
+            // The artwork button already carries the card's focus and label.
+            .focusable(false)
+            .accessibilityHidden(true)
+    }
+
+    private var textBlock: some View {
         VStack(alignment: item.isArtist ? .center : .leading, spacing: 2) {
             HStack(spacing: Metrics.space4) {
                 Text(item.cardTitle)
@@ -173,8 +181,6 @@ struct MusicCard: View {
         }
         .multilineTextAlignment(item.isArtist ? .center : .leading)
         .contentShape(Rectangle())
-        .onTapGesture { activate(item, navigation: navigation, nowPlaying: nowPlaying) }
-        .accessibilityHidden(true)
     }
 
     private var dragPayload: TrackDrag {

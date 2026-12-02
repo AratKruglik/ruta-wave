@@ -35,7 +35,7 @@ struct AddToPlaylistPopover: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle(hover: .highlight))
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(playlists, id: \.browseId) { playlist in
@@ -51,7 +51,7 @@ struct AddToPlaylistPopover: View {
                                 .frame(height: Metrics.hitTarget)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(IconButtonStyle(hover: .highlight))
                     }
                 }
             }

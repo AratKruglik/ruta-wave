@@ -59,7 +59,7 @@ private struct RowChrome<Content: View>: View {
                 .background(isHighlighted ? Color.surfaceFill : .clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
     }
 }
@@ -91,7 +91,7 @@ private struct HistoryRow: View {
                     .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .padding(.trailing, Metrics.space8)
             .help("Remove from recent searches")
             .accessibilityLabel("Remove from recent searches")
