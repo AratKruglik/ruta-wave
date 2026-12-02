@@ -152,8 +152,8 @@ struct EntityHeader: View {
                     .contentShape(Circle())
             }
             .buttonStyle(IconButtonStyle())
-            .help(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play (⌥-click to shuffle)")
-            .accessibilityLabel(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play")
+            .help(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play (⌥-click to shuffle)")
+            .accessibilityLabel(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play")
             if !model.isPodcast {
                 // Mirrors the bar while this page plays; otherwise starts a shuffled play of the page (#233).
                 CircleIconButton(symbol: "shuffle", label: "Shuffle", isSelected: isCurrentPage && nowPlaying.player.isShuffled) {
@@ -202,7 +202,13 @@ struct EntityHeader: View {
         }
     }
 
-    private var isCurrentPage: Bool { pageItem.map(nowPlaying.isPlaying) ?? false }
+    /// A show has no play target of its own to compare, so it is current while one of its listed episodes plays.
+    private var isCurrentPage: Bool {
+        if model.isPodcast, case .loaded(let content) = model.state {
+            return content.episodes.contains { nowPlaying.isPlaying(.episode($0)) }
+        }
+        return pageItem.map(nowPlaying.isPlaying) ?? false
+    }
     private var showsPause: Bool { isCurrentPage && !nowPlaying.player.isPaused }
 
     @ViewBuilder private var moreMenu: some View {

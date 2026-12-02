@@ -13,6 +13,7 @@ struct EpisodeRow: View {
     private var isCurrent: Bool { nowPlaying.isPlaying(item) }
     private var isPending: Bool { nowPlaying.isPending(item) }
     private var progress: Int { episode.playedPercent ?? 0 }
+    private var isPlayed: Bool { progress >= 100 }
 
     var body: some View {
         Button { nowPlaying.play(item) } label: {
@@ -21,7 +22,7 @@ struct EpisodeRow: View {
                 VStack(alignment: .leading, spacing: Metrics.space4) {
                     Text(episode.title)
                         .font(.rwTitle)
-                        .foregroundStyle(isCurrent ? .accentLink : .textPrimary)
+                        .foregroundStyle(.textPrimary)
                         .lineLimit(2)
                     if let refs = item.subtitleRefs {
                         ItemLinkSlot(refs: refs, separator: MusicItem.subtitleSeparator, font: .rwCaption, color: .textSecondary)
@@ -31,7 +32,14 @@ struct EpisodeRow: View {
                     if let description = episode.description, !description.isEmpty {
                         Text(description).font(.rwCaption).foregroundStyle(.textTertiary).lineLimit(2)
                     }
-                    if progress > 0 { progressBar }
+                    // The live position is in the bar; a stored one here would compete with it (#229).
+                    if !isCurrent {
+                        if isPlayed {
+                            Label("Played", systemImage: "checkmark").font(.rwCaption).foregroundStyle(.textTertiary)
+                        } else if progress > 0 {
+                            progressBar
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let durationText = episode.durationText {
@@ -39,7 +47,7 @@ struct EpisodeRow: View {
                 }
             }
             .padding(Metrics.space8)
-            .background(isHovering ? Color.surfaceFill : .clear, in: RoundedRectangle(cornerRadius: Metrics.radiusThumb))
+            .background(rowFill, in: RoundedRectangle(cornerRadius: Metrics.radiusThumb))
             .contentShape(Rectangle())
         }
         .buttonStyle(IconButtonStyle(hover: .none))
@@ -52,6 +60,10 @@ struct EpisodeRow: View {
         .itemLinkSlots()
     }
 
+    private var rowFill: Color {
+        if isCurrent { .surfaceRaised } else if isHovering { .surfaceFill } else { .clear }
+    }
+
     private var artwork: some View {
         ArtworkImage(url: episode.thumbnailURL, width: Metrics.rowThumb * 16 / 9, height: Metrics.rowThumb, cornerRadius: Metrics.radiusThumb)
             .overlay {
@@ -61,7 +73,7 @@ struct EpisodeRow: View {
                         if isPending {
                             ProgressView().controlSize(.small)
                         } else {
-                            Image(systemName: "waveform").font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                            NowPlayingGlyph().font(.rwIcon(Metrics.iconRow))
                         }
                     }
                     .accessibilityHidden(true)
@@ -75,7 +87,7 @@ struct EpisodeRow: View {
             .frame(height: 3)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    Capsule().fill(.textPrimary).frame(width: proxy.size.width * Double(min(progress, 100)) / 100)
+                    Capsule().fill(.textSecondary).frame(width: proxy.size.width * Double(min(progress, 100)) / 100)
                 }
             }
             .accessibilityHidden(true)
@@ -83,8 +95,14 @@ struct EpisodeRow: View {
 
     private var accessibilityLabel: String {
         var parts = [episode.title, episode.subtitle, episode.durationText]
-        if progress > 0 { parts.append(String(localized: "Played \(progress)%")) }
-        if isCurrent { parts.append(String(localized: "Now playing")) }
+        if isCurrent {
+            parts.append(String(localized: "Now playing"))
+            if nowPlaying.player.isPaused { parts.append(String(localized: "Paused")) }
+        } else if isPlayed {
+            parts.append(String(localized: "Played"))
+        } else if progress > 0 {
+            parts.append(String(localized: "Played \(progress)%"))
+        }
         if !episode.isAvailable { parts.append(String(localized: "Unavailable")) }
         return parts.compactMap { $0 }.joined(separator: ", ")
     }

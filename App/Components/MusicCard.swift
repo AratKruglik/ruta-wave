@@ -125,10 +125,8 @@ struct MusicCard: View {
             .accessibilityLabel("More actions")
 
             if nowPlaying.isPlaying(item) {
-                Image(systemName: "waveform")
-                    .symbolEffect(.variableColor.iterative, isActive: !reduceMotion && !nowPlaying.player.isPaused)
+                NowPlayingGlyph()
                     .font(.rwIcon(Metrics.iconRow))
-                    .foregroundStyle(.textPrimary)
                     .padding(Metrics.space8)
                     .background(.scrim, in: Circle())
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

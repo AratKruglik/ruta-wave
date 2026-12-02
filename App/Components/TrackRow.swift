@@ -138,7 +138,7 @@ struct TrackRow: View {
                         if isPending {
                             ProgressView().controlSize(.small)
                         } else {
-                            nowPlayingGlyph.font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                            nowPlayingGlyph.font(.rwIcon(Metrics.iconRow))
                         }
                     }
                     .accessibilityHidden(true)
@@ -147,23 +147,18 @@ struct TrackRow: View {
             .frame(width: slotWidth)
     }
 
-    private var nowPlayingGlyph: some View {
-        Image(systemName: "waveform")
-            .symbolVariant(.fill)
-            .symbolEffect(.variableColor.iterative, isActive: !reduceMotion && !isPaused)
-            .opacity(isPaused ? 0.5 : 1)
-    }
+    private var nowPlayingGlyph: some View { NowPlayingGlyph() }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: Metrics.space4) {
                 if isCurrent && !showsArtwork && density != .numbered {
-                    nowPlayingGlyph.font(.rwIcon(Metrics.iconPin)).foregroundStyle(.accentLink).accessibilityHidden(true)
+                    nowPlayingGlyph.font(.rwIcon(Metrics.iconPin)).accessibilityHidden(true)
                 }
                 Text(song.title)
                     .help(song.title)
                     .font(.rwTitle)
-                    .foregroundStyle(isCurrent ? .accentLink : .textPrimary)
+                    .foregroundStyle(.textPrimary)
                     .lineLimit(density == .compact ? 2 : 1)
                 if song.isExplicit { ExplicitBadge() }
             }
@@ -318,3 +313,19 @@ extension ChartRank.Trend {
     .background(.themeBase)
 }
 #endif
+
+/// The animated "playing" mark of the current row, in the playback accent; it stops and dims while paused.
+struct NowPlayingGlyph: View {
+    @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isPaused: Bool { nowPlaying.player.isPaused }
+
+    var body: some View {
+        Image(systemName: "waveform")
+            .symbolVariant(.fill)
+            .foregroundStyle(.accentProgress)
+            .symbolEffect(.variableColor.iterative, isActive: !reduceMotion && !isPaused)
+            .opacity(isPaused ? 0.5 : 1)
+    }
+}

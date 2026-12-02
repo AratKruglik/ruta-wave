@@ -161,6 +161,16 @@
         }
       }
     },
+    "Played" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослухано"
+          }
+        }
+      }
+    },
     "Played %lld%%" : {
       "localizations" : {
         "uk" : {
