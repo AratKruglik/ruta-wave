@@ -45,6 +45,7 @@ struct TrackRow: View {
 
     private var item: MusicItem { .track(song) }
     private var isCurrent: Bool { isCurrentRow ?? nowPlaying.isPlaying(item) }
+    private var isPending: Bool { nowPlaying.isPending(item) }
     private var showsActions: Bool { isHovering || focus != nil || selection?.isSelected == true }
     private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating }
     private var durationText: String? { song.duration.map { PlaybackRules.formatDuration(TimeInterval($0.components.seconds)) } }
@@ -133,10 +134,14 @@ struct TrackRow: View {
         ArtworkImage(
             url: song.thumbnailURL, width: song.isVideo ? slotWidth : thumbSize, height: thumbSize, cornerRadius: Metrics.radiusThumb)
             .overlay {
-                if isCurrent {
+                if isCurrent || isPending {
                     ZStack {
                         RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(.scrim)
-                        nowPlayingGlyph.font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                        if isPending {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            nowPlayingGlyph.font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                        }
                     }
                     .accessibilityHidden(true)
                 }
