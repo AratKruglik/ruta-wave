@@ -49,6 +49,8 @@ final class NowPlayingModel {
     let library: LibraryService
     private(set) var queueInfo: QueueInfo?
     private(set) var queueRefs: [VideoID: QueueRef] = [:]
+    /// What a click asked to play, until the player reports a song or gives up, so the bar answers at once (#228).
+    private(set) var pendingItem: MusicItem?
 
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
@@ -57,6 +59,8 @@ final class NowPlayingModel {
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var detailsTask: Task<Void, Never>?
     @ObservationIgnored private var lastLoad: (key: String, at: ContinuousClock.Instant)?
+    @ObservationIgnored private var pendingExpiry: Task<Void, Never>?
+    @ObservationIgnored private let pendingTimeout: Duration
     @ObservationIgnored var albumChanged: (@MainActor (_ videoId: VideoID, _ album: String?) -> Void)?
 
     init(
@@ -65,9 +69,11 @@ final class NowPlayingModel {
         resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
         rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,
-        now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
+        now: @escaping @MainActor () -> ContinuousClock.Instant = { .now },
+        pendingTimeout: Duration = .seconds(20)
     ) {
         self.now = now
+        self.pendingTimeout = pendingTimeout
         var upNext = resolveQueue
         if upNext == nil, let client {
             upNext = { target in try await client.watchNext(target).queue.items.map(\.song.videoId) }
@@ -103,6 +109,10 @@ final class NowPlayingModel {
     }
 
     private func handle(_ event: PlaybackEvent) {
+        switch event {
+        case .songChanged, .stopped, .error: clearPending()
+        default: break
+        }
         switch event {
         case .songChanged(let song):
             // Loaded here rather than from a view, so Now Playing gets the album with every window closed (#82).
@@ -159,6 +169,7 @@ final class NowPlayingModel {
             let instant = now()
             if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
             lastLoad = (key, instant)
+            markPending(item)
             playback.play(song)
         case .episode(let episode):
             guard episode.isAvailable else { return }
@@ -166,15 +177,57 @@ final class NowPlayingModel {
             let instant = now()
             if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
             lastLoad = (key, instant)
+            markPending(item)
             playback.play(item)
-        case .album, .playlist, .artist, .link, .podcast:
+        case .album, .playlist, .podcast:
+            markPending(item)
+            playback.play(item)
+        case .artist, .link:
             playback.play(item)
         }
     }
 
-    func startRadio(_ song: Track) { playback.startRadio(song) }
-    func startRadio(_ item: MusicItem) { playback.startRadio(item) }
-    func shuffle(_ item: MusicItem) { playback.shuffle(item) }
+    func startRadio(_ song: Track) {
+        guard song.isAvailable else { return }
+        markPending(.track(song))
+        playback.startRadio(song)
+    }
+
+    func startRadio(_ item: MusicItem) {
+        switch item {
+        case .track(let song): return startRadio(song)
+        case .album, .playlist, .artist: markPending(item)
+        case .link, .podcast, .episode: break
+        }
+        playback.startRadio(item)
+    }
+
+    func shuffle(_ item: MusicItem) {
+        switch item {
+        case .album, .playlist, .artist: markPending(item)
+        case .track, .link, .podcast, .episode: break
+        }
+        playback.shuffle(item)
+    }
+
+    func isPending(_ item: MusicItem) -> Bool { pendingItem == item }
+
+    // shortcut: a load the engine ignores sends no event, so a timeout clears the spinner; surface engine load failures if it shows.
+    private func markPending(_ item: MusicItem) {
+        pendingItem = item
+        pendingExpiry?.cancel()
+        pendingExpiry = Task { [weak self, pendingTimeout] in
+            try? await Task.sleep(for: pendingTimeout)
+            guard !Task.isCancelled else { return }
+            self?.pendingItem = nil
+        }
+    }
+
+    private func clearPending() {
+        pendingExpiry?.cancel()
+        pendingExpiry = nil
+        pendingItem = nil
+    }
     func play(_ target: WatchTarget?) { playback.play(target) }
 
     /// The one row of `songs` that is playing: the queue position when it lines up with the list, else the first match.
@@ -252,7 +305,9 @@ final class NowPlayingModel {
 
     private func show(_ notice: PlaybackNotice) {
         switch notice {
-        case .cannotPlay: toasts.show("Couldn't play this")
+        case .cannotPlay:
+            clearPending()
+            toasts.show("Couldn't play this")
         case .cannotEnqueue: toasts.show("Couldn't add to the queue")
         case .enqueued(let playNext, let undo): toasts.show(playNext ? "Playing next" : "Added to queue", undo: undo)
         case .removed(let count): toasts.show("Removed \(count) songs")

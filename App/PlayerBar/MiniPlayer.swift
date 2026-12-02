@@ -61,7 +61,7 @@ struct MiniPlayerView: View {
                 .disabled(!hasSong)
             Button(action: nowPlaying.togglePlay) {
                 Group {
-                    if player.isBuffering {
+                    if player.isBuffering || nowPlaying.pendingItem != nil {
                         ProgressView().controlSize(.small)
                     } else {
                         Label(player.isPaused ? "Play" : "Pause", systemImage: player.isPaused ? "play.fill" : "pause.fill")

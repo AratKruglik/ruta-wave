@@ -11,6 +11,7 @@ struct EpisodeRow: View {
 
     private var item: MusicItem { .episode(episode) }
     private var isCurrent: Bool { nowPlaying.isPlaying(item) }
+    private var isPending: Bool { nowPlaying.isPending(item) }
     private var progress: Int { episode.playedPercent ?? 0 }
 
     var body: some View {
@@ -51,10 +52,14 @@ struct EpisodeRow: View {
     private var artwork: some View {
         ArtworkImage(url: episode.thumbnailURL, width: Metrics.rowThumb * 16 / 9, height: Metrics.rowThumb, cornerRadius: Metrics.radiusThumb)
             .overlay {
-                if isCurrent {
+                if isCurrent || isPending {
                     ZStack {
                         RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(.scrim)
-                        Image(systemName: "waveform").font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                        if isPending {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "waveform").font(.rwIcon(Metrics.iconRow)).foregroundStyle(.textPrimary)
+                        }
                     }
                     .accessibilityHidden(true)
                 }

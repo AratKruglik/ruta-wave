@@ -53,7 +53,8 @@ private struct Harness {
         signedIn: Bool = false, preferences: Preferences? = nil,
         client: InnerTubeClient? = nil, resolve: (@MainActor (WatchTarget) async throws -> String?)? = nil,
         clock: TestClock = TestClock(), rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,
-        watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil
+        watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
+        pendingTimeout: Duration = .seconds(20)
     ) {
         let prefs = preferences ?? Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         self.preferences = prefs
@@ -69,7 +70,7 @@ private struct Harness {
             isSignedIn: { signedIn }, client: client,
             resolveQueue: resolveQueue, watchNext: watchNext,
             rateVideo: rateVideo,
-            now: { clock.instant })
+            now: { clock.instant }, pendingTimeout: pendingTimeout)
     }
 
     mutating func start() async {
@@ -415,6 +416,37 @@ struct NowPlayingModelTests {
         h.model.play(.track(Track(videoId: "s1", playlistId: "PL1", title: "T")))
         h.model.play(.track(Track(videoId: "v1", title: "V", isVideo: true)))
         #expect(h.player.sent == [.load(videoId: "s1", playlistId: "PL1"), .load(videoId: "v1", playlistId: nil)])
+    }
+
+    @Test func clickedTrackIsPendingUntilThePlayerReportsASong() async {
+        var h = Harness()
+        await h.start()
+        let clicked = MusicItem.track(Track(videoId: "s1", title: "T"))
+        h.model.play(clicked)
+        #expect(h.model.pendingItem == clicked)
+        #expect(h.model.isPending(clicked))
+        h.player.emit(.songChanged(song("s1")))
+        #expect(await waitUntil { h.model.pendingItem == nil })
+    }
+
+    @Test func pendingClearsWhenNothingCanPlay() async {
+        let h = Harness(resolve: { _ in nil })
+        h.model.play(.album(Album(browseId: "MPREb1", title: "A", playTarget: WatchTarget(playlistId: "OLAK1"))))
+        #expect(h.model.pendingItem != nil)
+        #expect(await waitUntil { h.model.pendingItem == nil })
+    }
+
+    @Test func pendingExpiresWhenThePlayerStaysSilent() async {
+        let h = Harness(pendingTimeout: .milliseconds(50))
+        h.model.play(.track(Track(videoId: "s1", title: "T")))
+        #expect(h.model.pendingItem != nil)
+        #expect(await waitUntil { h.model.pendingItem == nil })
+    }
+
+    @Test func unavailableSongIsNeverPending() {
+        let h = Harness()
+        h.model.play(.track(Track(videoId: "x", title: "x", isAvailable: false)))
+        #expect(h.model.pendingItem == nil)
     }
 
     @Test func unavailableSongNeverLoads() {

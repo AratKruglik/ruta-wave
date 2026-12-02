@@ -21,6 +21,7 @@ struct PlayerBar: View {
     private nonisolated static let volumeSliderMinBarWidth: CGFloat = 1100
 
     private var player: any PlayerPort { nowPlaying.player }
+    private var pending: MusicItem? { nowPlaying.pendingItem }
 
     var body: some View {
         HStack(spacing: Metrics.space16) {
@@ -59,7 +60,7 @@ struct PlayerBar: View {
             BarIconButton(symbol: "backward.fill", size: Metrics.iconTransport - 8, label: "Previous", action: nowPlaying.previous)
             Button(action: nowPlaying.togglePlay) {
                 Group {
-                    if player.isBuffering {
+                    if player.isBuffering || pending != nil {
                         ProgressView().controlSize(.small)
                     } else {
                         Label(player.isPaused ? "Play" : "Pause", systemImage: player.isPaused ? "play.fill" : "pause.fill")
@@ -73,8 +74,8 @@ struct PlayerBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .circle))
-            .help(player.isPaused ? "Play" : "Pause")
-            .accessibilityLabel(player.isPaused ? "Play" : "Pause")
+            .help(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
+            .accessibilityLabel(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
                 .disabled(player.isAd)
             TimeLabel()
@@ -100,7 +101,7 @@ struct PlayerBar: View {
         HStack(spacing: Metrics.space12) {
             Button { isPlayerPagePresented.toggle() } label: {
                 ArtworkImage(
-                    url: player.song?.artworkURL, width: isVideo ? Metrics.videoArtworkWidth : Metrics.artworkSize,
+                    url: pending.map(\.thumbnailURL) ?? player.song?.artworkURL, width: isVideo ? Metrics.videoArtworkWidth : Metrics.artworkSize,
                     height: Metrics.artworkSize, cornerRadius: Metrics.radiusThumb, decodeSide: Metrics.playerArtworkMax)
                     .contentShape(Rectangle())
             }
@@ -109,7 +110,12 @@ struct PlayerBar: View {
             .accessibilityLabel("Open player page")
             VStack(alignment: .leading, spacing: 0) {
                 Button { isPlayerPagePresented.toggle() } label: {
-                    if player.isAd {
+                    if let pending {
+                        Text(verbatim: pending.cardTitle)
+                            .font(.rwTitle)
+                            .foregroundStyle(.textPrimary)
+                            .lineLimit(1)
+                    } else if player.isAd {
                         Text("Ad").font(.rwTitle).foregroundStyle(.textPrimary)
                     } else {
                         Text(verbatim: player.song?.title ?? "")
@@ -129,11 +135,14 @@ struct PlayerBar: View {
     }
 
     private var isVideo: Bool {
-        nowPlaying.details?.videoId == player.song?.videoId && nowPlaying.details?.isVideo == true
+        if let pending { return pending.isVideoCard }
+        return nowPlaying.details?.videoId == player.song?.videoId && nowPlaying.details?.isVideo == true
     }
 
     @ViewBuilder private var subtitle: some View {
-        if !player.isAd, let song = player.song {
+        if let pending {
+            Text(verbatim: pending.cardSubtitle ?? "").font(.rwBody).foregroundStyle(.textSecondary).lineLimit(1)
+        } else if !player.isAd, let song = player.song {
             SubtitleLinks(song: song, details: currentDetails) { navigation.push($0) }
         }
     }
