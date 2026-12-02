@@ -63,7 +63,7 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(go.waitForExistence(timeout: 10))
         try audit()
         go.click()
-        let library = app.menuItems["Library"]
+        let library = app.toolbars.menuItems["Library"]
         XCTAssertTrue(library.waitForExistence(timeout: 5))
         library.click()
         XCTAssertTrue(app.staticTexts["Enjoy your favourite music"].waitForExistence(timeout: 10))
