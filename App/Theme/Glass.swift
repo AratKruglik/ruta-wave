@@ -33,7 +33,8 @@ private struct WindowBackdrop: ViewModifier {
     /// UI tests render the window opaque, so the contrast audit does not depend on the desktop behind it (#244).
     private var isOpaque: Bool {
         #if DEBUG
-        reduceTransparency || UITestFixtures.isEnabled
+        // Read directly: RutawaveTests compiles this file without RutawaveApp.swift, where UITestFixtures lives.
+        reduceTransparency || ProcessInfo.processInfo.arguments.contains("-UITestFixtures")
         #else
         reduceTransparency
         #endif
