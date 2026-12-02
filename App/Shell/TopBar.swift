@@ -27,6 +27,11 @@ struct TopBar<AccountPopover: View>: ToolbarContent {
                 } label: {
                     Label("Go", systemImage: selection.symbol)
                 }
+                .labelStyle(.iconOnly)
+                .menuStyle(.button)
+                .buttonStyle(IconButtonStyle(hover: .none))
+                .help("Go")
+                .accessibilityLabel("Go")
             }
             Button(action: onBack) { Label("Back", systemImage: "chevron.left") }
                 .help("Back")
