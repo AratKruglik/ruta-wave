@@ -295,6 +295,8 @@ enum ItemParser {
             else { continue }
             switch pageType(browse) {
             case "MUSIC_PAGE_TYPE_ARTIST": artists.append(ItemRef(name: name, browseId: browseId))
+            // A video's or episode's uploader; a `UC…` channel opens as an artist-shaped page (#230).
+            case "MUSIC_PAGE_TYPE_USER_CHANNEL" where browseId.hasPrefix("UC"): artists.append(ItemRef(name: name, browseId: browseId))
             case "MUSIC_PAGE_TYPE_ALBUM": album = album ?? ItemRef(name: name, browseId: browseId)
             default: continue
             }

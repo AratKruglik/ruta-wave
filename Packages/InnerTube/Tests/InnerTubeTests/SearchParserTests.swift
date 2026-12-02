@@ -100,6 +100,12 @@ private func results(_ name: String) throws -> SearchResults {
         // The video and the community playlist come in their own item sections; the top result is not repeated.
         #expect(search.items.items.count == 2)
         #expect(!search.items.items.contains { if case .podcast = $0 { true } else { false } })
+        // The episode video links its channel, the way to the show's playlists for a guest (#230).
+        guard case .track(let video) = try #require(search.items.items.first) else {
+            Issue.record("expected the episode video first")
+            return
+        }
+        #expect(video.artists.map(\.browseId) == ["UCoARnCIREsjOp-YlyqRAZ2w"])
     }
 
     @Test func aTitledShelfNeverGivesATopResult() throws {

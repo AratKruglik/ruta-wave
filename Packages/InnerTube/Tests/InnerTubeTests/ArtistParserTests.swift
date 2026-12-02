@@ -16,6 +16,19 @@ import Catalog
         #expect(artist.radio?.playlistId?.rawValue.hasPrefix("RD") == true)
     }
 
+    @Test func aPodcastAuthorsChannelListsItsVideosAndPlaylists() throws {
+        let channel = try ArtistPage(artist: Fixture.json("artist-podcast-channel"))
+        #expect(channel.name == "Бездушне Електро // Soulless Electro")
+        #expect(channel.shelves.map(\.title) == ["Відео", "Списки відтворення"])
+        let videos = try #require(channel.shelves.first).items
+        #expect(!videos.isEmpty && videos.allSatisfy { if case .track(let video) = $0 { video.isVideo } else { false } })
+        let playlists = try #require(channel.shelves.last).items.compactMap { item -> Playlist? in
+            if case .playlist(let playlist) = item { playlist } else { nil }
+        }
+        #expect(playlists.map(\.title) == ["Бездушне Електро", "БЭ"])
+        #expect(playlists.first?.browseId == "VLPLfYFvazwVhsNHQE2SBXStg0mXtOsbXZCR")
+    }
+
     @Test func podcastChannelIsAnArtistPageWithEpisodeAndShowShelves() throws {
         let channel = try ArtistPage(artist: Fixture.json("podcast-channel"))
         #expect(channel.name == "fwdays")
