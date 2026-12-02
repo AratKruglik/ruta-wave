@@ -10,7 +10,7 @@ struct CircleIconButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { CircleIcon(symbol: symbol) }
+        Button(action: action) { CircleIcon(symbol: symbol, isSelected: isSelected) }
             .buttonStyle(IconButtonStyle())
             .help(label)
             .accessibilityLabel(label)
@@ -20,13 +20,14 @@ struct CircleIconButton: View {
 
 private struct CircleIcon: View {
     let symbol: String
+    var isSelected = false
 
     var body: some View {
         Image(systemName: symbol)
             .font(.rwIcon(Metrics.iconRow))
-            .foregroundStyle(.textPrimary)
+            .foregroundStyle(isSelected ? .textOnInverse : .textPrimary)
             .frame(width: Metrics.actionButton, height: Metrics.actionButton)
-            .background(.surfaceFill, in: Circle())
+            .background(isSelected ? .surfaceInverse : .surfaceFill, in: Circle())
             .contentShape(Circle())
     }
 }
@@ -154,7 +155,10 @@ struct EntityHeader: View {
             .help(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play (⌥-click to shuffle)")
             .accessibilityLabel(model.isPodcast ? "Play latest" : showsPause ? "Pause" : "Play")
             if !model.isPodcast {
-                CircleIconButton(symbol: "shuffle", label: "Shuffle") { nowPlaying.play(model.shuffleTarget) }
+                // Mirrors the bar while this page plays; otherwise starts a shuffled play of the page (#233).
+                CircleIconButton(symbol: "shuffle", label: "Shuffle", isSelected: isCurrentPage && nowPlaying.player.isShuffled) {
+                    if isCurrentPage { nowPlaying.toggleShuffle() } else { nowPlaying.play(model.shuffleTarget) }
+                }
             }
             if model.canSave {
                 CircleIconButton(
