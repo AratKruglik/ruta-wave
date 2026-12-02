@@ -89,6 +89,24 @@ private func results(_ name: String) throws -> SearchResults {
         #expect(page.continuation == "PLACEHOLDER_CONTINUATION_1")
     }
 
+    @Test func withoutACardTheUntitledFirstShelfGivesTheTopResult() throws {
+        let search = try results("search-podcast-show")
+        guard case .podcast(let show) = try #require(search.topResult) else {
+            Issue.record("expected the podcast show as the top result")
+            return
+        }
+        #expect(show.browseId == "MPSPOLVhuCOTxjnhglIaUMroxzCQl0gT_E3ed0g")
+        #expect(show.title == "Бездушне Електро // Soulless Electro")
+        // The video and the community playlist come in their own item sections; the top result is not repeated.
+        #expect(search.items.items.count == 2)
+        #expect(!search.items.items.contains { if case .podcast = $0 { true } else { false } })
+    }
+
+    @Test func aTitledShelfNeverGivesATopResult() throws {
+        #expect(try results("search-songs").topResult == nil)
+        #expect(try results("search-podcasts").topResult == nil)
+    }
+
     @Test func filtersHideProfilesOnly() throws {
         let chips = try results("search-episodes").chips
         #expect(chips.contains { $0.searchParams?.hasPrefix("EgWKAQJI") == true })
