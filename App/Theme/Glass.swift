@@ -4,6 +4,17 @@ enum LiquidGlass {
     static var isAvailable: Bool {
         if #available(macOS 26, *) { true } else { false }
     }
+
+    /// UI tests render glass opaque, as with Reduce Transparency, so the contrast audit does not depend on
+    /// whatever shows through it: the desktop or the content scrolling under a bar (#244).
+    static let isOpaqueForTests: Bool = {
+        #if DEBUG
+        // Read directly: RutawaveTests compiles this file without RutawaveApp.swift, where UITestFixtures lives.
+        ProcessInfo.processInfo.arguments.contains("-UITestFixtures")
+        #else
+        false
+        #endif
+    }()
 }
 
 private struct GlassSurface<S: Shape>: ViewModifier {
@@ -11,7 +22,9 @@ private struct GlassSurface<S: Shape>: ViewModifier {
     let fallback: Color?
     let interactive: Bool
     @Environment(\.themeBase) private var themeBase
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+
+    private var reduceTransparency: Bool { systemReduceTransparency || LiquidGlass.isOpaqueForTests }
 
     func body(content: Content) -> some View {
         if #available(macOS 26, *), !reduceTransparency {
@@ -30,15 +43,7 @@ private struct WindowBackdrop: ViewModifier {
     @Environment(\.themeBase) private var themeBase
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    /// UI tests render the window opaque, so the contrast audit does not depend on the desktop behind it (#244).
-    private var isOpaque: Bool {
-        #if DEBUG
-        // Read directly: RutawaveTests compiles this file without RutawaveApp.swift, where UITestFixtures lives.
-        reduceTransparency || ProcessInfo.processInfo.arguments.contains("-UITestFixtures")
-        #else
-        reduceTransparency
-        #endif
-    }
+    private var isOpaque: Bool { reduceTransparency || LiquidGlass.isOpaqueForTests }
 
     func body(content: Content) -> some View {
         if #available(macOS 15, *) {
