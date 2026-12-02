@@ -53,6 +53,8 @@ struct SidebarView: View {
                 }
             }
             Section {
+                // A button in the section header is flattened into the header's text and hidden from VoiceOver (#244).
+                NewPlaylistButton(isSignedIn: isSignedIn, onNewPlaylist: onNewPlaylist, onSignIn: onSignIn)
                 if isSignedIn {
                     PlaylistList(
                         model: model, onRetry: onRetry,
@@ -62,11 +64,7 @@ struct SidebarView: View {
                     GuestCard(onSignIn: onSignIn)
                 }
             } header: {
-                HStack {
-                    Text("Playlists")
-                    Spacer()
-                    NewPlaylistButton(isSignedIn: isSignedIn, onNewPlaylist: onNewPlaylist, onSignIn: onSignIn)
-                }
+                Text("Playlists")
             }
         }
         .listStyle(.sidebar)

@@ -21,6 +21,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLibrary() throws {
         launch(route: "rutawave://library")
         try expectAndAudit(app.staticTexts["Enjoy your favourite music"])
+        XCTAssertTrue(app.buttons["New playlist"].exists, "New playlist should be a button VoiceOver can reach")
     }
 
     func testPodcasts() throws {
@@ -78,6 +79,10 @@ final class AccessibilityAuditTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         if [.sufficientElementDescription, .parentChild].contains(issue.auditType), element.elementType == .group,
            element.frame.origin == window.origin, element.frame.height == window.height { return true } // #244
+        // AppKit's wrapper around a sidebar section header, which holds only the header's text.
+        if issue.auditType == .sufficientElementDescription, element.elementType == .group,
+           app.outlines["Sidebar"].frame.contains(element.frame),
+           element.children(matching: .any).count == 1, element.staticTexts.count == 1 { return true } // #244
         // SwiftUI's lazy stacks and grids: unlabelled containers of labelled rows and cards.
         if issue.auditType == .sufficientElementDescription, element.elementType == .other,
            element.children(matching: .any).count > 0 { return true } // #244
