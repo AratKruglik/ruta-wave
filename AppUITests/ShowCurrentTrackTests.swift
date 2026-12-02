@@ -10,7 +10,7 @@ final class ShowCurrentTrackTests: XCTestCase {
     }
 
     func testShowCurrentTrackOpensThePlayerPageWithoutASource() {
-        app.launchWithFixtures(route: "rutawave://playlist?list=PL1", extraArguments: ["-AppleLanguages", "(en)"])
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
         XCTAssertTrue(app.buttons["Open player page"].firstMatch.waitForExistence(timeout: 10))
         let item = app.menuBars.menuItems["Show Current Track"]
         XCTAssertTrue(item.exists)
