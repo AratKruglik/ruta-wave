@@ -1537,6 +1537,16 @@
         }
       }
     },
+    "Loading" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження"
+          }
+        }
+      }
+    },
     "Mini Player" : {
       "localizations" : {
         "uk" : {
