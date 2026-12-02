@@ -10,7 +10,7 @@ final class PlayerBarTapTests: XCTestCase {
     }
 
     func testClickingTheBarBackgroundTogglesThePlayerPage() {
-        app.launchWithFixtures(route: "rutawave://playlist?list=PL1", extraArguments: ["-AppleLanguages", "(en)"])
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
         let shuffle = app.buttons["Shuffle"].firstMatch
         let artwork = app.buttons["Open player page"].firstMatch
         XCTAssertTrue(artwork.waitForExistence(timeout: 10))
