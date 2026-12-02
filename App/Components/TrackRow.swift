@@ -70,10 +70,7 @@ struct TrackRow: View {
                     if showsArtwork { artwork }
                     titles
                     if density == .detailed, let album = song.album {
-                        Text(album.name)
-                            .font(.rwBody)
-                            .foregroundStyle(.textSecondary)
-                            .lineLimit(1)
+                        ItemLinkSlot(refs: [album], font: .rwBody, color: .textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let durationText {
@@ -96,6 +93,7 @@ struct TrackRow: View {
             .onReturn(play)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(selection?.isSelected == true ? .isSelected : [])
+            .itemLinkSlots()
 
             actions
                 .opacity(showsActions ? 1 : 0)
@@ -169,7 +167,9 @@ struct TrackRow: View {
                     .lineLimit(density == .compact ? 2 : 1)
                 if song.isExplicit { ExplicitBadge() }
             }
-            if let line = artistLine {
+            if let linkedArtists {
+                ItemLinkSlot(refs: linkedArtists, font: .rwCaption, color: .textSecondary)
+            } else if let line = artistLine {
                 Text(line)
                     .font(.rwCaption)
                     .foregroundStyle(.textSecondary)
@@ -177,6 +177,13 @@ struct TrackRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The artists as links, unless the row hides them (an artist's own page) or has none.
+    private var linkedArtists: [ItemRef]? {
+        guard !song.artists.isEmpty else { return nil }
+        if let hiddenArtistId, song.artists.allSatisfy({ $0.browseId == hiddenArtistId }) { return nil }
+        return song.artists
     }
 
     private var artistLine: String? {

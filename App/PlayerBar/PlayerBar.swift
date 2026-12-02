@@ -11,7 +11,6 @@ extension EnvironmentValues {
 struct PlayerBar: View {
     @Binding var isPlayerPagePresented: Bool
     @Environment(NowPlayingModel.self) private var nowPlaying
-    @Environment(NavigationModel.self) private var navigation
     @Environment(\.requestSignIn) private var requestSignIn
     @Environment(\.showsDislikeButton) private var showsDislikeButton
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -143,7 +142,7 @@ struct PlayerBar: View {
         if let pending {
             Text(verbatim: pending.cardSubtitle ?? "").font(.rwBody).foregroundStyle(.textSecondary).lineLimit(1)
         } else if !player.isAd, let song = player.song {
-            SubtitleLinks(song: song, details: currentDetails) { navigation.push($0) }
+            SubtitleLinks(song: song, details: currentDetails)
         }
     }
 
@@ -224,56 +223,26 @@ struct PlayerBar: View {
 private struct SubtitleLinks: View {
     let song: SongInfo
     let details: TrackDetails?
-    let onOpen: (Route) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             if let details {
-                ForEach(Array(details.artists.enumerated()), id: \.offset) { index, artist in
-                    if index > 0 { separator(", ") }
-                    link(artist) { .artist(channelId: $0) }
-                }
-                if details.artists.isEmpty, !song.artist.isEmpty {
-                    Text(verbatim: song.artist).font(.rwBody).foregroundStyle(.textSecondary)
+                if !details.artists.isEmpty {
+                    ItemLinks(refs: details.artists)
+                } else if !song.artist.isEmpty {
+                    Text(verbatim: song.artist)
                 }
                 if let album = details.album {
-                    if !details.artists.isEmpty || !song.artist.isEmpty { separator(" • ") }
-                    link(album) { .album(browseId: $0) }
+                    if !details.artists.isEmpty || !song.artist.isEmpty { Text(verbatim: MusicItem.subtitleSeparator) }
+                    ItemLinks(refs: [album])
                 }
             } else {
-                Text(verbatim: [song.artist, song.album].compactMap { $0 }.joined(separator: " • "))
-                    .font(.rwBody)
-                    .foregroundStyle(.textSecondary)
+                Text(verbatim: [song.artist, song.album].compactMap { $0 }.joined(separator: MusicItem.subtitleSeparator))
             }
         }
+        .font(.rwBody)
+        .foregroundStyle(.textSecondary)
         .lineLimit(1)
-
-    }
-
-    private func separator(_ text: String) -> some View {
-        Text(verbatim: text).font(.rwBody).foregroundStyle(.textSecondary)
-    }
-
-    @ViewBuilder private func link(_ ref: ItemRef, route: @escaping (String) -> Route) -> some View {
-        if let id = ref.browseId {
-            LinkText(name: ref.name) { onOpen(route(id)) }
-        } else {
-            Text(verbatim: ref.name).font(.rwBody).foregroundStyle(.textSecondary)
-        }
-    }
-}
-
-private struct LinkText: View {
-    let name: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(verbatim: name)
-                .font(.rwBody)
-                .foregroundStyle(.textSecondary)
-        }
-        .buttonStyle(LinkButtonStyle(isAccent: false))
     }
 }
 

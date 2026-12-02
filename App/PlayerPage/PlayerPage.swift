@@ -113,12 +113,16 @@ struct PlayerPage: View {
         } else if let song = player.song {
             VStack(spacing: Metrics.space4) {
                 Text(verbatim: song.title).font(.rwShelfTitle).foregroundStyle(.textPrimary)
-                Text(verbatim: song.artist).font(.rwBody).foregroundStyle(.textSecondary)
+                if let artists = nowPlaying.details.flatMap({ $0.videoId == song.videoId && !$0.artists.isEmpty ? $0.artists : nil }) {
+                    ItemLinks(refs: artists).font(.rwBody).foregroundStyle(.textSecondary)
+                } else {
+                    Text(verbatim: song.artist).font(.rwBody).foregroundStyle(.textSecondary)
+                }
             }
             .lineLimit(2)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Metrics.playerArtworkMax)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
         }
     }
 

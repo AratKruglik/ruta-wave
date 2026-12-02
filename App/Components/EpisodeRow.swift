@@ -23,7 +23,9 @@ struct EpisodeRow: View {
                         .font(.rwTitle)
                         .foregroundStyle(isCurrent ? .accentLink : .textPrimary)
                         .lineLimit(2)
-                    if let subtitle = episode.subtitle {
+                    if let refs = item.subtitleRefs {
+                        ItemLinkSlot(refs: refs, separator: MusicItem.subtitleSeparator, font: .rwCaption, color: .textSecondary)
+                    } else if let subtitle = episode.subtitle {
                         Text(subtitle).font(.rwCaption).foregroundStyle(.textSecondary).lineLimit(1)
                     }
                     if let description = episode.description, !description.isEmpty {
@@ -47,6 +49,7 @@ struct EpisodeRow: View {
         .contextMenu { ItemMenu(item: item, popover: $popover) }
         .itemPopover($popover)
         .accessibilityLabel(accessibilityLabel)
+        .itemLinkSlots()
     }
 
     private var artwork: some View {

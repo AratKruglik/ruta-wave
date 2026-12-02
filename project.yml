@@ -96,6 +96,7 @@ targets:
       - App/Components/ItemActions.swift
       - App/Components/Placeholders.swift
       - App/Components/ShelfGeometry.swift
+      - App/Components/SubtitleRefs.swift
       - App/Components/TrackDrag.swift
       - App/Components/TrackSelection.swift
       - App/Entity/EntityLoader.swift

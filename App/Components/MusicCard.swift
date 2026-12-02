@@ -14,18 +14,6 @@ extension MusicItem {
         }
     }
 
-    var cardSubtitle: String? {
-        switch self {
-        case .track(let song): song.subtitle
-        case .album(let album): album.subtitle
-        case .artist(let artist): artist.subtitle
-        case .playlist(let playlist): playlist.subtitle
-        case .link: nil
-        case .podcast(let podcast): podcast.subtitle
-        case .episode(let episode): episode.subtitle
-        }
-    }
-
     var thumbnailURL: URL? {
         switch self {
         case .track(let song): song.thumbnailURL
@@ -160,6 +148,7 @@ struct MusicCard: View {
             // The artwork button already carries the card's focus and label.
             .focusable(false)
             .accessibilityHidden(true)
+            .itemLinkSlots()
     }
 
     private var textBlock: some View {
@@ -172,7 +161,9 @@ struct MusicCard: View {
                     .help(item.cardTitle)
                 if item.isExplicit { ExplicitBadge() }
             }
-            if let subtitle = item.cardSubtitle {
+            if let refs = item.subtitleRefs {
+                ItemLinkSlot(refs: refs, separator: MusicItem.subtitleSeparator, font: .rwCaption, color: .textSecondary)
+            } else if let subtitle = item.cardSubtitle {
                 Text(subtitle.replacingOccurrences(of: " • ", with: "\u{00A0}•\u{00A0}"))
                     .font(.rwCaption)
                     .foregroundStyle(.textSecondary)
