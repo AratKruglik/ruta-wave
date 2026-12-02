@@ -32,7 +32,11 @@ struct TopResultCard: View {
                 .buttonStyle(LinkButtonStyle(isAccent: false))
                 .focusable(false)
                 .accessibilityHidden(true)
-                if let subtitle = item.cardSubtitle {
+                if let refs = item.subtitleRefs {
+                    ItemLinks(refs: refs, separator: MusicItem.subtitleSeparator)
+                        .font(.rwBody)
+                        .foregroundStyle(.textSecondary)
+                } else if let subtitle = item.cardSubtitle {
                     Text(subtitle)
                         .font(.rwBody)
                         .foregroundStyle(.textSecondary)
