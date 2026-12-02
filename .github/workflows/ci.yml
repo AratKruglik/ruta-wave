@@ -44,6 +44,15 @@ jobs:
             -derivedDataPath build/ci \
             -quiet
 
+      - name: UI tests
+        run: |
+          xcodebuild test \
+            -project Rutawave.xcodeproj \
+            -scheme RutawaveUITests \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/ci \
+            -quiet
+
       - name: Release build
         # Release drops the #if DEBUG preview code, so it can break where the Debug build above passes.
         run: |
