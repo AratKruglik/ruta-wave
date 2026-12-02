@@ -54,6 +54,21 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(playerPageOverlay: true)
     }
 
+    /// Windows under 1100 pt collapse the sidebar and show the toolbar's Go menu instead (#251).
+    func testCollapsedSidebar() throws {
+        launch()
+        XCTAssertTrue(app.staticTexts["Mixed for you"].waitForExistence(timeout: 10))
+        if app.outlines["Sidebar"].exists { app.toolbars.buttons["Toggle sidebar"].click() }
+        let go = app.toolbars.descendants(matching: .any)["Go"].firstMatch
+        XCTAssertTrue(go.waitForExistence(timeout: 10))
+        try audit()
+        go.click()
+        let library = app.menuItems["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        library.click()
+        XCTAssertTrue(app.staticTexts["Enjoy your favourite music"].waitForExistence(timeout: 10))
+    }
+
     private func launch(route: String? = nil) {
         app.launchWithFixtures(route: route)
     }
