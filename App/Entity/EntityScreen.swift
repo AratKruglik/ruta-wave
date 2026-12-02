@@ -6,8 +6,10 @@ struct EntityScreen: View {
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width = Metrics.defaultWindowWidth
     @State private var selection = TrackSelection()
+    @State private var revealOwner = UUID()
 
     private var isWide: Bool { width >= Metrics.widePageWidth }
     private var padding: CGFloat { isWide ? Metrics.space32 : Metrics.space24 }
@@ -41,25 +43,51 @@ struct EntityScreen: View {
         case .failed:
             LoadErrorView(title: failedTitle, onRetry: model.retry)
         case .loaded(let content):
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Metrics.space24) {
-                    switch content.entity {
-                    case .album(let album): albumBody(album, content)
-                    case .artist(let artist): artistBody(artist, content)
-                    case .playlist(let playlist): playlistBody(playlist, content)
-                    case .podcast(let podcast): podcastBody(podcast, content)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Metrics.space24) {
+                        switch content.entity {
+                        case .album(let album): albumBody(album, content)
+                        case .artist(let artist): artistBody(artist, content)
+                        case .playlist(let playlist): playlistBody(playlist, content)
+                        case .podcast(let podcast): podcastBody(podcast, content)
+                        }
+                    }
+                    .padding(.bottom, padding)
+                    .padding(.top, isArtist ? artistTopOffset : padding)
+                    .background(alignment: .top) {
+                        if !isArtist { ThemeHeaderGradient().padding(.top, -Metrics.topBarHeight) }
                     }
                 }
-                .padding(.bottom, padding)
-                .padding(.top, isArtist ? artistTopOffset : padding)
-                .background(alignment: .top) {
-                    if !isArtist { ThemeHeaderGradient().padding(.top, -Metrics.topBarHeight) }
+                .trackSelection(
+                    $selection, songs: selectableSongs(content), onRemove: model.canEdit ? { model.removeRows($0) } : nil,
+                    onMove: model.canEdit ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil)
+                .onAppear { navigation.setReveal(owner: revealOwner) { scrollToCurrent(proxy) } }
+                .onDisappear { navigation.clearReveal(owner: revealOwner) }
+                .onChange(of: currentRowIndex, initial: true) {
+                    if navigation.isRevealPending, scrollToCurrent(proxy) { navigation.revealDone() }
                 }
             }
-            .trackSelection(
-                $selection, songs: selectableSongs(content), onRemove: model.canEdit ? { model.removeRows($0) } : nil,
-                onMove: model.canEdit ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil)
         }
+    }
+
+    /// The playing row's index in this page's track or episode list.
+    private var currentRowIndex: Int? {
+        guard case .loaded(let content) = model.state else { return nil }
+        switch content.entity {
+        case .album(let album): return nowPlaying.currentRow(in: album.tracks.map(\.track))
+        case .playlist: return nowPlaying.currentRow(in: content.tracks)
+        case .podcast: return content.episodes.firstIndex { nowPlaying.isPlaying(.episode($0)) }
+        case .artist: return nil
+        }
+    }
+
+    private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
+        guard let index = currentRowIndex else { return false }
+        withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
+            proxy.scrollTo(RowAnchor(index: index), anchor: .center)
+        }
+        return true
     }
 
     private func selectableSongs(_ content: EntityModel.Content) -> [Track] {
@@ -141,6 +169,7 @@ struct EntityScreen: View {
                 TrackRow(
                     song: song, density: .numbered, selection: $selection.row(for: song, order: order, songs: album.tracks.map(\.track)), number: album.tracks[index].number,
                     showsArtwork: showsArtwork)
+                .id(RowAnchor(index: index))
             }
         }
         .padding(.horizontal, padding)
@@ -175,6 +204,7 @@ struct EntityScreen: View {
                     place: model.canEdit ? .ownPlaylistRow : .plain, sourcePlaylistId: model.canEdit ? model.playlistBrowseId : nil,
                     onAction: { if $0 == .removeFromPlaylist { model.removeRows([song.rowKey]) } })
                     .dropDestination(for: TrackDrag.self) { drags, _ in reorder(drags, before: song) }
+                    .id(RowAnchor(index: index))
                     .onAppear { if index >= content.tracks.count - 10 { model.loadMore() } }
             }
             footer(content, isOwned: playlist.isOwned)
@@ -199,6 +229,7 @@ struct EntityScreen: View {
         LazyVStack(spacing: 0) {
             ForEach(content.episodes.indices, id: \.self) { index in
                 EpisodeRow(episode: content.episodes[index])
+                    .id(RowAnchor(index: index))
                     .onAppear { if index >= content.episodes.count - 10 { model.loadMore() } }
             }
             switch content.paging {
@@ -329,3 +360,8 @@ private struct EntityPreview: View {
     }
 }
 #endif
+
+/// The scroll id of a track or episode row, apart from the ids of shelves and other rows on the page.
+private struct RowAnchor: Hashable {
+    let index: Int
+}

@@ -240,6 +240,14 @@ final class NowPlayingModel {
         return songs.firstIndex { $0.videoId == current.videoId }
     }
 
+    /// The page the queue plays from, when it has one: a playlist or an album's playlist. Radio and mixes have none.
+    var sourceRoute: Route? { Self.sourceRoute(playlistId: queueInfo?.playlistId) }
+
+    static func sourceRoute(playlistId: String?) -> Route? {
+        guard let id = playlistId, id.hasPrefix("PL") || id.hasPrefix("OLAK") else { return nil }
+        return .playlist(browseId: "VL" + id)
+    }
+
     func isPlaying(_ item: MusicItem) -> Bool {
         guard let current = player.song else { return false }
         switch item {

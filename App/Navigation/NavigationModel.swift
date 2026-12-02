@@ -11,6 +11,9 @@ final class NavigationModel {
     private(set) var newPlaylistRequests = 0
     private(set) var pendingPlaylistVideoIds: [VideoID] = []
     var isSearchFocused = false
+    /// Set when "Show current track" opened the playback source; the page scrolls to the playing row once it lists it.
+    private(set) var isRevealPending = false
+    @ObservationIgnored private var reveal: (owner: UUID, scroll: @MainActor () -> Bool)?
     private var paths: [SidebarSection: [Route]] = [:]
     /// The first route is the next one forward.
     private var forwardRoutes: [SidebarSection: [Route]] = [:]
@@ -83,6 +86,7 @@ final class NavigationModel {
 
     func push(_ route: Route) {
         isPlayerPagePresented = false
+        isRevealPending = false
         paths[selection, default: []].append(route)
         forwardRoutes[selection] = []
     }
@@ -98,6 +102,32 @@ final class NavigationModel {
         current[current.count - 1] = route
         paths[selection] = current
         forwardRoutes[selection] = []
+    }
+
+    /// The visible page's way to scroll to the playing row; `scroll` returns false when the page does not list it.
+    func setReveal(owner: UUID, scroll: @escaping @MainActor () -> Bool) {
+        reveal = (owner, scroll)
+    }
+
+    func clearReveal(owner: UUID) {
+        if reveal?.owner == owner { reveal = nil }
+    }
+
+    func revealDone() {
+        isRevealPending = false
+    }
+
+    /// The visible page scrolls to the playing row if it lists it; otherwise the playback source opens and scrolls once
+    /// loaded; with no source page, the player page opens.
+    func showCurrentTrack(source: Route?) {
+        isPlayerPagePresented = false
+        if reveal?.scroll() == true { return }
+        if let source, path(for: selection).last != source {
+            push(source)
+            isRevealPending = true
+        } else {
+            isPlayerPagePresented = true
+        }
     }
 
     func requestSearchFocus() {
