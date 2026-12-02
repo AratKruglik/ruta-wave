@@ -71,7 +71,9 @@ jobs:
           brew install xcodegen
 
       - name: UI tests
+        # KeyboardFocusTests need Keyboard Navigation (System Settings > Keyboard), which a fresh runner has off.
         run: |
+          defaults write -g AppleKeyboardUIMode -int 3
           xcodegen generate
           xcodebuild test \
             -project Rutawave.xcodeproj \
