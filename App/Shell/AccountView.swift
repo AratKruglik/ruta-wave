@@ -40,7 +40,7 @@ struct AccountView: View {
                     .frame(minHeight: Metrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle(hover: .highlight))
             MenuRow(title: "Sign out", action: onSignOut).disabled(isSigningOut)
             if signOutFailed {
                 Label("Couldn't clear the saved session", systemImage: "exclamationmark.triangle")
@@ -85,7 +85,7 @@ private struct MenuRow: View {
                 .frame(minHeight: Metrics.hitTarget)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .highlight))
     }
 }
 
@@ -109,7 +109,7 @@ private struct IdentityRow: View {
             .frame(minHeight: Metrics.hitTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .highlight))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

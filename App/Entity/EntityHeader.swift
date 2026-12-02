@@ -68,9 +68,8 @@ struct ExpandableText: View {
                 .lineLimit(isExpanded ? nil : 3)
             if text.count > 150 {
                 Button(isExpanded ? "Less" : "More") { isExpanded.toggle() }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LinkButtonStyle())
                     .font(.rwButton)
-                    .foregroundStyle(.accentLink)
             }
         }
     }
@@ -131,10 +130,9 @@ struct EntityHeader: View {
                 if index > 0 { Text(", ").font(.rwTitle).foregroundStyle(.textPrimary) }
                 if let browseId = artist.browseId {
                     Button(artist.name) { navigation.push(Route(target: BrowseTarget(browseId: browseId))) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LinkButtonStyle(isAccent: false))
                         .font(.rwTitle)
                         .foregroundStyle(.textPrimary)
-                        .modifier(LinkPointer())
                 } else {
                     Text(artist.name).font(.rwTitle).foregroundStyle(.textPrimary)
                 }

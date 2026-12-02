@@ -19,14 +19,19 @@ struct TopResultCard: View {
                     url: item.thumbnailURL, width: Metrics.entityCover, height: Metrics.entityCover, isCircle: item.isArtist)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle())
             .accessibilityLabel([item.cardTitle, item.cardSubtitle].compactMap { $0 }.joined(separator: ", "))
             VStack(alignment: .leading, spacing: Metrics.space8) {
-                Text(item.cardTitle)
-                    .font(.rwShelfTitle)
-                    .foregroundStyle(.textPrimary)
-                    .lineLimit(2)
-                    .onTapGesture { activate(item, navigation: navigation, nowPlaying: nowPlaying) }
+                Button { activate(item, navigation: navigation, nowPlaying: nowPlaying) } label: {
+                    Text(item.cardTitle)
+                        .font(.rwShelfTitle)
+                        .foregroundStyle(.textPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(LinkButtonStyle(isAccent: false))
+                .focusable(false)
+                .accessibilityHidden(true)
                 if let subtitle = item.cardSubtitle {
                     Text(subtitle)
                         .font(.rwBody)

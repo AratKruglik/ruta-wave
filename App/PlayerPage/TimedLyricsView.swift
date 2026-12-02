@@ -109,7 +109,7 @@ struct TimedLyricsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .disabled(nowPlaying.player.isAd)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }

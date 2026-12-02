@@ -55,7 +55,7 @@ struct UpNextView: View {
                 } label: {
                     Text(verbatim: name).font(.rwTitle).foregroundStyle(.accentLink).lineLimit(1)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LinkButtonStyle())
             } else {
                 Text(verbatim: name).font(.rwTitle).foregroundStyle(.textPrimary).lineLimit(1)
             }

@@ -61,7 +61,7 @@ struct PlayerPage: View {
                     .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .cancelShortcut(if: upNextSelection.isEmpty)
             .help("Close player page")
             .accessibilityLabel("Close player page")
@@ -132,7 +132,7 @@ struct PlayerPage: View {
                     cornerRadius: Metrics.radiusCover, decodeSide: Metrics.playerArtworkMax)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle(hover: .none))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(nowPlaying.player.isPaused ? "Play" : "Pause")
         }

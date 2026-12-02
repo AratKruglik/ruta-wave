@@ -229,7 +229,7 @@ private struct NewPlaylistCard: View {
             .frame(width: Metrics.cardSize, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .focused($isFocused)
         .onHover { isHovering = $0 }
         .accessibilityLabel("New playlist")

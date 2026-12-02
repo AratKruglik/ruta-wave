@@ -90,7 +90,7 @@ struct TrackRow: View {
                     in: RoundedRectangle(cornerRadius: Metrics.radiusThumb))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle(hover: .none))
             .disabled(!song.isAvailable)
             .focused($focus, equals: .main)
             .onReturn(play)
@@ -229,7 +229,7 @@ struct TrackRow: View {
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .focused($focus, equals: .menu)
             .help("More actions")
             .accessibilityLabel("More actions")
@@ -248,7 +248,7 @@ struct TrackRow: View {
                 .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(IconButtonStyle())
+        .buttonStyle(IconButtonStyle(hover: .circle))
         .focused($focus, equals: field)
         .help(label)
         .accessibilityAddTraits(isOn ? .isSelected : [])

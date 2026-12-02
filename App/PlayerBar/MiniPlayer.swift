@@ -16,7 +16,7 @@ struct MiniPlayerView: View {
                 ArtworkImage(url: player.song?.artworkURL, width: Metrics.miniPlayerArtworkSize, height: artworkHeight)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle())
             .help("Show RutaWave")
             .accessibilityLabel("Show RutaWave")
             VStack(alignment: .leading, spacing: Metrics.space4) {
@@ -74,7 +74,7 @@ struct MiniPlayerView: View {
                 .frame(width: Metrics.iconPlay, height: Metrics.iconPlay)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .disabled(!hasSong)
             .help(player.isPaused ? "Play" : "Pause")
             .accessibilityLabel(player.isPaused ? "Play" : "Pause")

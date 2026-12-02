@@ -73,7 +73,7 @@ struct PlayerBar: View {
                 .frame(width: Metrics.iconPlay, height: Metrics.iconPlay)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .help(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
             .accessibilityLabel(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
@@ -105,7 +105,7 @@ struct PlayerBar: View {
                     height: Metrics.artworkSize, cornerRadius: Metrics.radiusThumb, decodeSide: Metrics.playerArtworkMax)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle())
             .help("Open player page")
             .accessibilityLabel("Open player page")
             VStack(alignment: .leading, spacing: 0) {
@@ -124,7 +124,7 @@ struct PlayerBar: View {
                             .lineLimit(1)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IconButtonStyle(hover: .none))
                 .help("Open player page")
                 subtitle
             }
@@ -195,7 +195,7 @@ struct PlayerBar: View {
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(IconButtonStyle())
+        .buttonStyle(IconButtonStyle(hover: .circle))
         .fixedSize()
         .itemPopover($popover)
         .help("More")
@@ -266,24 +266,14 @@ private struct SubtitleLinks: View {
 private struct LinkText: View {
     let name: String
     let action: () -> Void
-    @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
             Text(verbatim: name)
                 .font(.rwBody)
                 .foregroundStyle(.textSecondary)
-                .underline(isHovering)
         }
-        .buttonStyle(.plain)
-        .modifier(LinkPointer())
-        .onHover { isHovering = $0 }
-    }
-}
-
-struct LinkPointer: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 15, *) { content.pointerStyle(.link) } else { content }
+        .buttonStyle(LinkButtonStyle(isAccent: false))
     }
 }
 

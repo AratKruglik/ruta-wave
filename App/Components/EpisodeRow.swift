@@ -40,7 +40,7 @@ struct EpisodeRow: View {
             .background(isHovering ? Color.surfaceFill : .clear, in: RoundedRectangle(cornerRadius: Metrics.radiusThumb))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IconButtonStyle(hover: .none))
         .disabled(!episode.isAvailable)
         .opacity(episode.isAvailable ? 1 : Metrics.unavailableOpacity)
         .onHover { isHovering = $0 }

@@ -25,7 +25,7 @@ struct VolumeControl: View {
                     .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(hover: .circle))
             .help(player.isMuted ? "Unmute" : "Mute")
             .accessibilityValue(Text(level, format: .percent))
             .accessibilityAdjustableAction { nowPlaying.adjustVolume(steps: $0 == .increment ? 1 : -1) }
