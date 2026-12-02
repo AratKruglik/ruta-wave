@@ -97,6 +97,10 @@ struct AppCommands: Commands {
             Button("Player Page") { navigation?.isPlayerPagePresented.toggle() }
                 .keyboardShortcut("p")
                 .disabled(navigation == nil)
+            // ⌘L, Apple Music's key for this, already focuses search here.
+            Button("Show Current Track") { navigation?.showCurrentTrack(source: nowPlaying.sourceRoute) }
+                .keyboardShortcut("j")
+                .disabled(navigation == nil || !hasSong)
         }
     }
 }

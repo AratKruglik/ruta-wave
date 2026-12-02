@@ -443,6 +443,13 @@ struct NowPlayingModelTests {
         #expect(await waitUntil { h.model.pendingItem == nil })
     }
 
+    @Test func onlyPlaylistAndAlbumQueuesHaveASourcePage() {
+        #expect(NowPlayingModel.sourceRoute(playlistId: "PL1") == .playlist(browseId: "VLPL1"))
+        #expect(NowPlayingModel.sourceRoute(playlistId: "OLAK1") == .playlist(browseId: "VLOLAK1"))
+        #expect(NowPlayingModel.sourceRoute(playlistId: "RDAMVM1") == nil)
+        #expect(NowPlayingModel.sourceRoute(playlistId: nil) == nil)
+    }
+
     @Test func unavailableSongIsNeverPending() {
         let h = Harness()
         h.model.play(.track(Track(videoId: "x", title: "x", isAvailable: false)))

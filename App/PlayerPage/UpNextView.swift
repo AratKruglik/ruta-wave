@@ -48,9 +48,9 @@ struct UpNextView: View {
 
     @ViewBuilder private var source: some View {
         if let name = nowPlaying.queueInfo?.playingFrom {
-            if let browseId = sourceBrowseId {
+            if let source = nowPlaying.sourceRoute {
                 Button {
-                    navigation.push(.playlist(browseId: browseId))
+                    navigation.push(source)
                     onClose()
                 } label: {
                     Text(verbatim: name).font(.rwTitle).foregroundStyle(.accentLink).lineLimit(1)
@@ -66,11 +66,6 @@ struct UpNextView: View {
     }
 
     /// Radio ids (`RD…`) have no page of their own.
-    private var sourceBrowseId: String? {
-        guard let id = nowPlaying.queueInfo?.playlistId, id.hasPrefix("PL") || id.hasPrefix("OLAK") else { return nil }
-        return "VL" + id
-    }
-
     private var saveMenu: some View {
         Menu {
             Button("New playlist…") { save(newPlaylist: true) }

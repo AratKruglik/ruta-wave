@@ -2628,6 +2628,16 @@
         }
       }
     },
+    "Show Current Track" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати поточний трек"
+          }
+        }
+      }
+    },
     "Show RutaWave" : {
       "localizations" : {
         "uk" : {

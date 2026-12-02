@@ -4,6 +4,53 @@ import Testing
 
 @MainActor
 struct NavigationModelTests {
+    @Test func showCurrentTrackScrollsTheVisiblePageWhenItListsTheRow() {
+        let model = NavigationModel()
+        var scrolls = 0
+        model.setReveal(owner: UUID()) { scrolls += 1; return true }
+        model.showCurrentTrack(source: .playlist(browseId: "VLPL1"))
+        #expect(scrolls == 1)
+        #expect(model.path(for: model.selection).isEmpty)
+        #expect(!model.isRevealPending)
+        #expect(!model.isPlayerPagePresented)
+    }
+
+    @Test func showCurrentTrackOpensTheSourceAndScrollsOnceLoaded() {
+        let model = NavigationModel()
+        model.setReveal(owner: UUID()) { false }
+        model.showCurrentTrack(source: .playlist(browseId: "VLPL1"))
+        #expect(model.path(for: model.selection) == [.playlist(browseId: "VLPL1")])
+        #expect(model.isRevealPending)
+        model.revealDone()
+        #expect(!model.isRevealPending)
+    }
+
+    @Test func showCurrentTrackFallsBackToThePlayerPage() {
+        let model = NavigationModel()
+        model.showCurrentTrack(source: nil)
+        #expect(model.isPlayerPagePresented)
+
+        let onSource = NavigationModel()
+        onSource.push(.playlist(browseId: "VLPL1"))
+        onSource.showCurrentTrack(source: .playlist(browseId: "VLPL1"))
+        #expect(onSource.path(for: onSource.selection).count == 1)
+        #expect(onSource.isPlayerPagePresented)
+    }
+
+    @Test func aClearedRevealIsNotCalledAndAnotherPushDropsThePendingReveal() {
+        let model = NavigationModel()
+        let owner = UUID()
+        var scrolls = 0
+        model.setReveal(owner: owner) { scrolls += 1; return true }
+        model.clearReveal(owner: UUID())
+        model.clearReveal(owner: owner)
+        model.showCurrentTrack(source: .playlist(browseId: "VLPL1"))
+        #expect(scrolls == 0)
+        #expect(model.isRevealPending)
+        model.push(.artist(channelId: "UC1"))
+        #expect(!model.isRevealPending)
+    }
+
     @Test func pushThenBackThenForward() {
         let model = NavigationModel()
         model.push(.album(browseId: "a"))
