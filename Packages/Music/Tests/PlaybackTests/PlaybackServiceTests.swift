@@ -30,6 +30,8 @@ private final class FakeSettings: PlaybackSettings {
     var playbackRepeat: RepeatMode = .off
     var shuffle = false
     var resumeOnStart = true
+    var pauseDuringCalls = true
+    var resumeAfterCall = true
     var lastPlayback: LastPlayback?
 }
 
@@ -237,6 +239,179 @@ struct PlaybackServiceTests {
         }
         await Task.yield()
         #expect(player.sent.isEmpty)
+    }
+
+    // MARK: Calls
+
+    private func playing(_ id: VideoID = "abc") {
+        player.song = song(id)
+        player.isPaused = false
+    }
+
+    /// A call that paused the player: the pause lands, then the call ends.
+    private func pausedByCall(_ playback: PlaybackService) {
+        playing()
+        playback.callChanged(isInCall: true)
+        player.isPaused = true
+    }
+
+    @Test func callPausesPlayingMusicAndResumesAfter() {
+        let playback = service()
+        playing()
+        playback.callChanged(isInCall: true)
+        #expect(player.sent == [.pause])
+        player.isPaused = true
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause, .play])
+    }
+
+    @Test func callKeepsThePauseWhenThePageStartsPlaying() {
+        let playback = service()
+        pausedByCall(playback)
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 3))
+        playback.handle(.ready)
+        #expect(player.sent == [.pause, .pause, .pause])
+    }
+
+    @Test func userPlayDuringACallIsNotPausedAgain() {
+        let playback = service()
+        pausedByCall(playback)
+        playback.perform(.play)
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 3))
+        #expect(player.sent == [.pause, .play])
+    }
+
+    @Test func callDuringALoadPausesWhenThePageStartsPlaying() {
+        let playback = service()
+        player.song = nil
+        player.isPaused = true
+        playback.callChanged(isInCall: true)
+        #expect(player.sent.isEmpty)
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 1))
+        #expect(player.sent == [.pause])
+        player.isPaused = true
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test func userPlayDuringALoadedCallIsNotPausedAgain() {
+        let playback = service()
+        player.song = nil
+        player.isPaused = true
+        playback.callChanged(isInCall: true)
+        playback.perform(.play)
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 1))
+        #expect(player.sent == [.play])
+    }
+
+    @Test func pauseIsNotHeldAfterTheCall() {
+        let playback = service()
+        pausedByCall(playback)
+        playback.callChanged(isInCall: false)
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 3))
+        #expect(player.sent == [.pause, .play])
+    }
+
+    @Test func callLeavesUserPausedMusicAlone() {
+        let playback = service()
+        player.song = song("abc")
+        playback.callChanged(isInCall: true)
+        playback.callChanged(isInCall: false)
+        #expect(player.sent.isEmpty)
+    }
+
+    @Test func callIsIgnoredWhenTheFeatureIsOff() {
+        settings.pauseDuringCalls = false
+        playing()
+        service().callChanged(isInCall: true)
+        #expect(player.sent.isEmpty)
+    }
+
+    @Test func noResumeWhenResumeAfterCallIsOff() {
+        let playback = service()
+        pausedByCall(playback)
+        settings.resumeAfterCall = false
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test func noResumeWhenTheTrackChanged() {
+        let playback = service()
+        pausedByCall(playback)
+        player.song = song("other")
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test func noResumeWhenTheUserAlreadyPlayed() {
+        let playback = service()
+        pausedByCall(playback)
+        player.isPaused = false
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test(arguments: [
+        PlayerCommand.play, .pause, .togglePlay, .next, .previous, .load(videoId: "x", playlistId: nil),
+        .resume(videoId: "x", playlistId: nil, at: 0), .playQueueItem(index: 0),
+    ])
+    func userCommandsCancelTheResume(_ command: PlayerCommand) {
+        let playback = service()
+        pausedByCall(playback)
+        playback.perform(command)
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause, command])
+    }
+
+    @Test(arguments: [
+        PlayerCommand.setVolume(0.5), .toggleMute, .setLike(.like), .toggleShuffle, .cycleRepeat,
+        .enqueue(videoIds: ["x"], playNext: false), .seek(to: 5), .skip(by: 10),
+    ])
+    func otherCommandsKeepTheResume(_ command: PlayerCommand) {
+        let playback = service()
+        pausedByCall(playback)
+        playback.perform(command)
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause, command, .play])
+    }
+
+    @Test func cancelCallResumeKeepsThePause() {
+        let playback = service()
+        pausedByCall(playback)
+        playback.cancelCallResume()
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test func noResumeWhenTheFeatureWasSwitchedOffDuringTheCall() {
+        let playback = service()
+        pausedByCall(playback)
+        settings.pauseDuringCalls = false
+        playback.callChanged(isInCall: false)
+        #expect(player.sent == [.pause])
+    }
+
+    @Test func callWatchReportsOnlyChanges() {
+        let playback = service()
+        var reports: [Bool] = []
+        playback.onCallWatchChanged = { reports.append($0) }
+        player.song = song("abc")
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
+        playback.handle(.timeChanged(1))
+        playback.callChanged(isInCall: true)
+        player.isPaused = true
+        playback.handle(.playbackChanged(isPaused: true, elapsed: 1))
+        #expect(reports == [true])
+        playback.cancelCallResume()
+        #expect(reports == [true])
+        playback.callChanged(isInCall: false)
+        #expect(reports == [true, false])
     }
 
     private func waitUntil(_ condition: () -> Bool) async {

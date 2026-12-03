@@ -5,6 +5,7 @@ import Catalog
 import Plugins
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 struct SettingsView: View {
@@ -168,19 +169,54 @@ private struct PlaybackSettings: View {
     @State private var resumeOnStart = Preferences().resumeOnStart
     @State private var showDislikeButton = Preferences().showDislikeButton
     @State private var usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
+    @State private var pauseDuringCalls = Preferences().pauseDuringCalls
+    @State private var resumeAfterCall = Preferences().resumeAfterCall
+    @State private var apps = Preferences().callExceptionBundleIds.map(ExceptionApp.resolve)
+    @State private var selection: String?
 
     private let preferences = Preferences()
 
     var body: some View {
         Form {
-            Toggle(isOn: $resumeOnStart) {
-                Text("Resume the last track at launch")
-                Text("The track opens paused where you stopped.")
+            Section {
+                Toggle(isOn: $resumeOnStart) {
+                    Text("Resume the last track at launch")
+                    Text("The track opens paused where you stopped.")
+                }
+                Toggle("Show the dislike button", isOn: $showDislikeButton)
+                Toggle(isOn: $usePodcastParticipantAsArtist) {
+                    Text("Use the podcast host as the artist")
+                    Text("Off shows the channel owner. Applies from the next episode.")
+                }
             }
-            Toggle("Show the dislike button", isOn: $showDislikeButton)
-            Toggle(isOn: $usePodcastParticipantAsArtist) {
-                Text("Use the podcast host as the artist")
-                Text("Off shows the channel owner. Applies from the next episode.")
+            Section {
+                Toggle(isOn: $pauseDuringCalls) {
+                    Text("Pause during calls")
+                    Text("Pauses when another app records from the microphone, as in a call.")
+                }
+                Toggle(isOn: $resumeAfterCall) {
+                    Text("Resume after the call")
+                    Text("Only if RutaWave paused it and you didn't control playback.")
+                }
+                .disabled(!pauseDuringCalls)
+            }
+            Section("Don't pause for these apps") {
+                List(selection: $selection) {
+                    ForEach(apps) { ExceptionRow(app: $0) }
+                }
+                .frame(height: Metrics.space48 * 2)
+                HStack(spacing: Metrics.space4) {
+                    Button(action: add) { Label("Add", systemImage: "plus").labelStyle(.iconOnly) }
+                        .help("Add")
+                    Button(action: remove) { Label("Remove", systemImage: "minus").labelStyle(.iconOnly) }
+                        .help("Remove")
+                        .disabled(selection == nil)
+                }
+                .buttonStyle(.borderless)
+                Text("Calls in these apps, including calls in a browser, are ignored too.")
+                    .font(.rwCaption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)
@@ -188,6 +224,58 @@ private struct PlaybackSettings: View {
         .onChange(of: resumeOnStart) { _, newValue in preferences.resumeOnStart = newValue }
         .onChange(of: showDislikeButton) { _, newValue in preferences.showDislikeButton = newValue }
         .onChange(of: usePodcastParticipantAsArtist) { _, newValue in preferences.usePodcastParticipantAsArtist = newValue }
+        .onChange(of: pauseDuringCalls) { _, newValue in preferences.pauseDuringCalls = newValue }
+        .onChange(of: resumeAfterCall) { _, newValue in preferences.resumeAfterCall = newValue }
+        .onChange(of: apps.map(\.id)) { _, newValue in preferences.callExceptionBundleIds = newValue }
+    }
+
+    private func add() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = String(localized: "Add")
+        guard panel.runModal() == .OK, let url = panel.url,
+              let id = Bundle(url: url)?.bundleIdentifier, Preferences.isBundleId(id),
+              !apps.contains(where: { $0.id == id }) else { return }
+        apps.append(ExceptionApp.resolve(id))
+        selection = id
+    }
+
+    private func remove() {
+        apps.removeAll { $0.id == selection }
+        selection = nil
+    }
+}
+
+private struct ExceptionApp: Identifiable {
+    let id: String
+    let name: String?
+    let icon: NSImage
+
+    static func resolve(_ bundleId: String) -> ExceptionApp {
+        let workspace = NSWorkspace.shared
+        guard let url = workspace.urlForApplication(withBundleIdentifier: bundleId) else {
+            return ExceptionApp(id: bundleId, name: nil, icon: workspace.icon(for: .applicationBundle))
+        }
+        return ExceptionApp(
+            id: bundleId, name: FileManager.default.displayName(atPath: url.path), icon: workspace.icon(forFile: url.path))
+    }
+}
+
+private struct ExceptionRow: View {
+    let app: ExceptionApp
+
+    var body: some View {
+        HStack {
+            Image(nsImage: app.icon)
+                .resizable()
+                .frame(width: Metrics.iconRow * 1.5, height: Metrics.iconRow * 1.5)
+                .accessibilityHidden(true)
+            Text(verbatim: app.name ?? app.id)
+        }
+        .help(app.id)
     }
 }
 

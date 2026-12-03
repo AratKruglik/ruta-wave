@@ -22,5 +22,7 @@ public protocol PlaybackSettings {
     var playbackRepeat: RepeatMode { get nonmutating set }
     var shuffle: Bool { get nonmutating set }
     var resumeOnStart: Bool { get }
+    var pauseDuringCalls: Bool { get }
+    var resumeAfterCall: Bool { get }
     var lastPlayback: LastPlayback? { get nonmutating set }
 }

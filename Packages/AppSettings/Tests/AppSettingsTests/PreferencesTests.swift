@@ -249,4 +249,30 @@ struct PreferencesTests {
         #expect(!preferences.hideDockIcon)
         #expect(defaults.object(forKey: "hideDockIcon") == nil)
     }
+
+    @Test func callDefaultsAreOnWithNoExceptions() {
+        let (preferences, _) = makePreferences()
+        #expect(preferences.pauseDuringCalls)
+        #expect(preferences.resumeAfterCall)
+        #expect(preferences.callExceptionBundleIds.isEmpty)
+        preferences.pauseDuringCalls = false
+        preferences.resumeAfterCall = false
+        #expect(!preferences.pauseDuringCalls)
+        #expect(!preferences.resumeAfterCall)
+    }
+
+    @Test func callExceptionsDropInvalidAndDuplicateIds() {
+        let (preferences, defaults) = makePreferences()
+        preferences.callExceptionBundleIds = ["com.a.B", "", "com.a.B", "com.ex.ä", "a/b", "a b", "com", String(repeating: "a", count: 256), "x-y.z"]
+        #expect(preferences.callExceptionBundleIds == ["com.a.B", "x-y.z"])
+        defaults.set(["bad id", "ok.id", "ok.id", "ok"], forKey: "callExceptionBundleIds")
+        #expect(preferences.callExceptionBundleIds == ["ok.id"])
+    }
+
+    @Test(arguments: [("a.b", true), (String(repeating: "a", count: 253) + ".b", true), (String(repeating: "a", count: 254) + ".b", false),
+                      ("", false), ("com", false), ("com.", false), (".com", false), ("a..b", false), ("com.ex.ä", false),
+                      ("a/b", false), ("a b", false), ("A-1.b", true)])
+    func bundleIdValidation(value: String, expected: Bool) {
+        #expect(Preferences.isBundleId(value) == expected)
+    }
 }
