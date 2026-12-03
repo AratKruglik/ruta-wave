@@ -25,6 +25,8 @@ public final class PlaybackService {
 
     public let player: any PlayerPort
     public var onNotice: (@MainActor (PlaybackNotice) -> Void)?
+    /// Tells whether something needs the call monitor's fallback poll: playback is running or our call pause is waiting.
+    public var onCallWatchChanged: (@MainActor (Bool) -> Void)?
 
     private let settings: any PlaybackSettings
     private let catalog: (any CatalogRepository)?
@@ -47,6 +49,12 @@ public final class PlaybackService {
     private var restoresVolume = false
     private var hasResumed = false
     private var pendingLink: WatchTarget?
+    /// The track playing when a call paused it. Non-nil means the pause is ours and nothing since has been the user's doing.
+    private var callPause: VideoID?
+    private var isInCall = false
+    /// A call started with the feature on; the page may start playing mid-call (a track loading) even if nothing played when it began.
+    private var holdsForCall = false
+    private var lastCallWatch = false
     /// The position a resumed track is being brought back to; positions are not saved until the player reaches it.
     private var resumeTarget: LastPlayback?
 
@@ -75,6 +83,7 @@ public final class PlaybackService {
             syncsRepeat = true
             syncsShuffle = true
             restoresVolume = false
+            holdCallPause()
         case .repeatChanged(let reported) where syncsRepeat:
             syncsRepeat = false
             for _ in 0..<PlaybackRules.repeatSteps(from: reported, to: settings.playbackRepeat) { player.send(.cycleRepeat) }
@@ -94,7 +103,7 @@ public final class PlaybackService {
         case .timeChanged(let elapsed):
             rememberPosition(elapsed, force: false)
         case .playbackChanged(let isPaused, let elapsed):
-            if isPaused { rememberPosition(elapsed, force: true) }
+            if isPaused { rememberPosition(elapsed, force: true) } else { holdCallPause() }
         case .error(.unavailable(let videoId)):
             unavailableStreak += 1
             scheduleSkip(after: videoId)
@@ -106,12 +115,57 @@ public final class PlaybackService {
         default:
             break
         }
+        updateCallWatch()
     }
 
     public func perform(_ command: PlayerCommand) {
         cancelSkip()
         resumeTarget = nil
+        switch command {
+        case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem:
+            callPause = nil
+            holdsForCall = false
+        default: break
+        }
         player.send(command)
+        updateCallWatch()
+    }
+
+    // MARK: Calls
+
+    public func callChanged(isInCall: Bool) {
+        self.isInCall = isInCall
+        if isInCall {
+            holdsForCall = settings.pauseDuringCalls
+            guard settings.pauseDuringCalls, let song = player.song, !player.isPaused else { return }
+            callPause = song.videoId
+            player.send(.pause)
+        } else {
+            holdsForCall = false
+            let paused = callPause
+            callPause = nil
+            if let paused, settings.pauseDuringCalls, settings.resumeAfterCall,
+               player.song?.videoId == paused, player.isPaused { player.send(.play) }
+        }
+        updateCallWatch()
+    }
+
+    /// The page can start playing by itself mid-call (a reload, a track loading); the pause is ours to keep.
+    private func holdCallPause() {
+        if isInCall, holdsForCall, settings.pauseDuringCalls { player.send(.pause) }
+    }
+
+    /// The pause stays; only the resume is dropped.
+    public func cancelCallResume() {
+        callPause = nil
+        updateCallWatch()
+    }
+
+    private func updateCallWatch() {
+        let needed = (player.song != nil && !player.isPaused) || callPause != nil || (isInCall && holdsForCall)
+        guard needed != lastCallWatch else { return }
+        lastCallWatch = needed
+        onCallWatchChanged?(needed)
     }
 
     // MARK: Session

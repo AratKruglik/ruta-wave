@@ -64,6 +64,8 @@ struct RutawaveApp: App {
         #if DEBUG
         Window("Player Debug", id: "player-debug") { PlayerDebugView(player: app.player) }
             .handlesExternalEvents(matching: [])
+        Window("Call Debug", id: "call-debug") { CallDebugView(monitor: app.calls) }
+            .handlesExternalEvents(matching: [])
         #endif
     }
 }
@@ -78,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let plugins: PluginRegistry
     let notifications: NotificationsPlugin
     let network = NetworkMonitor()
+    let calls = CallMonitor()
     let links = LinkInbox()
     /// Set in `init` because the scenes, commands and status menu read it once and the delegate is not observable.
     let updates: UpdateController?
@@ -172,11 +175,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await systemNowPlaying.run(player.events()) }
         plugins.sync()
         player.usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
+        let playback = nowPlaying.playback
+        calls.onCallChanged = { playback.callChanged(isInCall: $0) }
+        playback.onCallWatchChanged = { [calls] in calls.isPolling = $0 }
+        var callSettings = CallSettings(preferences)
+        applyCallSettings(callSettings, previous: nil)
         Task {
             for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification) {
                 applyPresentation(revealsOnPolicyChange: true)
                 plugins.sync()
                 player.usePodcastParticipantAsArtist = Preferences().usePodcastParticipantAsArtist
+                // Every defaults write lands here, including position saves, so only a real change may touch the monitor.
+                let latest = CallSettings(Preferences())
+                if latest != callSettings {
+                    applyCallSettings(latest, previous: callSettings)
+                    callSettings = latest
+                }
             }
         }
     }
@@ -238,6 +252,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             openMainWindow?()
         }
+    }
+
+    private struct CallSettings: Equatable {
+        let isEnabled: Bool
+        let exceptions: [String]
+
+        init(_ preferences: Preferences) {
+            isEnabled = preferences.pauseDuringCalls
+            exceptions = preferences.callExceptionBundleIds
+        }
+    }
+
+    // Switching off cancels the resume first, so stopping the monitor can never start the music.
+    private func applyCallSettings(_ settings: CallSettings, previous: CallSettings?) {
+        guard settings.isEnabled else {
+            nowPlaying.playback.cancelCallResume()
+            calls.stop()
+            return
+        }
+        if let previous, previous.exceptions != settings.exceptions { nowPlaying.playback.cancelCallResume() }
+        calls.exceptions = settings.exceptions
+        calls.start()
     }
 
     private func applyPresentation(revealsOnPolicyChange: Bool = false) {

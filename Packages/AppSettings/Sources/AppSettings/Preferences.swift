@@ -200,6 +200,36 @@ public struct Preferences: @unchecked Sendable {
         nonmutating set { defaults.set(newValue, forKey: Key.updateNotifications) }
     }
 
+    /// Pauses playback while another app records from the microphone. On unless switched off.
+    public var pauseDuringCalls: Bool {
+        get { defaults.object(forKey: Key.pauseDuringCalls) == nil ? true : defaults.bool(forKey: Key.pauseDuringCalls) }
+        nonmutating set { defaults.set(newValue, forKey: Key.pauseDuringCalls) }
+    }
+
+    /// Plays again once the call ends, if the pause was ours. On unless switched off.
+    public var resumeAfterCall: Bool {
+        get { defaults.object(forKey: Key.resumeAfterCall) == nil ? true : defaults.bool(forKey: Key.resumeAfterCall) }
+        nonmutating set { defaults.set(newValue, forKey: Key.resumeAfterCall) }
+    }
+
+    /// Apps that never count as a call, by bundle id. Invalid ids and duplicates are dropped; order is kept.
+    public var callExceptionBundleIds: [String] {
+        get { Self.bundleIds(defaults.stringArray(forKey: Key.callExceptionBundleIds) ?? []) }
+        nonmutating set { defaults.set(Self.bundleIds(newValue), forKey: Key.callExceptionBundleIds) }
+    }
+
+    /// 1…255 ASCII letters, digits, `.` and `-`, in at least two non-empty dot-separated parts.
+    public static func isBundleId(_ value: String) -> Bool {
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        return (1...255).contains(value.utf8.count) && parts.count >= 2 && !parts.contains(where: \.isEmpty)
+            && value.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
+    }
+
+    private static func bundleIds(_ values: [String]) -> [String] {
+        var seen = Set<String>()
+        return values.filter { isBundleId($0) && seen.insert($0).inserted }
+    }
+
     public static let maxNavigationStateBytes = 64 * 1024
     public static let startingPages: [String] = ["home", "explore", "library", "podcasts"]
 
@@ -253,6 +283,9 @@ public struct Preferences: @unchecked Sendable {
         static let hideDockIcon = "hideDockIcon"
         static let updateChannel = "updateChannel"
         static let updateNotifications = "updateNotifications"
+        static let pauseDuringCalls = "pauseDuringCalls"
+        static let resumeAfterCall = "resumeAfterCall"
+        static let callExceptionBundleIds = "callExceptionBundleIds"
     }
 }
 

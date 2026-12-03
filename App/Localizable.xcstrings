@@ -3657,6 +3657,69 @@
           }
         }
       }
+    },
+    "Pause during calls" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза під час дзвінків"
+          }
+        }
+      }
+    },
+    "Pauses when another app records from the microphone, as in a call." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли інший застосунок записує з мікрофона, наприклад під час дзвінка."
+          }
+        }
+      }
+    },
+    "Resume after the call" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продовжити після дзвінка"
+          }
+        }
+      }
+    },
+    "Only if RutaWave paused it and you didn't control playback." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише якщо паузу поставив RutaWave і ви не керували відтворенням."
+          }
+        }
+      }
+    },
+    "Don't pause for these apps" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не ставити на паузу для цих застосунків"
+          }
+        }
+      }
+    },
+    "Calls in these apps, including calls in a browser, are ignored too." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дзвінки в цих застосунках, зокрема в браузері, теж буде проігноровано."
+          }
+        }
+      }
+    },
+    "Call Debug" : {
+      "shouldTranslate" : false
     }
   },
   "version" : "1.0"
