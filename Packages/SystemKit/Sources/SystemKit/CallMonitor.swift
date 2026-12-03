@@ -39,6 +39,8 @@ enum CallRules {
     static let builtInExceptions = [
         "com.apple.VoiceMemos", "com.apple.Siri", "com.apple.assistantd", "com.apple.corespeechd",
         "com.apple.SpeechRecognitionCore", "com.apple.DictationIM",
+        // System Settings → Sound records the input to draw its level meter.
+        "com.apple.Sound-Settings.extension",
     ]
 
     /// An exception covers its own bundle id and everything under `<id>.`, so a browser's helpers count too.
