@@ -108,18 +108,20 @@ struct SearchScreen: View {
         case .empty:
             ContentUnavailableView.search(text: model.query)
         case .loaded(let content):
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Metrics.space32) {
-                    if let correction = content.correction { CorrectionLine(correction: correction) }
-                    if content.isFiltered { filtered(content) } else { grouped(content) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Metrics.space32) {
+                        if let correction = content.correction { CorrectionLine(correction: correction) }
+                        if content.isFiltered { filtered(content, proxy: proxy) } else { grouped(content, proxy: proxy) }
+                    }
+                    .padding(padding)
                 }
-                .padding(padding)
             }
         }
     }
 
     @ViewBuilder
-    private func grouped(_ content: SearchModel.Content) -> some View {
+    private func grouped(_ content: SearchModel.Content, proxy: ScrollViewProxy) -> some View {
         if let top = content.topResult {
             VStack(alignment: .leading, spacing: Metrics.space16) {
                 header("Top result")
@@ -136,13 +138,13 @@ struct SearchScreen: View {
                             .buttonStyle(PillButtonStyle())
                     }
                 }
-                sectionBody(section)
+                sectionBody(section, proxy: proxy)
             }
         }
     }
 
     @ViewBuilder
-    private func sectionBody(_ section: SearchSection) -> some View {
+    private func sectionBody(_ section: SearchSection, proxy: ScrollViewProxy) -> some View {
         switch section.kind {
         case .songs, .videos:
             let songs = section.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
@@ -152,9 +154,11 @@ struct SearchScreen: View {
                     TrackRow(
                         song: song, density: .detailed,
                         selection: section.kind == .songs ? $selection.row(for: song, order: order, songs: songs) : nil)
+                        .id(TrackRowID(key: song.rowKey))
                 }
             }
-            .trackSelection($selection, songs: section.kind == .songs ? songs : [])
+            .trackSelection(
+                $selection, songs: section.kind == .songs ? songs : [], scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
         case .episodes:
             VStack(spacing: 0) {
                 ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
@@ -174,7 +178,7 @@ struct SearchScreen: View {
     }
 
     @ViewBuilder
-    private func filtered(_ content: SearchModel.Content) -> some View {
+    private func filtered(_ content: SearchModel.Content, proxy: ScrollViewProxy) -> some View {
         let items = content.items
         let songs = items.compactMap { if case .track(let song) = $0 { song } else { nil } }
         let episodes = items.compactMap { if case .episode(let episode) = $0 { episode } else { nil } }
@@ -189,10 +193,11 @@ struct SearchScreen: View {
             LazyVStack(spacing: 0) {
                 ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                     TrackRow(song: song, density: .detailed, selection: $selection.row(for: song, order: order, songs: songs))
+                        .id(TrackRowID(key: song.rowKey))
                         .onAppear { prefetch(index, of: items.count) }
                 }
             }
-            .trackSelection($selection, songs: songs)
+            .trackSelection($selection, songs: songs, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
         } else {
             LazyVGrid(
                 columns: [GridItem(

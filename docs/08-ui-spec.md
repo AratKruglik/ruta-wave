@@ -569,11 +569,15 @@ One at a time; a new one replaces the old.
 | ⌘N | new playlist |
 | ⌘, | settings |
 | ⌃⌘S | toggle sidebar |
-| Return | play the focused row / open the focused card |
+| Return | play the focused row / open the focused card; in a track list, the row the arrow keys are on |
+| ↑ / ↓ | in a track list, select the previous / next row (with nothing selected: the last / first); no wrap |
+| ⇧↑ / ⇧↓ | extend the selection from its anchor |
+| ⌘A | select all rows of the list |
+| ⌥⌘↑ / ⌥⌘↓ | move the selected rows up / down in an own playlist or the queue (⌥⌘↓ is also mute; the list's own command wins only where rows can move) |
 | ⌫ | remove selected rows (queue, own playlist) |
 | Esc | close dropdown / player page / selection |
 
-All shortcuts appear in the app menu (stage 5.2), except the focus-dependent Space, Return, ⌫ and Esc, which act on the focused control and stay in the window's key handling.
+All shortcuts appear in the app menu (stage 5.2), except the focus-dependent Space, Return, ↑ / ↓, ⌫ and Esc, which act on the focused control and stay in the window's key handling.
 
 ### 14.4. Accessibility
 - Every control has a VoiceOver label; icon buttons also have a tooltip.

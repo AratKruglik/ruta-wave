@@ -9,6 +9,11 @@ extension Track {
 struct TrackSelection: Equatable {
     private(set) var keys: Set<String> = []
     private(set) var anchor: String?
+    /// The moving end of the keyboard range; the anchor is the fixed end.
+    private(set) var cursor: String?
+
+    /// The cursor while its row is still selected: what Return acts on.
+    var activeCursor: String? { cursor.flatMap { keys.contains($0) ? $0 : nil } }
 
     var isEmpty: Bool { keys.isEmpty }
     var count: Int { keys.count }
@@ -18,6 +23,7 @@ struct TrackSelection: Equatable {
     mutating func toggle(_ key: String) {
         if keys.remove(key) == nil { keys.insert(key) }
         anchor = key
+        cursor = key
     }
 
     /// Selects the rows between the anchor and `key`, both ends included. Without an anchor it selects `key` alone.
@@ -25,19 +31,53 @@ struct TrackSelection: Equatable {
         guard let anchor, let from = order.firstIndex(of: anchor), let to = order.firstIndex(of: key) else {
             keys = [key]
             anchor = key
+            cursor = key
             return
         }
         keys = Set(order[min(from, to)...max(from, to)])
+        cursor = key
+    }
+
+    /// Steps the cursor one row (no wrap): a plain step selects only the new row, ⇧ extends from the anchor.
+    /// Without a cursor in `order` it lands on the first row (down) or the last (up). Returns the new cursor, or nil for an empty `order`.
+    @discardableResult
+    mutating func move(up: Bool, extending: Bool, in order: [String]) -> String? {
+        guard let first = order.first, let last = order.last else { return nil }
+        let next: String
+        if let cursor, let index = order.firstIndex(of: cursor) {
+            next = order[up ? max(index - 1, 0) : min(index + 1, order.count - 1)]
+        } else {
+            next = up ? last : first
+        }
+        if extending, cursor.map(order.contains) == true {
+            extend(to: next, in: order)
+        } else {
+            keys = [next]
+            anchor = next
+            cursor = next
+        }
+        return next
+    }
+
+    /// Per-entry keys for a list that can repeat a key (History): later copies get `#2`, `#3`.
+    static func distinctKeys(_ keys: [String]) -> [String] {
+        var seen: [String: Int] = [:]
+        return keys.map { key in
+            seen[key, default: 0] += 1
+            return seen[key] == 1 ? key : "\(key)#\(seen[key]!)"
+        }
     }
 
     mutating func selectAll(_ order: [String]) {
         keys = Set(order)
         anchor = order.first
+        cursor = order.last
     }
 
     mutating func clear() {
         keys = []
         anchor = nil
+        cursor = nil
     }
 
     /// Drops keys that are no longer in the list (a removal, a reload).
@@ -45,6 +85,7 @@ struct TrackSelection: Equatable {
         let valid = Set(valid)
         keys.formIntersection(valid)
         if let anchor, !valid.contains(anchor) { self.anchor = nil }
+        if let cursor, !valid.contains(cursor) { self.cursor = nil }
     }
 
     /// The one neighbour move that shifts the selected block a step up or down: `from` is the row jumping over the block
@@ -65,8 +106,14 @@ struct TrackSelection: Equatable {
         }
         keys = Set(keys.map(shifted))
         anchor = anchor.map(shifted)
+        cursor = cursor.map(shifted)
     }
 
     /// The selected keys in list order.
     func ordered(in order: [String]) -> [String] { order.filter(keys.contains) }
+}
+
+/// The scroll id of a row in lists that had none.
+struct TrackRowID: Hashable {
+    let key: String
 }

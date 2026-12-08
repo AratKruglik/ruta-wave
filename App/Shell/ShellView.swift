@@ -30,6 +30,14 @@ struct ShellView<AccountPopover: View>: View {
     @State private var isSidebarCollapsedPreference = Preferences().sidebarCollapsed
 
     private var isSignedIn: Bool { identity.isSignedIn }
+
+    private static var showsAccountPages: Bool {
+        #if DEBUG
+        UITestFixtures.seedsTrackLists
+        #else
+        false
+        #endif
+    }
     private var isNarrow: Bool { WindowLayout.isNarrow(width: width) }
     private var isBarVisible: Bool { nowPlaying.player.song != nil || nowPlaying.pendingItem != nil }
     private var isSidebarVisible: Bool {
@@ -134,7 +142,7 @@ struct ShellView<AccountPopover: View>: View {
             get: { navigation.path(for: navigation.selection) },
             set: { navigation.setPath($0, for: navigation.selection) })
         ) {
-            SectionRoot(section: navigation.selection, isSignedIn: isSignedIn)
+            SectionRoot(section: navigation.selection, isSignedIn: isSignedIn || Self.showsAccountPages)
                 .cappedContentWidth()
                 .navigationDestination(for: Route.self) {
                     // Pushed pages are hosted outside the stack's modifiers, so they need the bar clearance of their own.

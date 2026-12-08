@@ -10,6 +10,8 @@ import UserNotifications
 #if DEBUG
 enum UITestFixtures {
     static let isEnabled = ProcessInfo.processInfo.arguments.contains("-UITestFixtures")
+    /// Signed-in Library and History pages and a seeded queue, for the keyboard tests of every track list.
+    static let seedsTrackLists = isEnabled && ProcessInfo.processInfo.arguments.contains("-UITestTrackLists")
 
     static var route: URL? {
         let arguments = ProcessInfo.processInfo.arguments
@@ -106,8 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.toasts = toasts
         #if DEBUG
         if isFixture {
+            let previewPlayer = PreviewPlayer()
+            if UITestFixtures.seedsTrackLists { previewPlayer.seedQueue(PreviewFixtures.songs) }
             nowPlaying = NowPlayingModel(
-                player: PreviewPlayer(), toasts: toasts, preferences: UITestFixtures.preferences, isSignedIn: { false }, client: nil)
+                player: previewPlayer, toasts: toasts, preferences: UITestFixtures.preferences, isSignedIn: { false }, client: nil)
         } else {
             nowPlaying = NowPlayingModel(
                 player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session))

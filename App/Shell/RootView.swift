@@ -53,6 +53,14 @@ struct RootView: View {
         #endif
     }
 
+    private static var seedsTrackLists: Bool {
+        #if DEBUG
+        UITestFixtures.seedsTrackLists
+        #else
+        false
+        #endif
+    }
+
     init(session: AuthSession, nowPlaying: NowPlayingModel, toasts: ToastCenter, network: NetworkMonitor, links: LinkInbox) {
         #if DEBUG
         if Self.isFixture {
@@ -268,7 +276,7 @@ struct RootView: View {
     private func open(_ link: MusicLink) {
         switch link {
         case .section(let section): navigation.select(section)
-        case .route(.history) where !session.state.isSignedIn: isSigningIn = true
+        case .route(.history) where !session.state.isSignedIn && !Self.seedsTrackLists: isSigningIn = true
         case .route(let route): navigation.push(route)
         case .play, .openInBrowser: break
         }

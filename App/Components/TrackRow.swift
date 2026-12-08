@@ -7,6 +7,8 @@ import SwiftUI
 /// A row's part in a multi-selection. A click with ⌘ or ⇧ selects instead of playing.
 struct RowSelection {
     let isSelected: Bool
+    /// The row's key in the list's selection; published while the row has focus so the list knows the keyboard is in it.
+    var key: String?
     let onSelect: (NSEvent.ModifierFlags) -> Void
     /// What a drag of this (selected) row carries: the whole selection.
     var selectedSongs: () -> [Track] = { [] }
@@ -105,6 +107,7 @@ struct TrackRow: View {
         .contextMenu { menu }
         .draggable(dragPayload())
         .itemPopover($popover)
+        .focusedValue(\.focusedTrackRow, focus != nil ? selection?.key : nil)
     }
 
     private func dragPayload() -> TrackDrag {

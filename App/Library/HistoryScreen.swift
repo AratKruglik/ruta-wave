@@ -44,27 +44,34 @@ struct HistoryScreen: View {
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .loaded(let days):
-            let order = days.flatMap { $0.entries.map(\.song.rowKey) }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Metrics.space24) {
-                    title
-                    ForEach(days, id: \.title) { day in
-                        VStack(alignment: .leading, spacing: Metrics.space8) {
-                            Text(day.title)
-                                .font(.rwTitle)
-                                .foregroundStyle(.textSecondary)
-                                .accessibilityAddTraits(.isHeader)
-                            ForEach(Array(day.entries.enumerated()), id: \.offset) { _, entry in
-                                TrackRow(
-                                    song: entry.song, density: .detailed, selection: $selection.row(for: entry.song, order: order),
-                                    place: entry.feedbackToken == nil ? .plain : .historyRow, onAction: { if $0 == .removeFromHistory { model.remove(entry) } })
+            let songs = days.flatMap { $0.entries.map(\.song) }
+            let order = TrackSelection.distinctKeys(songs.map(\.rowKey))
+            let firstIndices = days.reduce(into: [0]) { $0.append($0.last! + $1.entries.count) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Metrics.space24) {
+                        title
+                        ForEach(Array(days.enumerated()), id: \.element.title) { dayIndex, day in
+                            VStack(alignment: .leading, spacing: Metrics.space8) {
+                                Text(day.title)
+                                    .font(.rwTitle)
+                                    .foregroundStyle(.textSecondary)
+                                    .accessibilityAddTraits(.isHeader)
+                                ForEach(Array(day.entries.enumerated()), id: \.offset) { entryIndex, entry in
+                                    let key = order[firstIndices[dayIndex] + entryIndex]
+                                    TrackRow(
+                                        song: entry.song, density: .detailed, selection: $selection.row(for: entry.song, key: key, order: order),
+                                        place: entry.feedbackToken == nil ? .plain : .historyRow,
+                                        onAction: { if $0 == .removeFromHistory { model.remove(entry) } })
+                                        .id(TrackRowID(key: key))
+                                }
                             }
                         }
                     }
+                    .padding(padding)
                 }
-                .padding(padding)
+                .trackSelection($selection, songs: songs, keys: order, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
             }
-            .trackSelection($selection, songs: days.flatMap { $0.entries.map(\.song) })
         }
     }
 

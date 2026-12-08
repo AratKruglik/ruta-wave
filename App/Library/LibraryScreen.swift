@@ -105,12 +105,14 @@ struct LibraryScreen: View {
         case .failed:
             LoadErrorView(title: "Couldn't load your library", onRetry: model.retry)
         case .loaded(let content):
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Metrics.space16) {
-                    loaded(content)
-                    footer(content.paging)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Metrics.space16) {
+                        loaded(content, proxy: proxy)
+                        footer(content.paging)
+                    }
+                    .padding(.bottom, padding)
                 }
-                .padding(.bottom, padding)
             }
         }
     }
@@ -140,7 +142,7 @@ struct LibraryScreen: View {
     }
 
     @ViewBuilder
-    private func loaded(_ content: LibraryModel.Content) -> some View {
+    private func loaded(_ content: LibraryModel.Content, proxy: ScrollViewProxy) -> some View {
         let rule = rule
         let items = rule.isActive ? content.items.filter { rule.matches($0) } : content.items
         let isLiked = content.likedMusic.map { !rule.isActive || rule.matches(.playlist($0)) } ?? false
@@ -168,11 +170,12 @@ struct LibraryScreen: View {
                     ForEach(Array(items.enumerated()), id: \.element.libraryKey) { index, item in
                         if case .track(let song) = item {
                             TrackRow(song: song, density: .detailed, knownRating: .like, selection: $selection.row(for: song, order: order, songs: songs))
+                                .id(TrackRowID(key: song.rowKey))
                                 .onAppear { prefetch(index, of: items.count) }
                         }
                     }
                 }
-                .trackSelection($selection, songs: songs)
+                .trackSelection($selection, songs: songs, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
                 if content.items.isEmpty { hint("Songs you like appear here") }
             case .artists:
                 LazyVStack(spacing: 0) {
