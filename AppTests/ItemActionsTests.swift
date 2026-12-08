@@ -38,6 +38,12 @@ struct ItemActionsTests {
         #expect(!guestView.contains(.edit) && guestView.contains(.likeAll))
     }
 
+    @Test func entityHeaderHidesBulkRatingWhileFiltered() {
+        let actions = ItemActions.actions(for: .playlist(playlist), at: .entityHeader(isOwned: true, isFiltered: true))
+        #expect(!actions.contains(.likeAll) && !actions.contains(.dislikeAll))
+        #expect(actions.contains(.playNext) && actions.contains(.addToQueue) && actions.contains(.edit))
+    }
+
     @Test func accountActionsAreFlagged() {
         #expect(ItemAction.addToPlaylist.requiresAccount && ItemAction.likeAll.requiresAccount)
         #expect(!ItemAction.playNext.requiresAccount && !ItemAction.addToQueue.requiresAccount)

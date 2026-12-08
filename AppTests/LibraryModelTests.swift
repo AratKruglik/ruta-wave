@@ -461,6 +461,102 @@ struct LibraryModelTests {
         #expect(LibraryModel.kind(of: "FEmusic_library_corpus_artists") == .artists)
         #expect(LibraryModel.kind(of: BrowseTarget.libraryPodcasts.browseId) == .playlists)
     }
+
+    @Test func loadsAllPagesToTheEndOneRequestAtATime() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { token in
+            calls.record(token)
+            return token == "t1" ? Page(items: [album("b")], continuation: "t2") : Page(items: [album("c")], continuation: nil)
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(titles(model) == ["a", "b", "c"])
+        #expect(calls.all == ["t1", "t2"])
+    }
+
+    @Test func loadsAllStopsOnFailureAndResumesOnRetry() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { token in
+            calls.record(token)
+            if calls.all.count == 1 { throw URLError(.notConnectedToInternet) }
+            return Page(items: [album("b")], continuation: nil)
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        #expect(await waitUntil { content(model)?.paging == .failed })
+        #expect(calls.all == ["t1"])
+        model.retryMore()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(titles(model) == ["a", "b"])
+    }
+
+    @Test func clearingLoadsAllLetsTheInFlightPageLandAndRequestsNoMore() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { token in
+            calls.record(token)
+            try? await Task.sleep(for: .milliseconds(50))
+            return Page(items: [album("b")], continuation: "t2")
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        model.loadsAll = false
+        #expect(await waitUntil { content(model)?.paging == .idle && titles(model).count == 2 })
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(calls.all == ["t1"])
+    }
+
+    @Test func cancellingStopsLoadsAll() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { token in
+            calls.record(token)
+            try? await Task.sleep(for: .milliseconds(50))
+            return Page(items: [album("b")], continuation: "t2")
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        model.cancelInFlight()
+        try? await Task.sleep(for: .milliseconds(150))
+        #expect(calls.all == ["t1"])
+        #expect(titles(model) == ["a"])
+    }
+
+    @Test func loadsAllEndsOnAGuestContinuationThatRepeatsPageOne() async {
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([album("a")], next: "t1") }
+        loader.more = { _ in Page(items: [album("a")], continuation: "t2") }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        #expect(await waitUntil { content(model)?.paging == .done })
+    }
+
+    @Test func switchingSectionWhileLoadsAllChainsTheNewSection() async {
+        var loader = LibraryLoader.stub
+        loader.page = { target in
+            target.browseId == BrowseTarget.likedAlbums.browseId ? page([album("x")], next: "t1") : page([playlist("a")])
+        }
+        loader.more = { _ in Page(items: [album("y")], continuation: nil) }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadsAll = true
+        model.selectSection(sectionChips[2])
+        await model.load()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(titles(model) == ["x", "y"])
+    }
 }
 
 @MainActor

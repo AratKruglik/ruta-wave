@@ -1,3 +1,4 @@
+import AppKit
 import Catalog
 import SwiftUI
 
@@ -54,6 +55,9 @@ private struct TrackSelectionModifier: ViewModifier {
     /// Labels drop to icons when the full bar does not fit, as in the narrow Up Next panel.
     private var isCompact: Bool { fullWidth > availableWidth }
 
+    /// Read at key time: the filter's lifecycle bookkeeping can lag the real first responder when its header scrolls away.
+    private var isEditingText: Bool { navigation.isEditingText || NSApp.keyWindow?.firstResponder is NSText }
+
     private var order: [String] { songs.map(\.rowKey) }
     private var selectedSongs: [Track] { songs.filter { selection.contains($0.rowKey) } }
 
@@ -61,15 +65,16 @@ private struct TrackSelectionModifier: ViewModifier {
         content
             .focusable()
             .focusEffectDisabled()
-            .onDeleteCommand { remove() }
-            .onExitCommand { selection.clear() }
+            .onDeleteCommand { if !isEditingText { remove() } }
+            .onExitCommand { if !isEditingText { selection.clear() } }
             .onKeyPress(.space) {
+                guard !isEditingText else { return .ignored }
                 nowPlaying.togglePlay()
                 return .handled
             }
             .focusedValue(\.reorderSelection, reorderAction)
             .onKeyPress("a", phases: .down) { press in
-                guard press.modifiers == .command, !songs.isEmpty else { return .ignored }
+                guard press.modifiers == .command, !songs.isEmpty, !isEditingText else { return .ignored }
                 selection.selectAll(order)
                 return .handled
             }
@@ -115,7 +120,7 @@ private struct TrackSelectionModifier: ViewModifier {
                 barButton(.remove, help: "Remove from playlist", disabled: false, action: remove)
             }
             barButton(.clear, help: "Clear", disabled: false) { selection.clear() }
-                .cancelShortcut(if: !navigation.isSearchFocused)
+                .cancelShortcut(if: !navigation.isEditingText)
         }
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { availableWidth = $0 }

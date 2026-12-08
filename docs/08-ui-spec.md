@@ -109,7 +109,7 @@ returns the history for a signed-in user **[known]**. Removing a history entry
 sends its `feedbackToken` to `feedback` **[known]**.
 
 **Actions**
-- ⌘F or ⌘L focuses the field from anywhere and opens the dropdown; Esc closes the dropdown, a second
+- ⌘L focuses the field from anywhere (⌘F too, on a page without a filter, §14.3) and opens the dropdown; Esc closes the dropdown, a second
   Esc clears the field, a third returns focus to the content.
 - ↑ / ↓ move the highlight through the dropdown, Return runs the highlighted
   item, Return with no highlight runs the typed query.
@@ -257,6 +257,7 @@ because the response has none; the screen is otherwise the same.
 Subscriptions (offered sections come from the response) — and a sort
 popup (Recently added, Recently played, A–Z, Z–A). Default section: Playlists
 as a grid with a "New playlist" card first and "Liked music" second.
+A "Filter" field sits before the sort popup. It narrows every section by title, artist and album (every word must match, case and diacritics ignored) and loads the remaining pages while it has text, with a spinner in the field. The text is kept across section and sort changes. With no match it shows `ContentUnavailableView.search`; the "New playlist" card hides while filtering. Esc clears the field, a second Esc leaves it.
 Podcasts is not a Library section; saved shows are on the sidebar Podcasts page (#57). Uploads and Profiles sections are never shown, even when offered (#7).
 
 | Section | Shows | Data **[known]** |
@@ -292,6 +293,8 @@ redirects to sign-in **[observed]**).
 year", "N songs • duration" (uploaded tracks and podcast episodes are skipped by decision, so the count can exceed the rows, #7, #57), description; action row; the track list
 (`detailed`); for own playlists a "Suggestions" shelf at the end with
 **Add** buttons **[observed]**.
+
+The action row ends with a "Filter" field (same rules as Library, §7); Play and Shuffle still use the whole playlist, a row click starts from that row, and drag-to-reorder is off while filtering.
 
 **Data:** `browse VL<playlistId>` + `continuation` for long lists **[known]**.
 
@@ -329,7 +332,7 @@ Same header as a playlist with "Album / Single / EP • year" and the artist
 link; `numbered` rows; actions: Play, Shuffle, Save to library, Share, ⋮
 (Start radio, Play next, Add to queue, Save to playlist, Go to artist,
 Like all / Dislike all). Below the list: release date / track count / label
-footer, "Other versions" and "More from <artist>" shelves **[observed]**.
+footer, "Other versions" and "More from <artist>" shelves **[observed]**. The action row ends with the same "Filter" field as a playlist.
 **Data:** `browse MPREb…` **[known]**. The `VLSE` Episodes for Later auto-playlist is never listed (it lives on the Podcasts page).
 
 **Stage:** 2.3, 4.4.
@@ -557,7 +560,8 @@ One at a time; a new one replaces the old.
 | ⇧⌘← / ⇧⌘→ | seek −10 / +10 s |
 | ⌘↑ / ⌘↓, ⌘⌥↓ | volume up / down, mute |
 | ⌘R, ⌘S | repeat mode, shuffle |
-| ⌘F, ⌘L | search |
+| ⌘F | filter on a page that has one (Library, playlist, album); search elsewhere |
+| ⌘L | search, from every page |
 | ⌘[ / ⌘] | back / forward |
 | ⌘1 / ⌘2 / ⌘3 | Home / Explore / Library |
 | ⌘P | open / close the player page |

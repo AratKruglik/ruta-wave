@@ -59,6 +59,8 @@ final class EntityModel {
     let kind: Kind
     /// A guest loads only after the guest visitor is connected, so a page and its continuation share one visitor.
     var isReady = true
+    /// While a filter has text the track list pages to its end, one page at a time. Playlists only.
+    var loadsAll = false { didSet { continueLoadingAll() } }
 
     @ObservationIgnored private let loader: EntityLoader
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
@@ -104,6 +106,7 @@ final class EntityModel {
             state = .loaded(content)
             loadedKey = key
             lastLoadFailed = false
+            continueLoadingAll()
         } catch {
             guard !Task.isCancelled, generation == captured else { return }
             if error.remoteFailure == .notAvailable { state = .notAvailable } else if case .loaded = state { lastLoadFailed = true } else { state = .failed }
@@ -116,7 +119,7 @@ final class EntityModel {
 
     /// Called when the network comes back: reloads a failed page, or lets the footer retry a failed continuation.
     func reloadIfFailed() {
-        if case .failed = state { attempt += 1 } else if lastLoadFailed { attempt += 1 } else { if case .loaded(let content) = state, content.paging == .failed { update { $0.paging = .idle } } }
+        if case .failed = state { attempt += 1 } else if lastLoadFailed { attempt += 1 } else { if case .loaded(let content) = state, content.paging == .failed { update { $0.paging = .idle }; continueLoadingAll() } }
     }
 
     func loadMore() {
@@ -549,6 +552,11 @@ final class EntityModel {
             $0.tracks += fresh
             $0.paging = finished ? .done : .idle
         }
+        continueLoadingAll()
+    }
+
+    private func continueLoadingAll() {
+        if loadsAll { loadMore() }
     }
 
     private func appendEpisodes(_ page: Page<Episode>, requestedWith token: String) {

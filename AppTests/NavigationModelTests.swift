@@ -443,4 +443,40 @@ struct StartingPageTests {
         #expect(SidebarSection(preference: "last") == nil)
         #expect(SidebarSection(preference: nil) == nil)
     }
+
+    @Test func findFocusesTheFilterWhenThePageHasOneAndSearchOtherwise() {
+        let model = NavigationModel()
+        model.requestFind()
+        #expect(model.searchFocusRequests == 1)
+        #expect(model.filterFocusRequests == 0)
+
+        model.setFilter(owner: UUID())
+        model.isPlayerPagePresented = true
+        model.requestFind()
+        #expect(model.filterFocusRequests == 1)
+        #expect(model.searchFocusRequests == 1)
+        #expect(!model.isPlayerPagePresented)
+    }
+
+    @Test func aStaleFilterOwnerDoesNotClearTheCurrentOne() {
+        let model = NavigationModel()
+        let old = UUID()
+        let current = UUID()
+        model.setFilter(owner: old)
+        model.setFilter(owner: current)
+        model.clearFilter(owner: old)
+        #expect(model.filterOwner == current)
+        model.clearFilter(owner: current)
+        #expect(!model.hasPageFilter)
+    }
+
+    @Test func editingTextCoversSearchAndFilter() {
+        let model = NavigationModel()
+        #expect(!model.isEditingText)
+        model.isFilterFocused = true
+        #expect(model.isEditingText)
+        model.isFilterFocused = false
+        model.isSearchFocused = true
+        #expect(model.isEditingText)
+    }
 }
