@@ -10,6 +10,13 @@ struct EntityScreen: View {
     @State private var width = Metrics.defaultWindowWidth
     @State private var selection = TrackSelection()
     @State private var revealOwner = UUID()
+    @State private var filter = ""
+
+    private var rule: ListFilter { ListFilter(filter) }
+
+    private func filterField(_ content: EntityModel.Content) -> FilterField {
+        FilterField(text: $filter, isLoading: rule.isActive && (content.paging == .idle || content.paging == .loading))
+    }
 
     private var isWide: Bool { width >= Metrics.widePageWidth }
     private var padding: CGFloat { isWide ? Metrics.space32 : Metrics.space24 }
@@ -61,9 +68,12 @@ struct EntityScreen: View {
                 }
                 .trackSelection(
                     $selection, songs: selectableSongs(content), onRemove: model.canEdit ? { model.removeRows($0) } : nil,
-                    onMove: model.canEdit ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil)
+                    onMove: model.canEdit && !rule.isActive ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil)
                 .onAppear { navigation.setReveal(owner: revealOwner) { scrollToCurrent(proxy) } }
                 .onDisappear { navigation.clearReveal(owner: revealOwner) }
+                .onAppear { model.loadsAll = rule.isActive }
+                .onChange(of: rule.isActive) { _, isActive in model.loadsAll = isActive }
+                .onDisappear { model.loadsAll = false }
                 .onChange(of: currentRowIndex, initial: true) {
                     if navigation.isRevealPending, scrollToCurrent(proxy) { navigation.revealDone() }
                 }
@@ -74,9 +84,12 @@ struct EntityScreen: View {
     /// The playing row's index in this page's track or episode list.
     private var currentRowIndex: Int? {
         guard case .loaded(let content) = model.state else { return nil }
+        let rule = rule
         switch content.entity {
-        case .album(let album): return nowPlaying.currentRow(in: album.tracks.map(\.track))
-        case .playlist: return nowPlaying.currentRow(in: content.tracks)
+        case .album(let album):
+            return nowPlaying.currentRow(in: album.tracks.map(\.track)).flatMap { rule.matches(album.tracks[$0].track) ? $0 : nil }
+        case .playlist:
+            return nowPlaying.currentRow(in: content.tracks).flatMap { rule.matches(content.tracks[$0]) ? $0 : nil }
         case .podcast: return content.episodes.firstIndex { nowPlaying.isPlaying(.episode($0)) }
         case .artist: return nil
         }
@@ -91,10 +104,11 @@ struct EntityScreen: View {
     }
 
     private func selectableSongs(_ content: EntityModel.Content) -> [Track] {
+        let rule = rule
         switch content.entity {
-        case .album(let album): album.tracks.map(\.track)
-        case .playlist: content.tracks
-        case .artist, .podcast: []
+        case .album(let album): return album.tracks.map(\.track).filter { rule.matches($0) }
+        case .playlist: return content.tracks.filter { rule.matches($0) }
+        case .artist, .podcast: return []
         }
     }
 
@@ -159,21 +173,28 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func albumBody(_ album: AlbumPage, _ content: EntityModel.Content) -> some View {
-        EntityHeader(model: model, header: album.header, isSaved: content.isSaved, isWide: isWide)
+        EntityHeader(model: model, header: album.header, isSaved: content.isSaved, isWide: isWide, filter: filterField(content), isFiltered: rule.isActive)
             .padding(.horizontal, padding)
-        let order = album.tracks.map(\.track.rowKey)
+        let rule = rule
+        let indices = album.tracks.indices.filter { rule.matches(album.tracks[$0].track) }
+        let visible = indices.map { album.tracks[$0].track }
+        let order = visible.map(\.rowKey)
         let showsArtwork = album.tracks.contains { $0.track.thumbnailURL != nil }
         VStack(spacing: 0) {
-            ForEach(album.tracks.indices, id: \.self) { index in
+            ForEach(indices, id: \.self) { index in
                 let song = album.tracks[index].track
                 TrackRow(
-                    song: song, density: .numbered, selection: $selection.row(for: song, order: order, songs: album.tracks.map(\.track)), number: album.tracks[index].number,
+                    song: song, density: .numbered, selection: $selection.row(for: song, order: order, songs: visible), number: album.tracks[index].number,
                     showsArtwork: showsArtwork)
                 .id(RowAnchor(index: index))
             }
         }
         .padding(.horizontal, padding)
-        if album.tracks.isEmpty { emptyNote("This album has no songs available") }
+        if rule.isActive, indices.isEmpty {
+            ContentUnavailableView.search(text: filter)
+        } else if album.tracks.isEmpty {
+            emptyNote("This album has no songs available")
+        }
         shelves(album.shelves)
     }
 
@@ -191,21 +212,26 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func playlistBody(_ playlist: PlaylistPage, _ content: EntityModel.Content) -> some View {
-        EntityHeader(model: model, header: playlist.header, isSaved: content.isSaved, isWide: isWide)
+        EntityHeader(model: model, header: playlist.header, isSaved: content.isSaved, isWide: isWide, filter: filterField(content), isFiltered: rule.isActive)
             .padding(.horizontal, padding)
-        let order = content.tracks.map(\.rowKey)
+        let rule = rule
+        let rows = content.tracks.enumerated().filter { rule.matches($0.element) }
+        let visible = rows.map(\.element)
+        let order = visible.map(\.rowKey)
         let currentRow = nowPlaying.currentRow(in: content.tracks)
         LazyVStack(spacing: 0) {
-            ForEach(content.tracks.indices, id: \.self) { index in
-                let song = content.tracks[index]
+            ForEach(rows, id: \.offset) { index, song in
                 TrackRow(
-                    song: song, density: .detailed, selection: $selection.row(for: song, order: order, songs: content.tracks),
+                    song: song, density: .detailed, selection: $selection.row(for: song, order: order, songs: visible),
                     isCurrentRow: index == currentRow,
                     place: model.canEdit ? .ownPlaylistRow : .plain, sourcePlaylistId: model.canEdit ? model.playlistBrowseId : nil,
                     onAction: { if $0 == .removeFromPlaylist { model.removeRows([song.rowKey]) } })
                     .dropDestination(for: TrackDrag.self) { drags, _ in reorder(drags, before: song) }
                     .id(RowAnchor(index: index))
                     .onAppear { if index >= content.tracks.count - 10 { model.loadMore() } }
+            }
+            if rule.isActive, rows.isEmpty, content.paging == .done || content.paging == .failed {
+                ContentUnavailableView.search(text: filter)
             }
             footer(content, isOwned: playlist.isOwned)
         }
@@ -254,7 +280,7 @@ struct EntityScreen: View {
 
     /// Only rows dragged from this same own playlist reorder it; the drop lands before the row it is released on.
     private func reorder(_ drags: [TrackDrag], before song: Track) -> Bool {
-        guard model.canEdit, let id = model.playlistBrowseId else { return false }
+        guard model.canEdit, !rule.isActive, let id = model.playlistBrowseId else { return false }
         let keys = drags.filter { $0.sourcePlaylistId == id }.flatMap(\.setVideoIds)
         guard !keys.isEmpty else { return false }
         for key in keys { model.moveRow(key, before: song.rowKey) }

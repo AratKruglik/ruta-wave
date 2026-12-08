@@ -45,6 +45,15 @@ final class LibraryModel {
     private(set) var sortOptions: [SortOption] = []
     @ObservationIgnored private var sectionChips: [Chip] = []
     private(set) var section = LibraryModel.defaultSection
+    /// While a filter has text the list pages to its end, one page at a time.
+    var loadsAll = false { didSet { continueLoadingAll() } }
+    @ObservationIgnored private var loadsAllOwners: Set<UUID> = []
+
+    /// Two screens share this model, so each one votes and the chain runs while any vote stands.
+    func setLoadsAll(_ on: Bool, owner: UUID) {
+        if on { loadsAllOwners.insert(owner) } else { loadsAllOwners.remove(owner) }
+        loadsAll = !loadsAllOwners.isEmpty
+    }
 
     @ObservationIgnored private let loader: LibraryLoader
     @ObservationIgnored private let preferences: Preferences
@@ -97,6 +106,7 @@ final class LibraryModel {
             apply(fetched)
             loadedKey = key
             lastLoadFailed = false
+            continueLoadingAll()
         } catch {
             guard !Task.isCancelled, !isRetired, generation == captured else { return }
             if case .loaded = state { lastLoadFailed = true } else { state = .failed }
@@ -109,7 +119,7 @@ final class LibraryModel {
 
     /// Called when the network comes back: reloads a failed page, or lets the footer retry a failed continuation.
     func reloadIfFailed() {
-        if case .failed = state { attempt += 1 } else if lastLoadFailed { attempt += 1 } else { if case .loaded(let content) = state, content.paging == .failed { update { $0.paging = .idle } } }
+        if case .failed = state { attempt += 1 } else if lastLoadFailed { attempt += 1 } else { if case .loaded(let content) = state, content.paging == .failed { update { $0.paging = .idle }; continueLoadingAll() } }
     }
 
     func selectSection(_ chip: Chip) {
@@ -279,6 +289,11 @@ final class LibraryModel {
             $0.items = sorted(rawItems)
             $0.paging = finished ? .done : .idle
         }
+        continueLoadingAll()
+    }
+
+    private func continueLoadingAll() {
+        if loadsAll { loadMore() }
     }
 
     private func fresh(_ items: [MusicItem]) -> [MusicItem] {

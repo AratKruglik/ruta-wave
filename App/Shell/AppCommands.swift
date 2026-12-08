@@ -10,7 +10,7 @@ struct AppCommands: Commands {
 
     private var hasSong: Bool { nowPlaying.player.song != nil }
     /// A disabled item does not take its key, so the text field gets ⌘←, ⌘→ and friends.
-    private var isEditingText: Bool { navigation?.isSearchFocused == true }
+    private var isEditingText: Bool { navigation?.isEditingText == true }
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -44,9 +44,13 @@ struct AppCommands: Commands {
                     .disabled(navigation == nil)
             }
             Divider()
-            Button("Search") { navigation?.requestSearchFocus() }
+            Button(navigation?.hasPageFilter == true ? "Filter" : "Search") { navigation?.requestFind() }
                 .keyboardShortcut("f")
                 .disabled(navigation == nil)
+            if navigation?.hasPageFilter == true {
+                Button("Search") { navigation?.requestSearchFocus() }
+                    .keyboardShortcut("l")
+            }
         }
         CommandMenu("Controls") {
             Group {

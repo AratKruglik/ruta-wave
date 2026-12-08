@@ -8,6 +8,14 @@ struct LibraryScreen: View {
     @Environment(NowPlayingModel.self) private var nowPlaying
     @State private var width = Metrics.defaultWindowWidth
     @State private var selection = TrackSelection()
+    @State private var filter = ""
+    @State private var loadsAllOwner = UUID()
+
+    private var rule: ListFilter { ListFilter(filter) }
+    private var isFilterLoading: Bool {
+        guard rule.isActive, case .loaded(let content) = model.state else { return false }
+        return content.paging == .idle || content.paging == .loading
+    }
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
 
@@ -31,6 +39,9 @@ struct LibraryScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: model.loadKey) { await model.load() }
+        .onAppear { model.setLoadsAll(rule.isActive, owner: loadsAllOwner) }
+        .onChange(of: rule.isActive) { _, isActive in model.setLoadsAll(isActive, owner: loadsAllOwner) }
+        .onDisappear { model.setLoadsAll(false, owner: loadsAllOwner) }
         .onReconnect { model.reloadIfFailed() }
     }
 
@@ -41,6 +52,7 @@ struct LibraryScreen: View {
                 .foregroundStyle(.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Metrics.space16)
+            FilterField(text: $filter, isLoading: isFilterLoading)
             if !model.sortOptions.isEmpty { sortMenu }
             Button { navigation.push(.history) } label: { Label("History", systemImage: "clock") }
                 .buttonStyle(PillButtonStyle())
@@ -129,46 +141,53 @@ struct LibraryScreen: View {
 
     @ViewBuilder
     private func loaded(_ content: LibraryModel.Content) -> some View {
-        switch content.kind {
-        case .playlists, .albums:
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: Metrics.cardSize), spacing: Metrics.space16, alignment: .topLeading)],
-                alignment: .leading, spacing: Metrics.space24
-            ) {
-                if content.kind == .playlists { NewPlaylistCard { navigation.requestNewPlaylist() } }
-                if let liked = content.likedMusic { MusicCard(item: .playlist(liked)) }
-                ForEach(Array(content.items.enumerated()), id: \.element.libraryKey) { index, item in
-                    MusicCard(item: item).onAppear { prefetch(index, of: content.items.count) }
-                }
-            }
-            if content.kind == .albums, content.items.isEmpty { hint("Albums you save appear here") }
-        case .songs:
-            let songs = content.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
-            let order = songs.map(\.rowKey)
-            if !songs.isEmpty { songActions }
-            LazyVStack(spacing: 0) {
-                ForEach(Array(content.items.enumerated()), id: \.element.libraryKey) { index, item in
-                    if case .track(let song) = item {
-                        TrackRow(song: song, density: .detailed, knownRating: .like, selection: $selection.row(for: song, order: order, songs: songs))
-                            .onAppear { prefetch(index, of: content.items.count) }
+        let rule = rule
+        let items = rule.isActive ? content.items.filter { rule.matches($0) } : content.items
+        let isLiked = content.likedMusic.map { !rule.isActive || rule.matches(.playlist($0)) } ?? false
+        if rule.isActive, items.isEmpty, !isLiked, content.paging == .done || content.paging == .failed {
+            ContentUnavailableView.search(text: filter)
+        } else {
+            switch content.kind {
+            case .playlists, .albums:
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: Metrics.cardSize), spacing: Metrics.space16, alignment: .topLeading)],
+                    alignment: .leading, spacing: Metrics.space24
+                ) {
+                    if content.kind == .playlists, !rule.isActive { NewPlaylistCard { navigation.requestNewPlaylist() } }
+                    if isLiked, let liked = content.likedMusic { MusicCard(item: .playlist(liked)) }
+                    ForEach(Array(items.enumerated()), id: \.element.libraryKey) { index, item in
+                        MusicCard(item: item).onAppear { prefetch(index, of: items.count) }
                     }
                 }
-            }
-            .trackSelection($selection, songs: songs)
-            if content.items.isEmpty { hint("Songs you like appear here") }
-        case .artists:
-            LazyVStack(spacing: 0) {
-                ForEach(Array(content.items.enumerated()), id: \.element.libraryKey) { index, item in
-                    if case .artist(let artist) = item {
-                        ArtistRow(artist: artist).onAppear { prefetch(index, of: content.items.count) }
+                if content.kind == .albums, content.items.isEmpty { hint("Albums you save appear here") }
+            case .songs:
+                let songs = items.compactMap { if case .track(let song) = $0 { song } else { nil } }
+                let order = songs.map(\.rowKey)
+                if !content.items.isEmpty { songActions }
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.libraryKey) { index, item in
+                        if case .track(let song) = item {
+                            TrackRow(song: song, density: .detailed, knownRating: .like, selection: $selection.row(for: song, order: order, songs: songs))
+                                .onAppear { prefetch(index, of: items.count) }
+                        }
                     }
                 }
-            }
-            if content.items.isEmpty {
-                if model.section == BrowseTarget.librarySubscriptions.browseId {
-                    hint("Artists you subscribe to appear here")
-                } else {
-                    hint("Artists you listen to appear here")
+                .trackSelection($selection, songs: songs)
+                if content.items.isEmpty { hint("Songs you like appear here") }
+            case .artists:
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.libraryKey) { index, item in
+                        if case .artist(let artist) = item {
+                            ArtistRow(artist: artist).onAppear { prefetch(index, of: items.count) }
+                        }
+                    }
+                }
+                if content.items.isEmpty {
+                    if model.section == BrowseTarget.librarySubscriptions.browseId {
+                        hint("Artists you subscribe to appear here")
+                    } else {
+                        hint("Artists you listen to appear here")
+                    }
                 }
             }
         }

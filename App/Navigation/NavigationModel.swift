@@ -11,6 +11,10 @@ final class NavigationModel {
     private(set) var newPlaylistRequests = 0
     private(set) var pendingPlaylistVideoIds: [VideoID] = []
     var isSearchFocused = false
+    var isFilterFocused = false
+    private(set) var filterFocusRequests = 0
+    /// The visible page's filter field; a page without one leaves it nil and ⌘F falls back to search.
+    private(set) var filterOwner: UUID?
     /// Set when "Show current track" opened the playback source; the page scrolls to the playing row once it lists it.
     private(set) var isRevealPending = false
     @ObservationIgnored private var reveal: (owner: UUID, scroll: @MainActor () -> Bool)?
@@ -127,6 +131,27 @@ final class NavigationModel {
             isRevealPending = true
         } else {
             isPlayerPagePresented = true
+        }
+    }
+
+    var isEditingText: Bool { isSearchFocused || isFilterFocused }
+    var hasPageFilter: Bool { filterOwner != nil }
+
+    func setFilter(owner: UUID) {
+        filterOwner = owner
+    }
+
+    func clearFilter(owner: UUID) {
+        if filterOwner == owner { filterOwner = nil }
+    }
+
+    /// ⌘F: the page's filter when it has one, otherwise search.
+    func requestFind() {
+        if filterOwner != nil {
+            isPlayerPagePresented = false
+            filterFocusRequests += 1
+        } else {
+            requestSearchFocus()
         }
     }
 

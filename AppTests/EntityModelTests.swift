@@ -917,4 +917,56 @@ private final class Changes {
         await unsaveable.load()
         #expect(!unsaveable.canSave)
     }
+
+    @Test func loadsAllPagesPlaylistTracksToTheEnd() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { token in
+            calls.record(token)
+            return token == "t1" ? Page(items: [song("b")], continuation: "t2") : Page(items: [song("c")], continuation: nil)
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.loadsAll = true
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(content(model)?.tracks.map(\.title) == ["a", "b", "c"])
+        #expect(calls.all == ["t1", "t2"])
+    }
+
+    @Test func loadsAllStopsOnFailureAndResumesWhenTheNetworkReturns() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { _ in
+            calls.record("more")
+            if calls.all.count == 1 { throw Failure() }
+            return Page(items: [song("b")], continuation: nil)
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.loadsAll = true
+        #expect(await waitUntil { content(model)?.paging == .failed })
+        model.reloadIfFailed()
+        #expect(await waitUntil { content(model)?.paging == .done })
+        #expect(content(model)?.tracks.map(\.title) == ["a", "b"])
+    }
+
+    @Test func clearingLoadsAllRequestsNothingMore() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { token in
+            calls.record(token)
+            try? await Task.sleep(for: .milliseconds(50))
+            return Page(items: [song("b")], continuation: "t2")
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.loadsAll = true
+        model.loadsAll = false
+        #expect(await waitUntil { content(model)?.paging == .idle && content(model)?.tracks.count == 2 })
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(calls.all == ["t1"])
+    }
 }

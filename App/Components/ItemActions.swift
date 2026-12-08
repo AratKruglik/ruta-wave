@@ -41,7 +41,7 @@ enum ItemPlace: Equatable {
     case plain, ownPlaylistRow, historyRow, queueRow, playerBar
     /// `nil` while the owner is unknown.
     case sidebarPlaylist(owned: Bool?)
-    case entityHeader(isOwned: Bool)
+    case entityHeader(isOwned: Bool, isFiltered: Bool = false)
 }
 
 enum ItemAction: Equatable {
@@ -113,8 +113,8 @@ enum ItemActions {
 
     private static func collectionActions(_ item: MusicItem, at place: ItemPlace) -> [ItemAction] {
         switch place {
-        case .entityHeader(let isOwned):
-            [.playNext, .addToQueue, .likeAll, .dislikeAll] + (isOwned ? [.edit] : [])
+        case .entityHeader(let isOwned, let isFiltered):
+            [.playNext, .addToQueue] + (isFiltered ? [] : [.likeAll, .dislikeAll]) + (isOwned ? [.edit] : [])
         case .sidebarPlaylist:
             [.play, .shuffle, .playNext, .addToQueue]
         default:

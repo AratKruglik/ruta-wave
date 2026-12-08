@@ -82,6 +82,8 @@ struct EntityHeader: View {
     let header: PageHeader
     let isSaved: Bool
     let isWide: Bool
+    var filter: FilterField?
+    var isFiltered = false
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
@@ -177,6 +179,10 @@ struct EntityHeader: View {
                 }
             }
             moreMenu
+            if let filter {
+                Spacer(minLength: Metrics.space12)
+                filter
+            }
         }
         .padding(.top, Metrics.space8)
         .itemPopover($popover)
@@ -214,7 +220,7 @@ struct EntityHeader: View {
     @ViewBuilder private var moreMenu: some View {
         if let item = pageItem {
             Menu {
-                ItemMenu(item: item, place: .entityHeader(isOwned: model.canEdit), popover: $popover, onHostAction: hostAction)
+                ItemMenu(item: item, place: .entityHeader(isOwned: model.canEdit, isFiltered: isFiltered), popover: $popover, onHostAction: hostAction)
             } label: { CircleIcon(symbol: "ellipsis") }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
@@ -228,6 +234,7 @@ struct EntityHeader: View {
         switch action {
         case .edit: isEditing = true
         case .likeAll, .dislikeAll:
+            guard !isFiltered else { return }
             let rating: Rating = action == .likeAll ? .like : .dislike
             nowPlaying.rateAll(rating) { await model.allTrackIds() }
         default: break
