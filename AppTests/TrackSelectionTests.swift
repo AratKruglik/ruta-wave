@@ -85,4 +85,86 @@ struct TrackSelectionTests {
         selection.shiftQueueKeys(by: -1)
         #expect(selection.keys == ["q1", "q2"] && selection.anchor == "q2")
     }
+
+    @Test func moveWithoutSelectionPicksFirstOnDownAndLastOnUp() {
+        var down = TrackSelection()
+        #expect(down.move(up: false, extending: false, in: order) == "a" && down.keys == ["a"])
+        var up = TrackSelection()
+        #expect(up.move(up: true, extending: true, in: order) == "e" && up.keys == ["e"])
+    }
+
+    @Test func moveStepsAndReplacesTheSelection() {
+        var selection = selecting(["c"])
+        selection.move(up: false, extending: false, in: order)
+        #expect(selection.keys == ["d"] && selection.anchor == "d" && selection.cursor == "d")
+    }
+
+    @Test func moveStopsAtTheEdges() {
+        var top = selecting(["a"])
+        #expect(top.move(up: true, extending: false, in: order) == "a")
+        var bottom = selecting(["e"])
+        #expect(bottom.move(up: false, extending: false, in: order) == "e")
+    }
+
+    @Test func shiftMoveExtendsAndFlipsPastTheAnchor() {
+        var selection = selecting(["b"])
+        selection.move(up: false, extending: true, in: order)
+        selection.move(up: false, extending: true, in: order)
+        #expect(selection.keys == ["b", "c", "d"])
+        for _ in 0..<3 { selection.move(up: true, extending: true, in: order) }
+        #expect(selection.keys == ["a", "b"] && selection.anchor == "b")
+    }
+
+    @Test func plainMoveAfterARangeCollapsesToTheNeighbour() {
+        var selection = selecting(["b"])
+        selection.extend(to: "d", in: order)
+        selection.move(up: false, extending: false, in: order)
+        #expect(selection.keys == ["e"])
+    }
+
+    @Test func selectAllPutsTheCursorOnTheLastRow() {
+        var selection = TrackSelection()
+        selection.selectAll(order)
+        #expect(selection.cursor == "e" && selection.anchor == "a")
+        selection.move(up: true, extending: true, in: order)
+        #expect(selection.keys == ["a", "b", "c", "d"])
+    }
+
+    @Test func toggleAndExtendMoveTheCursor() {
+        var selection = selecting(["b"])
+        #expect(selection.cursor == "b")
+        selection.extend(to: "d", in: order)
+        #expect(selection.cursor == "d")
+    }
+
+    @Test func clearAndRetainDropTheCursor() {
+        var selection = selecting(["b", "c"])
+        selection.retain(keys: ["a", "b"])
+        #expect(selection.cursor == nil)
+        selection.toggle("a")
+        selection.clear()
+        #expect(selection.cursor == nil)
+    }
+
+    @Test func shiftQueueKeysShiftsTheCursor() {
+        var selection = selecting(["q2"])
+        selection.shiftQueueKeys(by: 1)
+        #expect(selection.cursor == "q3")
+    }
+
+    @Test func activeCursorIsNilWhenTheCursorRowWasDeselected() {
+        var selection = selecting(["b"])
+        #expect(selection.activeCursor == "b")
+        selection.toggle("b")
+        #expect(selection.activeCursor == nil)
+    }
+
+    @Test func moveOnAnEmptyOrderReturnsNil() {
+        var selection = TrackSelection()
+        #expect(selection.move(up: false, extending: false, in: []) == nil)
+    }
+
+    @Test func distinctKeysSuffixesLaterDuplicates() {
+        #expect(TrackSelection.distinctKeys(["a", "b", "a", "a"]) == ["a", "b", "a#2", "a#3"])
+    }
 }

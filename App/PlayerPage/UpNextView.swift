@@ -136,7 +136,9 @@ struct UpNextView: View {
             }
             .trackSelection($selection, songs: songs, onRemove: { keys in
                 nowPlaying.removeQueueItems(at: keys.compactMap(NowPlayingModel.queueIndex))
-            }, onMove: moveSelected)
+            }, onMove: moveSelected, onPlay: { nowPlaying.jump(to: $0) }, scrollTo: { key in
+                if let index = NowPlayingModel.queueIndex(of: key) { proxy.scrollTo(index) }
+            })
             .onChange(of: currentIndex) { _, index in
                 guard let index else { return }
                 if reduceMotion {

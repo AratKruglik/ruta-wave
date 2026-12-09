@@ -4,15 +4,18 @@ import SwiftUI
 
 extension Binding where Value == TrackSelection {
     /// The row's selection state. ⇧ extends from the anchor over `order`; anything else toggles.
-    func row(for song: Track, order: [String], songs: [Track] = []) -> RowSelection {
+    /// `key` overrides `song.rowKey` where the same song can sit in the list twice (History).
+    func row(for song: Track, key: String? = nil, order: [String], songs: [Track] = []) -> RowSelection {
         let selection = wrappedValue
+        let key = key ?? song.rowKey
         return RowSelection(
-            isSelected: selection.contains(song.rowKey),
+            isSelected: selection.contains(key),
+            key: key,
             onSelect: { flags in
                 if flags.contains(.shift) {
-                    wrappedValue.extend(to: song.rowKey, in: order)
+                    wrappedValue.extend(to: key, in: order)
                 } else {
-                    wrappedValue.toggle(song.rowKey)
+                    wrappedValue.toggle(key)
                 }
             },
             selectedSongs: { songs.filter { selection.contains($0.rowKey) } })
@@ -27,30 +30,41 @@ struct ReorderAction {
 
 extension FocusedValues {
     @Entry var reorderSelection: ReorderAction?
+    /// The selection key of the row whose controls have keyboard focus.
+    @Entry var focusedTrackRow: String?
 }
 
 extension View {
-    /// Makes a track list selectable from the keyboard (⌘A, ⌫, Esc) and pins the selection bar above it.
-    /// `onRemove` is set only where the rows belong to an own playlist; `onMove(from, to)` only where they can be reordered.
+    /// Makes a track list selectable from the keyboard (↑/↓, ⇧↑/↓, Return, ⌘A, ⌫, Esc) and pins the selection bar above it.
+    /// `keys` replaces the rows' own keys where they can repeat; `onRemove` is set only where the rows belong to an own playlist;
+    /// `onMove(from, to)` only where they can be reordered; `onPlay(index)` where Return must not play the song directly;
+    /// `scrollTo(key)` reveals a row in the screen's own `ScrollViewProxy`.
     func trackSelection(
-        _ selection: Binding<TrackSelection>, songs: [Track], onRemove: (([String]) -> Void)? = nil,
-        onMove: ((_ from: Int, _ to: Int) -> Void)? = nil
+        _ selection: Binding<TrackSelection>, songs: [Track], keys: [String]? = nil, onRemove: (([String]) -> Void)? = nil,
+        onMove: ((_ from: Int, _ to: Int) -> Void)? = nil, onPlay: ((Int) -> Void)? = nil, scrollTo: ((String) -> Void)? = nil
     ) -> some View {
-        modifier(TrackSelectionModifier(selection: selection, songs: songs, onRemove: onRemove, onMove: onMove))
+        modifier(
+            TrackSelectionModifier(
+                selection: selection, songs: songs, keys: keys, onRemove: onRemove, onMove: onMove, onPlay: onPlay, scrollTo: scrollTo))
     }
 }
 
 private struct TrackSelectionModifier: ViewModifier {
     @Binding var selection: TrackSelection
     let songs: [Track]
+    let keys: [String]?
     let onRemove: (([String]) -> Void)?
     let onMove: ((_ from: Int, _ to: Int) -> Void)?
+    let onPlay: ((Int) -> Void)?
+    let scrollTo: ((String) -> Void)?
 
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(NavigationModel.self) private var navigation
     @State private var popover: ItemPopover?
     @State private var availableWidth: CGFloat = 0
     @State private var fullWidth: CGFloat = 0
+    @FocusState private var isListFocused: Bool
+    @FocusedValue(\.focusedTrackRow) private var focusedRow
 
     /// Labels drop to icons when the full bar does not fit, as in the narrow Up Next panel.
     private var isCompact: Bool { fullWidth > availableWidth }
@@ -58,18 +72,40 @@ private struct TrackSelectionModifier: ViewModifier {
     /// Read at key time: the filter's lifecycle bookkeeping can lag the real first responder when its header scrolls away.
     private var isEditingText: Bool { navigation.isEditingText || NSApp.keyWindow?.firstResponder is NSText }
 
-    private var order: [String] { songs.map(\.rowKey) }
-    private var selectedSongs: [Track] { songs.filter { selection.contains($0.rowKey) } }
+    private var order: [String] { keys ?? songs.map(\.rowKey) }
+    private var selectedSongs: [Track] { zip(songs, order).filter { selection.contains($0.1) }.map(\.0) }
+
+    /// Arrows and Return belong to this list only while its container or one of its rows has focus,
+    /// so a header button or a shelf on the same page keeps them.
+    private func ownsKeyboard(_ order: [String]) -> Bool {
+        !isEditingText && !order.isEmpty && (isListFocused || focusedRow.map(order.contains) == true)
+    }
 
     func body(content: Content) -> some View {
         content
             .focusable()
+            .focused($isListFocused)
             .focusEffectDisabled()
             .onDeleteCommand { if !isEditingText { remove() } }
             .onExitCommand { if !isEditingText { selection.clear() } }
             .onKeyPress(.space) {
                 guard !isEditingText else { return .ignored }
                 nowPlaying.togglePlay()
+                return .handled
+            }
+            .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
+                let flags = press.modifiers.intersection([.shift, .command, .option, .control])
+                let order = order
+                guard flags.isEmpty || flags == .shift, ownsKeyboard(order) else { return .ignored }
+                return step(up: press.key == .upArrow, extending: flags == .shift, in: order)
+            }
+            .onKeyPress(.return) {
+                let order = order
+                guard !isEditingText, let key = selection.activeCursor, let index = order.firstIndex(of: key), songs.indices.contains(index)
+                else { return .ignored }
+                if songs[index].isAvailable {
+                    if let onPlay { onPlay(index) } else { nowPlaying.play(.track(songs[index])) }
+                }
                 return .handled
             }
             .focusedValue(\.reorderSelection, reorderAction)
@@ -82,6 +118,18 @@ private struct TrackSelectionModifier: ViewModifier {
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !selection.isEmpty { bar }
             }
+    }
+
+    private func step(up: Bool, extending: Bool, in order: [String]) -> KeyPress.Result {
+        let previous = selection.cursor
+        guard let cursor = selection.move(up: up, extending: extending, in: order) else { return .ignored }
+        isListFocused = true
+        scrollTo?(cursor)
+        if cursor != previous, let index = order.firstIndex(of: cursor), songs.indices.contains(index) {
+            let song = songs[index]
+            AccessibilityNotification.Announcement(([song.title] + song.artists.map(\.name)).joined(separator: ", ")).post()
+        }
+        return .handled
     }
 
     private var reorderAction: ReorderAction? {

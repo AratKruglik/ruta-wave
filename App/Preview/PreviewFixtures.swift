@@ -23,8 +23,39 @@ final class PreviewPlayer: PlayerPort {
     var repeatMode = RepeatMode.off
     var isShuffled = false
     var queue: [QueueEntry] = []
+    /// UI tests that watch what a row plays; previews and the other tests keep `send` a no-op.
+    var appliesCommands = false
 
-    func send(_ command: PlayerCommand) {}
+    func send(_ command: PlayerCommand) {
+        guard appliesCommands else { return }
+        switch command {
+        case .load(let videoId, _):
+            play(PreviewFixtures.songs.first { $0.videoId == videoId })
+        case .playQueueItem(let index):
+            queue = queue.enumerated().map { offset, entry in
+                QueueEntry(
+                    videoId: entry.videoId, title: entry.title, artist: entry.artist, artworkURL: nil, duration: entry.duration,
+                    isCurrent: offset == index, playlistSetVideoId: entry.playlistSetVideoId)
+            }
+            play(PreviewFixtures.songs.first { $0.videoId == queue[index].videoId })
+        default: break
+        }
+    }
+
+    private func play(_ track: Track?) {
+        guard let track else { return }
+        song = SongInfo(
+            videoId: track.videoId, title: track.title, artist: "Test Artist", duration: 200,
+            url: URL(string: "https://music.youtube.com/watch?v=\(track.videoId.rawValue)")!)
+    }
+
+    func seedQueue(_ tracks: [Track]) {
+        queue = tracks.enumerated().map {
+            QueueEntry(videoId: $1.videoId, title: $1.title, artist: "Test Artist", artworkURL: nil, duration: 200, isCurrent: $0 == 0)
+        }
+        appliesCommands = true
+        isPaused = true  // The playing glyph's endless animation keeps XCUITest from ever seeing the app idle.
+    }
     func events() -> AsyncStream<PlaybackEvent> { AsyncStream { $0.finish() } }
 }
 
@@ -255,10 +286,10 @@ enum PreviewFixtures {
             Artist(browseId: "UC1", name: "Test Artist", subtitle: "1.2M subscribers", isSubscribed: false, channelId: "UCchannel1"))
         return SearchLoader(
             suggestions: { _ in SearchSuggestions() },
-            search: { _, _ in
+            search: { _, params in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failing { throw PreviewFailure.unreadable }
-                let page = variant == .empty ? [] : (filtered ? filteredItems : items)
+                let page = variant == .empty ? [] : (filtered || params != nil ? filteredItems : items)
                 return SearchResults(
                     chips: chips, topResult: variant == .all ? topResult : nil, items: Page(items: page, continuation: nil),
                     correction: variant == .all
@@ -338,18 +369,21 @@ enum PreviewFixtures {
         case .empty:
             items = []
         }
+        let likedSongs = songs.map(MusicItem.track)
+        let history = historyDays
         let sorts = variant == .playlists
             ? ["Recent activity", "A to Z", "Z to A"].enumerated().map {
                 LibrarySort(title: $1, continuation: "p\($0)", isSelected: $0 == 0)
             } : []
         return LibraryLoader(
-            page: { _ in
+            page: { target in
                 if variant == .loading { try await Task.sleep(for: .seconds(3600)) }
                 if variant == .failed { throw PreviewFailure.unreadable }
+                let items = variant == .playlists && target == .likedSongs ? likedSongs : items
                 return LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil))
             },
             reload: { _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
-            more: { _ in Page(items: [], continuation: nil) }, history: { [] },
+            more: { _ in Page(items: [], continuation: nil) }, history: { history },
             episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
             podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _ in })
     }
@@ -387,11 +421,14 @@ enum PreviewFixtures {
 
     enum HistoryVariant { case loaded, empty, loading, failed }
 
+    /// The first song is in both days: the same video listened to twice must stay two rows.
+    static let historyDays = [
+        HistoryDay(title: "Today", entries: songs.prefix(3).map { HistoryEntry(song: $0, feedbackToken: "tok-\($0.videoId)") }),
+        HistoryDay(title: "Yesterday", entries: ([songs[0]] + songs.dropFirst(3).prefix(2)).map { HistoryEntry(song: $0, feedbackToken: nil) }),
+    ]
+
     static func historyModel(_ variant: HistoryVariant) -> HistoryModel {
-        let days = [
-            HistoryDay(title: "Today", entries: songs.prefix(3).map { HistoryEntry(song: $0, feedbackToken: "tok-\($0.videoId)") }),
-            HistoryDay(title: "Yesterday", entries: songs.dropFirst(3).prefix(3).map { HistoryEntry(song: $0, feedbackToken: nil) }),
-        ]
+        let days = historyDays
         let loader = LibraryLoader(
             page: { _ in throw PreviewFailure.unreadable }, reload: { _ in throw PreviewFailure.unreadable }, more: { _ in throw PreviewFailure.unreadable },
             history: {

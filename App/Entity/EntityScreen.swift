@@ -68,7 +68,10 @@ struct EntityScreen: View {
                 }
                 .trackSelection(
                     $selection, songs: selectableSongs(content), onRemove: model.canEdit ? { model.removeRows($0) } : nil,
-                    onMove: model.canEdit && !rule.isActive ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil)
+                    onMove: model.canEdit && !rule.isActive ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil,
+                    scrollTo: { key in
+                        if let index = trackRowIndex(of: key, in: content) { proxy.scrollTo(RowAnchor(index: index)) }
+                    })
                 .onAppear { navigation.setReveal(owner: revealOwner) { scrollToCurrent(proxy) } }
                 .onDisappear { navigation.clearReveal(owner: revealOwner) }
                 .onAppear { model.loadsAll = rule.isActive }
@@ -92,6 +95,14 @@ struct EntityScreen: View {
             return nowPlaying.currentRow(in: content.tracks).flatMap { rule.matches(content.tracks[$0]) ? $0 : nil }
         case .podcast: return content.episodes.firstIndex { nowPlaying.isPlaying(.episode($0)) }
         case .artist: return nil
+        }
+    }
+
+    private func trackRowIndex(of key: String, in content: EntityModel.Content) -> Int? {
+        switch content.entity {
+        case .album(let album): album.tracks.firstIndex { $0.track.rowKey == key }
+        case .playlist: content.tracks.firstIndex { $0.rowKey == key }
+        case .artist, .podcast: nil
         }
     }
 
