@@ -27,4 +27,40 @@ final class PlayerBarTapTests: XCTestCase {
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["Close player page"].firstMatch)
         wait(for: [closed], timeout: 10)
     }
+
+    func testUpNextButtonOpensThePlayerPageAndStaysOpen() {
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
+        let upNext = app.buttons["Up next"].firstMatch
+        XCTAssertTrue(upNext.waitForExistence(timeout: 10))
+        upNext.click()
+        let close = app.buttons["Close player page"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "Clicking Up next should open the player page")
+        XCTAssertTrue(app.radioButtons["Up next"].firstMatch.exists, "The page tabs should show Up next")
+        close.click()
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["Close player page"].firstMatch)
+        wait(for: [closed], timeout: 10)
+    }
+
+    func testUpNextMenuItemOpensThePlayerPage() {
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
+        XCTAssertTrue(app.buttons["Up next"].firstMatch.waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["Controls"].click()
+        app.menuItems["Up Next"].click()
+        XCTAssertTrue(app.buttons["Close player page"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    func testReopeningThePlayerPageShowsTheLastTab() {
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
+        let lyricsTab = app.radioButtons["Lyrics"].firstMatch
+        let lyricsSelected = NSPredicate(format: "value == 1")
+        let lyrics = app.buttons["Lyrics"].firstMatch
+        XCTAssertTrue(lyrics.waitForExistence(timeout: 10))
+        lyrics.click()
+        wait(for: [expectation(for: lyricsSelected, evaluatedWith: lyricsTab)], timeout: 10)
+        app.buttons["Close player page"].firstMatch.click()
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["Close player page"].firstMatch)
+        wait(for: [closed], timeout: 10)
+        app.buttons["Open player page"].firstMatch.click()
+        wait(for: [expectation(for: lyricsSelected, evaluatedWith: lyricsTab)], timeout: 10)
+    }
 }

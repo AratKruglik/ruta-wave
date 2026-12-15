@@ -123,6 +123,9 @@ struct ShellView<AccountPopover: View>: View {
         .windowBackdrop()
         .noInitialFocus()
         .focusedSceneValue(\.navigation, navigation)
+        .onChange(of: nowPlaying.isLyricsUnavailable, initial: true) {
+            if nowPlaying.isLyricsUnavailable, navigation.playerPageTab == .lyrics { navigation.playerPageTab = .upNext }
+        }
         .background {
             Button("Search") { navigation.requestSearchFocus() }
                 .keyboardShortcut("l")
@@ -165,7 +168,7 @@ struct ShellView<AccountPopover: View>: View {
                     .transition(.opacity)
             }
             if isBarVisible {
-                PlayerBar(isPlayerPagePresented: Bindable(navigation).isPlayerPagePresented)
+                PlayerBar()
                     .focusSection()
             }
         }

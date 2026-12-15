@@ -43,6 +43,9 @@ final class NowPlayingModel {
     let player: any PlayerPort
     let playback: PlaybackService
     var details: TrackDetails?
+
+    var currentDetails: TrackDetails? { details.flatMap { $0.videoId == player.song?.videoId ? $0 : nil } }
+    var isLyricsUnavailable: Bool { currentDetails.map { $0.lyricsBrowseId == nil } ?? false }
     private(set) var detailsFailed = false
     var likePrompt: LikePrompt?
     var timeShowsRemaining = false

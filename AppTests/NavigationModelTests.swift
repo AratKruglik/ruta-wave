@@ -37,6 +37,33 @@ struct NavigationModelTests {
         #expect(onSource.isPlayerPagePresented)
     }
 
+    @Test func togglePlayerPageOpensSwitchesAndCloses() {
+        let model = NavigationModel()
+        model.togglePlayerPage(.lyrics)
+        #expect(model.isPlayerPagePresented && model.playerPageTab == .lyrics)
+        model.togglePlayerPage(.upNext)
+        #expect(model.isPlayerPagePresented && model.playerPageTab == .upNext)
+        model.togglePlayerPage(.upNext)
+        #expect(!model.isPlayerPagePresented)
+    }
+
+    @Test func thePlayerPageTabSurvivesClosingAndNavigation() {
+        let model = NavigationModel()
+        model.togglePlayerPage(.related)
+        model.select(.library)
+        model.push(.playlist(browseId: "VLPL1"))
+        #expect(model.playerPageTab == .related)
+        model.isPlayerPagePresented = true
+        #expect(model.playerPageTab == .related)
+    }
+
+    @Test func showCurrentTrackOpensUpNextWhateverTabWasLast() {
+        let model = NavigationModel()
+        model.playerPageTab = .lyrics
+        model.showCurrentTrack(source: nil)
+        #expect(model.isPlayerPagePresented && model.playerPageTab == .upNext)
+    }
+
     @Test func aClearedRevealIsNotCalledAndAnotherPushDropsThePendingReveal() {
         let model = NavigationModel()
         let owner = UUID()

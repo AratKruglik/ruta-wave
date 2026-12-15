@@ -2,10 +2,16 @@ import Foundation
 import Observation
 import SharedKernel
 
+enum PlayerPageTab: CaseIterable, Hashable {
+    case upNext, lyrics, related
+}
+
 @MainActor @Observable
 final class NavigationModel {
     private(set) var selection: SidebarSection = .home
     var isPlayerPagePresented = false
+    /// Kept for the window's session only; not part of `Snapshot`.
+    var playerPageTab: PlayerPageTab = .upNext
     private(set) var scrollToTopRequests: [SidebarSection: Int] = [:]
     private(set) var searchFocusRequests = 0
     private(set) var newPlaylistRequests = 0
@@ -130,6 +136,17 @@ final class NavigationModel {
             push(source)
             isRevealPending = true
         } else {
+            playerPageTab = .upNext
+            isPlayerPagePresented = true
+        }
+    }
+
+    /// Opens the page on `tab`, or closes it when it already shows that tab.
+    func togglePlayerPage(_ tab: PlayerPageTab) {
+        if isPlayerPagePresented, playerPageTab == tab {
+            isPlayerPagePresented = false
+        } else {
+            playerPageTab = tab
             isPlayerPagePresented = true
         }
     }

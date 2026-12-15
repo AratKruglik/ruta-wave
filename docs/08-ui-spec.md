@@ -393,7 +393,9 @@ volume, like status, repeat, shuffle) ([02 §4](02-architecture.md#4-playerengin
 | CC | captions menu (video only); **deferred**, music video mode is later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) — no CC control in v1 | | later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) |
 | Repeat | off → all → one → off | ⌘R | |
 | Shuffle | shuffles the remaining queue | ⌘S | |
-| Chevron | opens / closes the player page | ⌘P, Esc closes | |
+| Up next | opens the player page on Up next; closes it when it already shows Up next | ⌥⌘U | accent tint when the page shows it |
+| Lyrics | opens the player page on Lyrics; closes it when it already shows Lyrics; disabled like the Lyrics tab | | accent tint when the page shows it |
+| Chevron | opens / closes the player page on the last tab | ⌘P, Esc closes | the tab is remembered for the window's session only |
 
 **States:** buffering → the play glyph becomes a spinner; playback error
 ("This video is unavailable", region block) → toast and skip to the next track
@@ -434,6 +436,8 @@ the chips and source come from `next` **[known]**.
   the current track keeps playing.
 - **Save**: saves the whole queue as a new playlist (sheet as in §4.2) or adds
   it to an existing one. Guest: prompt.
+
+Show Current Track (⌘J) with no source page opens the player page on Up next.
 
 ### 10.3. Lyrics tab
 Plain lyrics from YouTube with the source line ("Source: …") at the bottom;
@@ -564,7 +568,8 @@ One at a time; a new one replaces the old.
 | ⌘L | search, from every page |
 | ⌘[ / ⌘] | back / forward |
 | ⌘1 / ⌘2 / ⌘3 | Home / Explore / Library |
-| ⌘P | open / close the player page |
+| ⌘P | open / close the player page (on the last tab) |
+| ⌥⌘U | open / close the player page on Up next |
 | ⌥⌘L / ⌥⌘D | like / dislike the current track |
 | ⌘N | new playlist |
 | ⌘, | settings |
