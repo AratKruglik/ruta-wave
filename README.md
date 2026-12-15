@@ -62,7 +62,7 @@ RutaWave is a YouTube Music client built for the Mac:
 
 ### 🍎 Built for macOS
 - **Now Playing** in Control Centre, media keys and AirPods controls
-- A full **app menu** with keyboard shortcuts (⌘→ / ⌘← for tracks, ⇧⌘→ / ⇧⌘← to seek, ⌘↑ / ⌘↓ for volume, ⌥⌘L to like, ⌘P for the player page, ⌘F to search)
+- A full **app menu** with keyboard shortcuts (⌘→ / ⌘← for tracks, ⇧⌘→ / ⇧⌘← to seek, ⌘↑ / ⌘↓ for volume, ⌥⌘L to like, ⌘P for the player page, ⌥⌘U for Up next, ⌘F to search)
 - **Menu bar item** with the current track; you can set a click on it to play or pause
 - **Mini player** (⇧⌘M), *Keep window on top*, *Hide Dock icon*, *Launch at login*, start page choice
 - The interface **takes its colours from the artwork** of the current album or playlist

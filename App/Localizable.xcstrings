@@ -3196,6 +3196,16 @@
     "Up" : {
       "shouldTranslate" : false
     },
+    "Up Next" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Далі"
+          }
+        }
+      }
+    },
     "Up next" : {
       "localizations" : {
         "uk" : {

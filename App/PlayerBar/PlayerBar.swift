@@ -9,8 +9,8 @@ extension EnvironmentValues {
 }
 
 struct PlayerBar: View {
-    @Binding var isPlayerPagePresented: Bool
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(NavigationModel.self) private var navigation
     @Environment(\.requestSignIn) private var requestSignIn
     @Environment(\.showsDislikeButton) private var showsDislikeButton
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,7 +34,7 @@ struct PlayerBar: View {
         .padding(.horizontal, Metrics.space16)
         .frame(height: Metrics.playerBarHeight)
         .contentShape(Rectangle())
-        .onTapGesture { isPlayerPagePresented.toggle() }
+        .onTapGesture { navigation.isPlayerPagePresented.toggle() }
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.volumeSliderMinBarWidth } action: { showsVolumeSlider = $0 }
         .glassSurface(in: barShape)
         .modifier(PreGlassScrim(cornerRadius: cornerRadius))
@@ -100,7 +100,7 @@ struct PlayerBar: View {
 
     private var nowPlayingInfo: some View {
         HStack(spacing: Metrics.space12) {
-            Button { isPlayerPagePresented.toggle() } label: {
+            Button { navigation.isPlayerPagePresented.toggle() } label: {
                 ArtworkImage(
                     url: pending.map(\.thumbnailURL) ?? player.song?.artworkURL, width: isVideo ? Metrics.videoArtworkWidth : Metrics.artworkSize,
                     height: Metrics.artworkSize, cornerRadius: Metrics.radiusThumb, decodeSide: Metrics.playerArtworkMax)
@@ -110,7 +110,7 @@ struct PlayerBar: View {
             .help("Open player page")
             .accessibilityLabel("Open player page")
             VStack(alignment: .leading, spacing: 0) {
-                Button { isPlayerPagePresented.toggle() } label: {
+                Button { navigation.isPlayerPagePresented.toggle() } label: {
                     if let pending {
                         Text(verbatim: pending.cardTitle)
                             .font(.rwTitle)
@@ -148,9 +148,7 @@ struct PlayerBar: View {
         }
     }
 
-    private var currentDetails: TrackDetails? {
-        nowPlaying.details.flatMap { $0.videoId == player.song?.videoId ? $0 : nil }
-    }
+    private var currentDetails: TrackDetails? { nowPlaying.currentDetails }
 
     private var currentItem: MusicItem? {
         guard let song = player.song else { return nil }
@@ -186,7 +184,7 @@ struct PlayerBar: View {
             if let item = currentItem {
                 ItemMenu(item: item, place: .playerBar, popover: $popover)
             }
-            Button("Open player page") { isPlayerPagePresented = true }
+            Button("Open player page") { navigation.isPlayerPagePresented = true }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.rwIcon(Metrics.iconBar))
@@ -207,10 +205,21 @@ struct PlayerBar: View {
         HStack(spacing: Metrics.space12) {
             VolumeControl(alwaysShowsSlider: showsVolumeSlider)
             BarIconButton(
-                symbol: isPlayerPagePresented ? "chevron.down" : "chevron.up", size: Metrics.iconBar,
-                label: isPlayerPagePresented ? "Close player page" : "Open player page",
-                action: { isPlayerPagePresented.toggle() })
+                symbol: "list.bullet", size: Metrics.iconBar, label: "Up next", isOn: isShowing(.upNext),
+                activeTint: .accentProgress) { navigation.togglePlayerPage(.upNext) }
+            BarIconButton(
+                symbol: "quote.bubble", size: Metrics.iconBar, label: "Lyrics", isOn: isShowing(.lyrics),
+                activeTint: .accentProgress) { navigation.togglePlayerPage(.lyrics) }
+                .disabled(nowPlaying.isLyricsUnavailable)
+            BarIconButton(
+                symbol: navigation.isPlayerPagePresented ? "chevron.down" : "chevron.up", size: Metrics.iconBar,
+                label: navigation.isPlayerPagePresented ? "Close player page" : "Open player page",
+                action: { navigation.isPlayerPagePresented.toggle() })
         }
+    }
+
+    private func isShowing(_ tab: PlayerPageTab) -> Bool {
+        navigation.isPlayerPagePresented && navigation.playerPageTab == tab
     }
 
     private var repeatValue: Text {
@@ -303,7 +312,7 @@ private struct PreGlassScrim: ViewModifier {
     model.details = TrackDetails(
         videoId: PreviewFixtures.song.videoId, artists: [], album: nil, isVideo: true,
         lyricsBrowseId: nil, relatedBrowseId: nil)
-    return PlayerBar(isPlayerPagePresented: .constant(false))
+    return PlayerBar()
         .environment(model)
         .environment(NavigationModel())
         .frame(width: 1100)
@@ -321,7 +330,7 @@ private struct PlayerBarPreview: View {
     var body: some View {
         let model = PreviewFixtures.nowPlaying(player, signedIn: signedIn)
         model.details = PreviewFixtures.details()
-        return PlayerBar(isPlayerPagePresented: .constant(false))
+        return PlayerBar()
             .environment(model)
             .environment(NavigationModel())
             .frame(width: width)

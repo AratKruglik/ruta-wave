@@ -3,35 +3,17 @@ import SwiftUI
 struct PlayerPage: View {
     let onClose: () -> Void
 
-    private enum Tab: CaseIterable {
-        case upNext, lyrics, related
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .upNext: "Up next"
-            case .lyrics: "Lyrics"
-            case .related: "Related"
-            }
-        }
-    }
-
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(NavigationModel.self) private var navigation
     @Environment(\.themeBase) private var themeBase
-    @State private var selection: Tab = .upNext
     /// Lives here so Esc can clear it before it closes the page.
     @State private var upNextSelection = TrackSelection()
 
-    private var currentDetails: TrackDetails? {
-        nowPlaying.details.flatMap { $0.videoId == nowPlaying.player.song?.videoId ? $0 : nil }
-    }
+    private var currentDetails: TrackDetails? { nowPlaying.currentDetails }
 
-    private var isLyricsUnavailable: Bool {
-        currentDetails.map { $0.lyricsBrowseId == nil } ?? false
-    }
-
-    private func isDisabled(_ tab: Tab) -> Bool {
+    private func isDisabled(_ tab: PlayerPageTab) -> Bool {
         switch tab {
-        case .lyrics: isLyricsUnavailable
+        case .lyrics: nowPlaying.isLyricsUnavailable
         case .upNext, .related: false
         }
     }
@@ -72,15 +54,12 @@ struct PlayerPage: View {
         .onReconnect {
             if nowPlaying.detailsFailed, let song = nowPlaying.player.song { Task { await nowPlaying.loadDetails(for: song) } }
         }
-        .onChange(of: selection) { upNextSelection.clear() }
-        .onChange(of: isLyricsUnavailable) {
-            if isLyricsUnavailable, selection == .lyrics { selection = .upNext }
-        }
+        .onChange(of: navigation.playerPageTab) { upNextSelection.clear() }
     }
 
     @ViewBuilder
     private var tabContent: some View {
-        switch selection {
+        switch navigation.playerPageTab {
         case .upNext:
             UpNextView(onClose: onClose, selection: $upNextSelection)
         case .lyrics:
@@ -143,14 +122,24 @@ struct PlayerPage: View {
     }
 
     private var tabs: some View {
-        let binding = Binding(get: { selection }, set: { if !isDisabled($0) { selection = $0 } })
+        let binding = Binding(get: { navigation.playerPageTab }, set: { if !isDisabled($0) { navigation.playerPageTab = $0 } })
         return Picker("Player page tabs", selection: binding) {
-            ForEach(Tab.allCases, id: \.self) { tab in
+            ForEach(PlayerPageTab.allCases, id: \.self) { tab in
                 Text(tab.title).tag(tab).disabled(isDisabled(tab))
             }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+    }
+}
+
+extension PlayerPageTab {
+    var title: LocalizedStringKey {
+        switch self {
+        case .upNext: "Up next"
+        case .lyrics: "Lyrics"
+        case .related: "Related"
+        }
     }
 }
 

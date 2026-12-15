@@ -827,6 +827,16 @@ struct NowPlayingModelTests {
         #expect(h.model.details != nil && h.model.details?.lyricsBrowseId == nil)
     }
 
+    @Test func lyricsAreUnavailableOnlyForCurrentDetailsWithoutALyricsId() async {
+        let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: nil, related: "MPTRt_a") })
+        h.player.song = song("a")
+        #expect(!h.model.isLyricsUnavailable)
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.isLyricsUnavailable)
+        h.player.song = song("b")
+        #expect(!h.model.isLyricsUnavailable)
+    }
+
     @Test func aSongChangeBeforeTheResponseLeavesNothingBehind() async {
         let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: "x", related: "y") })
         h.player.song = song("b")
