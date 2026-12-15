@@ -109,9 +109,12 @@ enum PreviewFixtures {
             lyricsBrowseId: "MPLYtpreview", relatedBrowseId: "MPTRtpreview")
     }
 
+    static let secondArtist = ItemRef(name: "Second Artist", browseId: "UCpreview2")
+
     static let songs: [Track] = (1...8).map { index in
         Track(
-            videoId: VideoID("preview\(index)")!, title: "Track \(index) With A Fairly Long Name", artists: [ItemRef(name: "Test Artist", browseId: "UCpreview")],
+            videoId: VideoID("preview\(index)")!, title: "Track \(index) With A Fairly Long Name",
+            artists: [ItemRef(name: "Test Artist", browseId: "UCpreview")] + (index == 2 ? [secondArtist] : []),
             album: ItemRef(name: "Test Album", browseId: "MPREbpreview"), duration: .seconds(190 + index), isExplicit: index % 3 == 0,
             rank: ChartRank(position: index, trend: [.up, .down, .neutral, nil][index % 4]))
     }
@@ -120,7 +123,7 @@ enum PreviewFixtures {
         .album(Album(browseId: "MPREb1", title: "Test Album", subtitle: "Album • Test Artist", playTarget: WatchTarget(playlistId: "OLAK1"))),
         .playlist(Playlist(browseId: "RDCLAK1", title: "Test Mix", subtitle: "Mix", playTarget: WatchTarget(playlistId: "RDCLAK1"))),
         .artist(Artist(browseId: "UC1", name: "Test Artist", subtitle: "1.2M subscribers")),
-        .track(Track(videoId: "video1", title: "Test Video", subtitle: "Video • Test Artist", isVideo: true)),
+        .track(Track(videoId: "video1", title: "Test Video", subtitle: "Video • Test Artist & Second Artist", artists: [ItemRef(name: "Test Artist", browseId: "UCpreview"), secondArtist], isVideo: true)),
     ]
 
     static let episodes: [Episode] = (1...5).map { index in
@@ -211,7 +214,12 @@ enum PreviewFixtures {
                     tracks: tracks.enumerated().map { AlbumTrack(number: $0 + 1, track: $1) },
                     shelves: [Shelf(title: "Other versions", layout: .cards, items: cards)])
             },
-            artist: { _ in
+            artist: { id in
+                if id == "UCpreview2" {
+                    return ArtistPage(
+                        name: "Second Artist", thumbnailURL: nil, subscriberCountText: "34K subscribers", isSubscribed: false,
+                        channelId: "UCpreview2", shuffle: nil, radio: nil, shelves: [], description: nil, viewCountText: nil)
+                }
                 if variant == .channel {
                     return ArtistPage(
                         name: "Test Channel", thumbnailURL: nil, subscriberCountText: "12K subscribers", isSubscribed: false,

@@ -106,7 +106,7 @@ enum ItemActions {
             if place == .historyRow { result += [.removeFromHistory] }
         }
         if song.album?.browseId != nil { result += [.goToAlbum] }
-        if song.artists.contains(where: { $0.browseId != nil }) { result += [.goToArtist] }
+        if !song.navigableArtists.isEmpty { result += [.goToArtist] }
         if place == .queueRow { result += [.like] }
         return result
     }
@@ -119,6 +119,17 @@ enum ItemActions {
             [.play, .shuffle, .playNext, .addToQueue]
         default:
             [.open, .play, .startRadio, .playNext, .addToQueue]
+        }
+    }
+}
+
+extension Track {
+    /// Artists that have a page, one per `browseId`, in the order the track lists them.
+    var navigableArtists: [ItemRef] {
+        var seen = Set<String>()
+        return artists.filter { artist in
+            guard let id = artist.browseId else { return false }
+            return seen.insert(id).inserted
         }
     }
 }

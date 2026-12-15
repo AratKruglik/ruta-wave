@@ -1,0 +1,36 @@
+import XCTest
+
+/// A track with several artists offers "Go to artist" as a submenu, one entry per artist (#260).
+/// In the fixtures "Track 2" and the "Test Video" card list Test Artist and Second Artist.
+@MainActor
+final class GoToArtistMenuTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testRowSubmenuOpensTheSecondArtist() {
+        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '^([0-9]+, )?Track 2 With A Fairly Long Name, .*'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.rightClick()
+        app.menuItems["Go to artist"].click()
+        XCTAssertTrue(app.menuItems["Test Artist"].waitForExistence(timeout: 5))
+        app.menuItems["Second Artist"].click()
+        XCTAssertTrue(app.staticTexts["34K subscribers"].waitForExistence(timeout: 10), "The second artist's page should open")
+    }
+
+    func testCardMenuShowsTheSubmenu() {
+        app.launchWithFixtures()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Video'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.hover()
+        let more = app.menuButtons["More actions"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.click()
+        app.menuItems["Go to artist"].click()
+        app.menuItems["Second Artist"].click()
+        XCTAssertTrue(app.staticTexts["34K subscribers"].waitForExistence(timeout: 10), "The second artist's page should open")
+    }
+}

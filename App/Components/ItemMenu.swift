@@ -65,6 +65,12 @@ struct ItemMenu: View {
         ForEach(ItemActions.actions(for: item, at: place), id: \.self) { action in
             if action == .share, let url = item.shareURL {
                 ShareLink(item: url)
+            } else if action == .goToArtist, case .track(let song) = item, song.navigableArtists.count > 1 {
+                Menu(action.title) {
+                    ForEach(song.navigableArtists, id: \.browseId) { artist in
+                        Button { open(artist) } label: { Text(verbatim: artist.name) }
+                    }
+                }
             } else {
                 Button(action.title, role: action.isDestructive ? .destructive : nil) { perform(action) }
             }
@@ -90,7 +96,7 @@ struct ItemMenu: View {
         case .addToPlaylist: popover = .addToPlaylist(videoIds: videoIds ?? songIds)
         case .goToAlbum: if case .track(let song) = item, let id = song.album?.browseId { navigation.push(.album(browseId: id)) }
         case .goToArtist:
-            if case .track(let song) = item, let id = song.artists.compactMap(\.browseId).first { navigation.push(.artist(channelId: id)) }
+            if case .track(let song) = item, let artist = song.navigableArtists.first { open(artist) }
         case .copyLink:
             if let url = item.shareURL {
                 NSPasteboard.general.clearContents()
@@ -101,6 +107,10 @@ struct ItemMenu: View {
         case .share: break
         case .removeFromPlaylist, .removeFromHistory, .removeFromQueue, .edit, .likeAll, .dislikeAll: break
         }
+    }
+
+    private func open(_ artist: ItemRef) {
+        if let id = artist.browseId { navigation.push(.artist(channelId: id)) }
     }
 
     private var songIds: [VideoID] {

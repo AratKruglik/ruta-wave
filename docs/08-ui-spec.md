@@ -525,6 +525,8 @@ type and mode **[decision]**:
 | Remove from history (History rows) | ✓ | ✓ | — | — | — | — |
 | Share → Copy link / system share | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
+A track with several artists that have a page shows "Go to artist" as a submenu with one entry per artist, in the order the track lists them. With one artist it stays a plain item.
+
 "Play next" and "Add to queue" show a toast with **Undo**. A toast with Undo stays 6 s and pauses while the pointer or keyboard focus is on it. **Stage:** 4.6, 2.4.
 
 ## 12. Selection and drag and drop
