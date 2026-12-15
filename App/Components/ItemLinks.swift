@@ -12,7 +12,7 @@ struct ItemLinks: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(refs.enumerated()), id: \.offset) { index, ref in
-                if index > 0 { Text(verbatim: separator) }
+                if index > 0 { Text(verbatim: separator).accessibilityHidden(true) }
                 if let browseId = ref.browseId {
                     Button { navigation.push(Route(target: BrowseTarget(browseId: browseId))) } label: {
                         Text(verbatim: ref.name)

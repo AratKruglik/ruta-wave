@@ -11,7 +11,8 @@ final class GoToArtistMenuTests: XCTestCase {
     }
 
     func testRowSubmenuOpensTheSecondArtist() {
-        app.launchWithFixtures(route: "rutawave://playlist?list=PL1")
+        // Home's Quick picks shows Track 2 without scrolling even in CI's 1024×674 window; a playlist shows only Track 1.
+        app.launchWithFixtures()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '^([0-9]+, )?Track 2 With A Fairly Long Name, .*'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.rightClick()
