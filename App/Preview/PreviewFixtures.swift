@@ -303,7 +303,7 @@ enum PreviewFixtures {
                     correction: variant == .all
                         ? SearchCorrection(correctedQuery: "radiohead", originalQuery: "radioheed", originalParams: "EgIQAQ%3D%3D") : nil)
             },
-            more: { _ in Page(items: [], continuation: nil) }, feedback: { _ in },
+            more: { _ in Page(items: [], continuation: nil) }, feedback: { _, _ in },
             subscribe: { _, _ in })
     }
 
@@ -316,10 +316,10 @@ enum PreviewFixtures {
             history: variant == .history ? ["daft punk", "boards of canada", "burial"].map { SearchHistoryEntry(query: $0, feedbackToken: $0) } : [])
         let loader = SearchLoader(
             suggestions: { _ in suggestions }, search: { _, _ in throw PreviewFailure.unreadable },
-            more: { _ in Page(items: [], continuation: nil) }, feedback: { _ in },
+            more: { _ in Page(items: [], continuation: nil) }, feedback: { _, _ in },
             subscribe: { _, _ in })
         let model = SearchFieldModel(
-            loader: loader, isSignedIn: { true }, toasts: ToastCenter(), sleep: { _ in })
+            loader: loader, isSignedIn: { true }, pageId: { nil }, toasts: ToastCenter(), sleep: { _ in })
         model.open()
         return model
     }
@@ -393,7 +393,7 @@ enum PreviewFixtures {
             reload: { _ in LibraryPage(sections: chips, sortOptions: sorts, items: Page(items: items, continuation: nil)) },
             more: { _ in Page(items: [], continuation: nil) }, history: { history },
             episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
-            podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _ in })
+            podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _, _ in })
     }
 
     static let podcastChannels = (1...5).map {
@@ -424,7 +424,7 @@ enum PreviewFixtures {
                 if variant == .failed { throw PreviewFailure.unreadable }
                 return Page(items: variant == .empty ? [] : channels, continuation: nil)
             },
-            morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _ in }))
+            morePodcastChannels: { _ in throw PreviewFailure.unreadable }, feedback: { _, _ in }))
     }
 
     enum HistoryVariant { case loaded, empty, loading, failed }
@@ -446,8 +446,8 @@ enum PreviewFixtures {
             },
             episodesForLater: { throw PreviewFailure.unreadable }, moreEpisodesForLater: { _ in throw PreviewFailure.unreadable },
             podcastChannels: { Page(items: [], continuation: nil) }, morePodcastChannels: { _ in throw PreviewFailure.unreadable },
-            feedback: { _ in })
-        return HistoryModel(loader: loader, toasts: ToastCenter())
+            feedback: { _, _ in })
+        return HistoryModel(loader: loader, toasts: ToastCenter(), pageId: nil)
     }
 }
 

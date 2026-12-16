@@ -8,6 +8,8 @@ struct Toast {
     /// The undo-stack entry the Undo button stands for; nil when the window's `UndoManager` is not involved.
     var entry: Int?
     var owner: ObjectIdentifier?
+    /// The action Undo cancels: it runs when the toast closes any way but Undo or `reset()`, including replacement by another toast.
+    var commit: (@MainActor () async -> Void)?
 }
 
 @MainActor @Observable
@@ -29,21 +31,37 @@ final class ToastCenter {
 
     var message: LocalizedStringResource? { toast?.message }
 
+    var hasPendingCommit: Bool { toast?.commit != nil }
+
     /// The main window's manager takes the undo entries, so Edit > Undo and Redo and the shortcuts work on them.
     func attach(_ manager: UndoManager?) {
         self.manager = manager
     }
 
     func show(_ message: LocalizedStringResource) {
+        runPendingCommit()
         present(Toast(message: message))
     }
 
     /// A newer toast hides the older one's Undo button, but the older entry stays on the stack.
     /// With no manager attached the toast button alone can undo, once.
-    func show(_ message: LocalizedStringResource, undoName: LocalizedStringResource, owner: AnyObject, undo step: UndoStep) {
+    /// With `commit`, the change is only pending while the toast shows: once committed it leaves the undo stack, so
+    /// ⌘Z can never claim to undo what was already sent.
+    func show(
+        _ message: LocalizedStringResource, undoName: LocalizedStringResource, owner: AnyObject, undo step: UndoStep,
+        commit: (@MainActor () async -> Void)? = nil
+    ) {
+        runPendingCommit()
         let id = ObjectIdentifier(owner)
+        var pending: (@MainActor () async -> Void)?
+        if let commit {
+            pending = { [weak self] in
+                self?.forgetUndo(of: owner)
+                await commit()
+            }
+        }
         guard let manager else {
-            present(Toast(message: message, undo: step, owner: id))
+            present(Toast(message: message, undo: step, owner: id, commit: pending))
             return
         }
         entryCounter += 1
@@ -52,7 +70,25 @@ final class ToastCenter {
         register(step, name: undoName, owner: owner, entry: entry, in: manager)
         manager.endUndoGrouping()
         top = (entry, id)
-        present(Toast(message: message, undo: step, entry: entry, owner: id))
+        present(Toast(message: message, undo: step, entry: entry, owner: id, commit: pending))
+    }
+
+    /// Closes the toast and awaits its commit, for quitting while a removal is still pending.
+    func commitNow() async {
+        let commit = toast?.commit
+        hide()
+        await commit?()
+    }
+
+    private func runPendingCommit() {
+        guard let commit = toast?.commit else { return }
+        toast?.commit = nil
+        Task { await commit() }
+    }
+
+    private func forgetUndo(of owner: AnyObject) {
+        manager?.removeAllActions(withTarget: owner)
+        if top?.owner == ObjectIdentifier(owner) { top = nil }
     }
 
     private func present(_ toast: Toast) {
@@ -88,6 +124,7 @@ final class ToastCenter {
         dismissal = Task { [weak self, sleep] in
             await sleep(duration)
             guard !Task.isCancelled else { return }
+            self?.runPendingCommit()
             self?.hide()
         }
     }

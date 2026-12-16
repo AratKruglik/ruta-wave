@@ -92,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var openMiniPlayer: (() -> Void)?
     private var statusMenu: StatusMenu?
     private var playerWindow: PlayerWindow?
+    private var hasRepliedToTerminate = false
 
     override init() {
         #if DEBUG
@@ -173,7 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onIdentityChange: { [nowPlaying, toasts] in
                 nowPlaying.resetAccountState()
                 toasts.reset()
-            })
+            },
+            onSignOutStarted: { [toasts] in toasts.reset() })
         network.start()
         Task { await nowPlaying.run() }
         Task { await systemNowPlaying.run(player.events()) }
@@ -207,6 +209,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         NSApp.activationPolicy() == .accessory ? nil : statusMenu?.dockMenu()
+    }
+
+    // The cap replies instead of cancelling the send: a cancelled send would restore its rows and show an error toast while quitting.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard toasts.hasPendingCommit else { return .terminateNow }
+        Task { [toasts] in
+            await toasts.commitNow()
+            self.replyToTerminate()
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            self.replyToTerminate()
+        }
+        return .terminateLater
+    }
+
+    private func replyToTerminate() {
+        guard !hasRepliedToTerminate else { return }
+        hasRepliedToTerminate = true
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -36,16 +36,18 @@ extension FocusedValues {
 
 extension View {
     /// Makes a track list selectable from the keyboard (↑/↓, ⇧↑/↓, Return, ⌘A, ⌫, Esc) and pins the selection bar above it.
-    /// `keys` replaces the rows' own keys where they can repeat; `onRemove` is set only where the rows belong to an own playlist;
+    /// `keys` replaces the rows' own keys where they can repeat; `onRemove` is set only where the rows belong to an own playlist, Up Next or History (`removeHelp` names the action, `canRemove` disables it);
     /// `onMove(from, to)` only where they can be reordered; `onPlay(index)` where Return must not play the song directly;
     /// `scrollTo(key)` reveals a row in the screen's own `ScrollViewProxy`.
     func trackSelection(
         _ selection: Binding<TrackSelection>, songs: [Track], keys: [String]? = nil, onRemove: (([String]) -> Void)? = nil,
+        removeHelp: LocalizedStringKey = "Remove from playlist", canRemove: Bool = true,
         onMove: ((_ from: Int, _ to: Int) -> Void)? = nil, onPlay: ((Int) -> Void)? = nil, scrollTo: ((String) -> Void)? = nil
     ) -> some View {
         modifier(
             TrackSelectionModifier(
-                selection: selection, songs: songs, keys: keys, onRemove: onRemove, onMove: onMove, onPlay: onPlay, scrollTo: scrollTo))
+                selection: selection, songs: songs, keys: keys, onRemove: onRemove, removeHelp: removeHelp, canRemove: canRemove, onMove: onMove, onPlay: onPlay,
+                scrollTo: scrollTo))
     }
 }
 
@@ -54,6 +56,8 @@ private struct TrackSelectionModifier: ViewModifier {
     let songs: [Track]
     let keys: [String]?
     let onRemove: (([String]) -> Void)?
+    let removeHelp: LocalizedStringKey
+    let canRemove: Bool
     let onMove: ((_ from: Int, _ to: Int) -> Void)?
     let onPlay: ((Int) -> Void)?
     let scrollTo: ((String) -> Void)?
@@ -143,7 +147,7 @@ private struct TrackSelectionModifier: ViewModifier {
     }
 
     private func remove() {
-        guard let onRemove, !selection.isEmpty else { return }
+        guard let onRemove, canRemove, !selection.isEmpty else { return }
         onRemove(selection.ordered(in: order))
         selection.clear()
     }
@@ -165,7 +169,7 @@ private struct TrackSelectionModifier: ViewModifier {
             }
             .itemPopover($popover)
             if onRemove != nil {
-                barButton(.remove, help: "Remove from playlist", disabled: false, action: remove)
+                barButton(.remove, help: removeHelp, disabled: !canRemove, action: remove)
             }
             barButton(.clear, help: "Clear", disabled: false) { selection.clear() }
                 .cancelShortcut(if: !navigation.isEditingText)

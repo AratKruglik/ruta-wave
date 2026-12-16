@@ -16,6 +16,10 @@ struct ToastCenterTests {
         var runs: [String] = []
     }
 
+    private final class Runs {
+        var count = 0
+    }
+
     private func step(_ name: String, _ log: Log, then redo: UndoStep? = nil) -> UndoStep {
         UndoStep {
             log.runs.append(name)
@@ -140,6 +144,70 @@ struct ToastCenterTests {
         #expect(log.runs == ["undo"])
         #expect(!manager.canUndo && manager.canRedo)
         #expect(center.toast == nil)
+    }
+
+    private func pending(_ center: ToastCenter, _ runs: Runs, _ message: LocalizedStringResource = "Done") {
+        center.show(message, undoName: "Remove", owner: owner, undo: UndoStep { nil }, commit: { runs.count += 1 })
+    }
+
+    @Test func commitRunsOnceWhenTheToastTimesOut() async {
+        let center = ToastCenter { _ in }
+        let runs = Runs()
+        pending(center, runs)
+        await center.dismissal?.value
+        await Task.yield()
+        #expect(runs.count == 1)
+        #expect(center.toast == nil)
+    }
+
+    @Test func commitRunsWhenAnotherToastReplacesIt() async {
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        let runs = Runs()
+        pending(center, runs)
+        center.show("Other")
+        await Task.yield()
+        #expect(runs.count == 1)
+        center.reset()
+    }
+
+    @Test func commitIsDroppedByUndoAndReset() async {
+        let manager = makeManager()
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        center.attach(manager)
+        let runs = Runs()
+        pending(center, runs, "One")
+        center.undo()
+        pending(center, runs, "Two")
+        manager.undo()
+        pending(center, runs, "Three")
+        center.reset()
+        center.show("Four")
+        await Task.yield()
+        #expect(runs.count == 0)
+        center.reset()
+    }
+
+    @Test func aCommittedChangeLeavesTheUndoStackButOthersStay() async {
+        let manager = makeManager()
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        center.attach(manager)
+        let other = Owner()
+        center.show("Other", undoName: "Keep", owner: other, undo: UndoStep { nil })
+        pending(center, Runs())
+        #expect(manager.undoActionName == "Remove")
+        await center.commitNow()
+        #expect(manager.undoActionName == "Keep")
+    }
+
+    @Test func commitNowAwaitsTheCommitAndClearsTheToast() async {
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        let runs = Runs()
+        pending(center, runs)
+        #expect(center.hasPendingCommit)
+        await center.commitNow()
+        #expect(runs.count == 1)
+        #expect(center.toast == nil)
+        #expect(!center.hasPendingCommit)
     }
 
     @Test func aStepThatDidNothingLeavesNoRedo() {

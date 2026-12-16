@@ -18,6 +18,8 @@ public enum InnerTubeError: Error, Sendable, Equatable {
     case signInRequired
     /// A mutation argument failed client-side validation. No request was sent.
     case invalidArgument
+    /// The session now acts as another channel or profile than the caller's data belongs to. No request was sent.
+    case identityChanged
 }
 
 extension InnerTubeError {
@@ -321,10 +323,12 @@ public actor InnerTubeClient {
             subscribed ? "subscription/subscribe" : "subscription/unsubscribe", body: ["channelIds": [channelId.rawValue]])
     }
 
-    /// Tokens are bound to the account that fetched them: cancel a delayed send (Undo window) on sign-out or account switch.
-    public func sendFeedback(_ tokens: [String]) async throws {
+    /// Tokens are bound to the identity that fetched them: `pageId` is that channel, `nil` the personal profile.
+    /// Throws `identityChanged` without sending when the session acts as another one.
+    public func sendFeedback(_ tokens: [String], pageId: String?) async throws {
         guard !tokens.isEmpty, !tokens.contains(where: \.isEmpty) else { throw InnerTubeError.invalidArgument }
-        let json = try JSONValue(response: await mutate("feedback", body: ["feedbackTokens": tokens]))
+        let json = try JSONValue(response: await mutate(
+            "feedback", body: ["feedbackTokens": tokens], accepting: { $0.pageId == pageId }))
         guard let responses = json["feedbackResponses"]?.array, !responses.isEmpty,
             responses.allSatisfy({ $0["isProcessed"]?.bool == true })
         else { throw InnerTubeError.unexpectedResponse }
@@ -361,8 +365,12 @@ public actor InnerTubeClient {
     }
 
     // Never retried: a resend after a timeout can duplicate a playlist or flip a toggle back.
-    private func mutate(_ endpoint: String, body: [String: any Sendable]) async throws -> Data {
+    private func mutate(
+        _ endpoint: String, body: [String: any Sendable], accepting accepts: (Credentials) -> Bool = { _ in true }
+    ) async throws -> Data {
         guard let credentials = await session.currentCredentials() else { throw InnerTubeError.signInRequired }
+        // Checked against the credentials this request is signed with, so no identity switch can slip in between.
+        guard accepts(credentials) else { throw InnerTubeError.identityChanged }
         let request = try InnerTubeRequest.make(
             endpoint: endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId,
             now: Date(), locale: .current)

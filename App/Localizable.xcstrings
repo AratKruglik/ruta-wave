@@ -171,6 +171,16 @@
         }
       }
     },
+    "Remove from History" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалення з історії"
+          }
+        }
+      }
+    },
     "Remove from Queue" : {
       "localizations" : {
         "uk" : {
@@ -2453,6 +2463,46 @@
         }
       }
     },
+    "Removed %lld from history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed %lld from history"
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено %lld з історії"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено %lld з історії"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено %lld з історії"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено %lld з історії"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Removed %lld songs" : {
       "localizations" : {
         "en" : {
@@ -2501,6 +2551,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Removed from history" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено з історії"
           }
         }
       }

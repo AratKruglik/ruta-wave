@@ -46,7 +46,7 @@ struct LocalizationCatalogTests {
             Set(((container?["variations"] as? [String: Any])?["plural"] as? [String: Any])?.keys.map { $0 } ?? [])
         }
         func uk(_ key: String) -> [String: Any]? { (strings[key]?["localizations"] as? [String: Any])?["uk"] as? [String: Any] }
-        for key in ["%lld selected", "Removed %lld songs", "Liked %lld songs", "Disliked %lld songs", "Titles can be up to %lld characters."] {
+        for key in ["%lld selected", "Removed %lld songs", "Removed %lld from history", "Liked %lld songs", "Disliked %lld songs", "Titles can be up to %lld characters."] {
             #expect(pluralForms(uk(key)) == forms, "Missing uk plural forms: \(key)")
         }
         for key in ["Liked %lld of %lld songs", "Disliked %lld of %lld songs"] {

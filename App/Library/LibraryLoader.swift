@@ -11,8 +11,8 @@ struct LibraryLoader: Sendable {
     var moreEpisodesForLater: @Sendable (String) async throws -> Page<Episode>
     var podcastChannels: @Sendable () async throws -> Page<Artist>
     var morePodcastChannels: @Sendable (String) async throws -> Page<Artist>
-    /// Removes one history entry by its feedback token.
-    var feedback: @Sendable (String) async throws -> Void
+    /// Removes history entries by their feedback tokens, in one request, only while the session is still the channel `pageId`.
+    var feedback: @Sendable ([String], String?) async throws -> Void
 
     static func live(library: any LibraryRepository, editing: any LibraryEditing) -> LibraryLoader {
         LibraryLoader(
@@ -24,6 +24,6 @@ struct LibraryLoader: Sendable {
             moreEpisodesForLater: { token in try await library.episodesForLaterContinuation(token) },
             podcastChannels: { try await library.podcastChannels() },
             morePodcastChannels: { token in try await library.podcastChannelsContinuation(token) },
-            feedback: { token in try await editing.sendFeedback([token]) })
+            feedback: { tokens, pageId in try await editing.sendFeedback(tokens, pageId: pageId) })
     }
 }

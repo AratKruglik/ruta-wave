@@ -1,6 +1,8 @@
 import Foundation
+import InnerTube
 import Library
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class HistoryModel {
@@ -11,20 +13,32 @@ final class HistoryModel {
         case failed
     }
 
-    private(set) var state: State = .loading
+    private var loadState: State = .loading
+    private var hidden: Set<String> = []
+
+    var state: State {
+        guard case .loaded(let days) = loadState, !hidden.isEmpty else { return loadState }
+        let visible = days.compactMap { day -> HistoryDay? in
+            let entries = day.entries.filter { $0.feedbackToken.map { !hidden.contains($0) } ?? true }
+            return entries.isEmpty ? nil : HistoryDay(title: day.title, entries: entries)
+        }
+        return visible.isEmpty ? .empty : .loaded(visible)
+    }
 
     @ObservationIgnored private let loader: LibraryLoader
     @ObservationIgnored private let toasts: ToastCenter
+    /// The channel this model's tokens were fetched under; `nil` is the personal profile.
+    @ObservationIgnored private let pageId: String?
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
     @ObservationIgnored private var loadedAttempt: Int?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var isRetired = false
-    @ObservationIgnored private var pendingRemovals: Set<String> = []
 
-    init(loader: LibraryLoader, toasts: ToastCenter) {
+    init(loader: LibraryLoader, toasts: ToastCenter, pageId: String?) {
         self.loader = loader
         self.toasts = toasts
+        self.pageId = pageId
     }
 
     var loadKey: Int { attempt }
@@ -33,16 +47,16 @@ final class HistoryModel {
         guard !isRetired, loadedAttempt != attempt else { return }
         let captured = generation
         let key = attempt
-        if case .loaded = state {} else { state = .loading }
+        if case .loaded = loadState {} else { loadState = .loading }
         do {
             let days = try await loader.history().filter { !$0.entries.isEmpty }
             guard !Task.isCancelled, !isRetired, generation == captured else { return }
-            state = days.isEmpty ? .empty : .loaded(days)
+            loadState = days.isEmpty ? .empty : .loaded(days)
             loadedAttempt = key
             lastLoadFailed = false
         } catch {
             guard !Task.isCancelled, !isRetired, generation == captured else { return }
-            if case .loaded = state { lastLoadFailed = true } else { state = .failed }
+            if case .loaded = loadState { lastLoadFailed = true } else { loadState = .failed }
         }
     }
 
@@ -52,51 +66,44 @@ final class HistoryModel {
 
     /// Called when the network comes back.
     func reloadIfFailed() {
-        if case .failed = state { attempt += 1 } else if lastLoadFailed { attempt += 1 }
+        if case .failed = loadState { attempt += 1 } else if lastLoadFailed { attempt += 1 }
     }
 
-    /// Optimistic. The token reaches the server only under the session current when the client call starts, and an account switch passes through signed-out and a channel switch retires this model, so it never goes out with another account or channel.
-    func remove(_ entry: HistoryEntry) {
-        guard !isRetired, let token = entry.feedbackToken, !pendingRemovals.contains(token), case .loaded(var days) = state,
-              let dayIndex = days.firstIndex(where: { $0.entries.contains(entry) }),
-              let entryIndex = days[dayIndex].entries.firstIndex(of: entry) else { return }
-        pendingRemovals.insert(token)
-        let day = days[dayIndex]
-        var entries = day.entries
-        entries.remove(at: entryIndex)
-        if entries.isEmpty {
-            days.remove(at: dayIndex)
-        } else {
-            days[dayIndex] = HistoryDay(title: day.title, entries: entries)
-        }
-        state = days.isEmpty ? .empty : .loaded(days)
+    /// Hides the rows at once and sends one request when the toast closes; Undo drops it. The client refuses the request when the session is no longer the channel this model was made for, and an account switch passes through signed-out, so the tokens never go out with another account or channel.
+    func remove(_ entries: [HistoryEntry]) {
+        guard !isRetired else { return }
+        let tokens = entries.compactMap(\.feedbackToken).filter { !hidden.contains($0) }
+        guard !tokens.isEmpty else { return }
+        hidden.formUnion(tokens)
         let captured = generation
-        Task { [loader] in
-            var failed = false
-            do { try await loader.feedback(token) } catch { failed = true }
-            guard generation == captured else { return }
-            pendingRemovals.remove(token)
-            guard failed else { return }
-            restore(entry, in: day.title, dayIndex: dayIndex, entryIndex: entryIndex)
-            toasts.show("Couldn't remove from history")
+        toasts.show(
+            tokens.count == 1 ? "Removed from history" : "Removed \(tokens.count) from history",
+            undoName: "Remove from History", owner: self,
+            undo: UndoStep { [weak self] in
+                self?.hidden.subtract(tokens)
+                return nil
+            },
+            commit: { await self.send(tokens, generation: captured) })
+    }
+
+    private func send(_ tokens: [String], generation captured: Int) async {
+        guard !isRetired, generation == captured else { return }
+        var failed = false
+        do {
+            try await loader.feedback(tokens, pageId)
+        } catch InnerTubeError.identityChanged {
+            return
+        } catch {
+            failed = true
         }
+        guard !isRetired, generation == captured, failed else { return }
+        hidden.subtract(tokens)
+        toasts.show("Couldn't remove from history")
     }
 
     func cancelInFlight() {
         isRetired = true
         generation += 1
-        pendingRemovals = []
-    }
-
-    private func restore(_ entry: HistoryEntry, in title: String, dayIndex: Int, entryIndex: Int) {
-        var days: [HistoryDay] = if case .loaded(let current) = state { current } else { [] }
-        if let index = days.firstIndex(where: { $0.title == title }) {
-            var entries = days[index].entries
-            entries.insert(entry, at: min(entryIndex, entries.count))
-            days[index] = HistoryDay(title: title, entries: entries)
-        } else {
-            days.insert(HistoryDay(title: title, entries: [entry]), at: min(dayIndex, days.count))
-        }
-        state = .loaded(days)
+        hidden = []
     }
 }

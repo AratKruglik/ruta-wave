@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import InnerTube
 import Observation
 
 @MainActor @Observable
@@ -29,6 +30,8 @@ final class SearchFieldModel {
 
     @ObservationIgnored private let loader: SearchLoader
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
+    /// The session's channel; `nil` is the personal profile.
+    @ObservationIgnored private let pageId: @MainActor () -> String?
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var generation = 0
@@ -39,11 +42,12 @@ final class SearchFieldModel {
     @ObservationIgnored private var pendingRemovals: Set<String> = []
 
     init(
-        loader: SearchLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter,
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        loader: SearchLoader, isSignedIn: @escaping @MainActor () -> Bool, pageId: @escaping @MainActor () -> String?,
+        toasts: ToastCenter, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.loader = loader
         self.isSignedIn = isSignedIn
+        self.pageId = pageId
         self.toasts = toasts
         self.sleep = sleep
     }
@@ -146,9 +150,16 @@ final class SearchFieldModel {
         highlighted = nil
         rebuildRows()
         let identity = identityGeneration
+        let pageId = pageId()
         Task {
             var failed = false
-            do { try await loader.feedback(token) } catch { failed = true }
+            do {
+                try await loader.feedback(token, pageId)
+            } catch InnerTubeError.identityChanged {
+                return
+            } catch {
+                failed = true
+            }
             guard identityGeneration == identity else { return }
             pendingRemovals.remove(token)
             history.removeAll { $0.feedbackToken == token }
