@@ -189,7 +189,7 @@ struct PlaybackServiceTests {
     }
 
     @Test func undoOfARemovalPutsTheTrackBackWhereItWas() {
-        var undo: (@MainActor () -> Void)?
+        var undo: UndoStep?
         let playback = service()
         playback.onNotice = { if case .removedOne(let action) = $0 { undo = action } }
         let a = QueueEntry(videoId: "a", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)
@@ -199,9 +199,34 @@ struct PlaybackServiceTests {
         playback.removeQueueItem(at: 1)
         player.queue = [a, c]
         playback.handle(.queueChanged(player.queue))
-        undo?()
+        let redo = undo?.run()
         playback.handle(.queueChanged([a, c, b]))
         #expect(player.sent == [.removeQueueItem(index: 1), .enqueue(videoIds: ["b"], playNext: false), .moveQueueItem(from: 2, to: 1)])
+        player.queue = [a, b, c]
+        #expect(redo?.run() != nil)
+        #expect(player.sent.last == .removeQueueItem(index: 1))
+    }
+
+    @Test func aMoveCanBeUndoneAndRedoneButNotOnAChangedRow() {
+        var undo: UndoStep?
+        let playback = service()
+        playback.onNotice = { if case .moved(let step) = $0 { undo = step } }
+        let ids: [VideoID] = ["a", "b", "c"]
+        let rows = ids.enumerated().map {
+            QueueEntry(videoId: $0.element, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0.offset == 0)
+        }
+        player.queue = rows
+        playback.moveQueueItem(from: 1, to: 2)
+        let moved = [rows[0], rows[2], rows[1]]
+        player.queue = moved
+        playback.handle(.queueChanged(moved))
+        let redo = undo?.run()
+        #expect(player.sent.last == .moveQueueItem(from: 2, to: 1))
+        player.queue = rows
+        #expect(redo?.run() != nil)
+        #expect(player.sent.last == .moveQueueItem(from: 1, to: 2))
+        player.queue = [rows[0], rows[2], rows[1]]
+        #expect(redo?.run() == nil)
     }
 
     @Test func anEpisodePlaysWithoutAPlaylist() {

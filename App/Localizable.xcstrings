@@ -11,6 +11,56 @@
         }
       }
     },
+    "Full Screen Player" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повноекранний програвач"
+          }
+        }
+      }
+    },
+    "Edit Playlist Details" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редагування плейлиста"
+          }
+        }
+      }
+    },
+    "Add to Playlist" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додавання до плейлиста"
+          }
+        }
+      }
+    },
+    "Add to Queue" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додавання в чергу"
+          }
+        }
+      }
+    },
+    "Couldn't redo" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося повторити"
+          }
+        }
+      }
+    },
     "Filter" : {
       "localizations" : {
         "uk" : {
@@ -31,12 +81,32 @@
         }
       }
     },
-    "Full Screen Player" : {
+    "Move in Playlist" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повноекранний програвач"
+            "value" : "Переміщення в плейлисті"
+          }
+        }
+      }
+    },
+    "Play Next" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відтворення наступним"
+          }
+        }
+      }
+    },
+    "Move in Queue" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переміщення в черзі"
           }
         }
       }
@@ -87,6 +157,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдалося завантажити подкаст"
+          }
+        }
+      }
+    },
+    "Remove from Playlist" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалення з плейлиста"
+          }
+        }
+      }
+    },
+    "Remove from Queue" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалення з черги"
           }
         }
       }

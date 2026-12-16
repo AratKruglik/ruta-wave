@@ -76,6 +76,8 @@ final class EntityModel {
     @ObservationIgnored private var seen: Set<String> = []
     @ObservationIgnored private var moreTask: Task<Void, Never>?
     @ObservationIgnored private var sectionsTask: Task<Void, Never>?
+    /// False once the page left the screen: its undo entries are gone, so an edit that finishes later offers no Undo.
+    @ObservationIgnored var isOnScreen = true
     @ObservationIgnored private var saveIntent = 0
     @ObservationIgnored private var subscribeIntent = 0
 
@@ -198,6 +200,7 @@ final class EntityModel {
     func playlistRemoved(deleted: Bool) {
         guard case .playlist = kind else { return }
         if deleted {
+            toasts.dropUndo(owner: self)
             cancelInFlight()
             state = .notAvailable
         } else {
@@ -279,7 +282,7 @@ final class EntityModel {
         do {
             _ = try await loader.edit(browseId, edits)
             guard generation == captured else { return false }
-            toasts.show("Playlist updated", undo: { [weak self] in self?.send(original.edits(from: draft), failure: "Couldn't undo") })
+            showUndoable("Playlist updated", name: "Edit Playlist Details", step: editStep(original.edits(from: draft), inverse: edits))
             retry()
             return true
         } catch {
@@ -309,9 +312,9 @@ final class EntityModel {
                 _ = try await loader.edit(browseId, edits)
                 guard generation == captured else { return }
                 let count = removed.count
-                toasts.show(
-                    count == 1 ? "Removed from the playlist" : "Removed \(count) songs",
-                    undo: { [weak self] in self?.restore(removed.map(\.element.videoId), placements: placements) })
+                showUndoable(
+                    count == 1 ? "Removed from the playlist" : "Removed \(count) songs", name: "Remove from Playlist",
+                    step: restoreStep(removed.map(\.element.videoId), placements: placements))
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: before)
@@ -326,68 +329,128 @@ final class EntityModel {
         update { $0.tracks = before + $0.tracks.filter { !known.contains($0.rowKey) } }
     }
 
-    private func restore(_ videoIds: [VideoID], placements: [String?]) {
-        // A retired model belongs to an earlier identity: its undo must not go out as the current one.
-        guard !isRetired, case .playlist(let browseId) = kind, isSignedIn() else { return }
-        let captured = generation
-        Task { [weak self, loader] in
-            guard let self else { return }
-            do {
-                let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
-                guard generation == captured else { return }
-                guard let moves = PlaylistUndo.restoreMoves(added: added, placements: placements) else {
-                    toasts.show("Couldn't undo")
-                    retry()
-                    return
+    /// Undo of a removal puts the rows back; redo removes the rows that undo added, by their new `setVideoId`s.
+    /// `prior` is the step before this one, still running: this one waits for it.
+    private func restoreStep(_ videoIds: [VideoID], placements: [String?], after prior: Task<Bool, Never>? = nil) -> UndoStep {
+        UndoStep { [weak self] in
+            // A retired model belongs to an earlier identity: its undo must not go out as the current one.
+            guard let self, !isRetired, case .playlist = kind, isSignedIn() else { return nil }
+            let restoring = Task { () -> [AddedPlaylistRow]? in
+                if let prior, await prior.value == false { return nil }
+                return await restore(videoIds, placements: placements)
+            }
+            return UndoStep { [weak self] in
+                guard let self, !isRetired, case .playlist = kind, isSignedIn() else { return nil }
+                let removal = Task { () -> Bool in
+                    guard let added = await restoring.value else { return false }
+                    return await remove(added)
                 }
-                if !moves.isEmpty { _ = try await loader.edit(browseId, moves) }
-                guard generation == captured else { return }
-                retry()
-            } catch {
-                guard generation == captured else { return }
-                toasts.show("Couldn't undo")
-                retry()
+                return restoreStep(videoIds, placements: placements, after: removal)
             }
         }
     }
 
+    private func restore(_ videoIds: [VideoID], placements: [String?]) async -> [AddedPlaylistRow]? {
+        guard !isRetired, case .playlist(let browseId) = kind else { return nil }
+        let captured = generation
+        do {
+            let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
+            guard generation == captured else { return nil }
+            guard let moves = PlaylistUndo.restoreMoves(added: added, placements: placements) else {
+                fail("Couldn't undo")
+                return nil
+            }
+            if !moves.isEmpty { _ = try await loader.edit(browseId, moves) }
+            guard generation == captured else { return nil }
+            retry()
+            return added
+        } catch {
+            guard generation == captured else { return nil }
+            fail("Couldn't undo")
+            return nil
+        }
+    }
+
+    private func remove(_ added: [AddedPlaylistRow]) async -> Bool {
+        guard !isRetired, case .playlist(let browseId) = kind else { return false }
+        let captured = generation
+        do {
+            _ = try await loader.edit(browseId, PlaylistUndo.removing(added))
+            guard generation == captured else { return false }
+            retry()
+            return true
+        } catch {
+            guard generation == captured else { return false }
+            fail("Couldn't redo")
+            return false
+        }
+    }
+
+    /// The page reloads, so older entries would point at rows that may have changed: they go too.
+    private func fail(_ message: LocalizedStringResource) {
+        toasts.dropUndo(owner: self)
+        toasts.show(message)
+        retry()
+    }
+
+    private func showUndoable(_ message: LocalizedStringResource, name: LocalizedStringResource, step: @autoclosure () -> UndoStep) {
+        if isOnScreen { toasts.show(message, undoName: name, owner: self, undo: step()) } else { toasts.show(message) }
+    }
+
     /// Moves an own-playlist row in front of another one (`nil` = to the end). Optimistic, with rollback.
     func moveRow(_ key: String, before beforeKey: String?) {
-        guard canEdit, case .playlist(let browseId) = kind, case .loaded(let content) = state, key != beforeKey,
-              isSignedIn(),
-              let from = content.tracks.firstIndex(where: { $0.rowKey == key }), let moving = content.tracks[from].playlistSetVideoId
-        else { return }
-        let target = beforeKey.flatMap { id in content.tracks.firstIndex { $0.rowKey == id } }
-        if beforeKey != nil, target == nil { return }
-        let successor = from + 1 < content.tracks.count ? content.tracks[from + 1].playlistSetVideoId : nil
-        let before = content.tracks
-        var reordered = before
-        let song = reordered.remove(at: from)
-        let insertion = target.map { $0 > from ? $0 - 1 : $0 } ?? reordered.count
-        reordered.insert(song, at: insertion)
-        guard reordered != before else { return }
+        guard canEdit, case .playlist(let browseId) = kind, isSignedIn(), let move = reorder(key, before: beforeKey) else { return }
         let captured = generation
-        update { $0.tracks = reordered }
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                _ = try await loader.edit(browseId, [.move(setVideoId: moving, before: beforeKey)])
+                _ = try await loader.edit(browseId, [.move(setVideoId: move.moving, before: beforeKey)])
                 guard generation == captured else { return }
-                toasts.show("Moved in playlist", undo: { [weak self] in
-                    guard let self, !isRetired else { return }
-                    send([.move(setVideoId: moving, before: successor)], failure: "Couldn't undo")
-                    rollBack(to: before)
-                })
+                showUndoable("Moved in playlist", name: "Move in Playlist", step: moveStep(key, before: move.successor))
             } catch {
                 guard generation == captured else { return }
-                rollBack(to: before)
+                rollBack(to: move.previous)
                 toasts.show("Couldn't update the playlist")
             }
         }
     }
 
-    private func send(_ edits: [PlaylistEdit], failure: LocalizedStringResource) {
-        guard !isRetired, !edits.isEmpty, case .playlist(let browseId) = kind, isSignedIn() else { return }
+    /// Reorders the loaded rows; nil when the row or its target is not there, or nothing would move.
+    private func reorder(_ key: String, before beforeKey: String?) -> (moving: String, previous: [Track], successor: String?)? {
+        guard case .loaded(let content) = state, key != beforeKey,
+              let from = content.tracks.firstIndex(where: { $0.rowKey == key }), let moving = content.tracks[from].playlistSetVideoId
+        else { return nil }
+        let target = beforeKey.flatMap { id in content.tracks.firstIndex { $0.rowKey == id } }
+        if beforeKey != nil, target == nil { return nil }
+        let successor = from + 1 < content.tracks.count ? content.tracks[from + 1].playlistSetVideoId : nil
+        var reordered = content.tracks
+        let song = reordered.remove(at: from)
+        let insertion = target.map { $0 > from ? $0 - 1 : $0 } ?? reordered.count
+        reordered.insert(song, at: insertion)
+        guard reordered != content.tracks else { return nil }
+        update { $0.tracks = reordered }
+        return (moving, content.tracks, successor)
+    }
+
+    private func moveStep(_ key: String, before beforeKey: String?, isUndo: Bool = true) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, !isRetired, canEdit, isSignedIn(), let move = reorder(key, before: beforeKey),
+                  send([.move(setVideoId: move.moving, before: beforeKey)], isUndo: isUndo)
+            else { return nil }
+            return moveStep(key, before: move.successor, isUndo: !isUndo)
+        }
+    }
+
+    private func editStep(_ edits: [PlaylistEdit], inverse: [PlaylistEdit], isUndo: Bool = true) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, send(edits, isUndo: isUndo) else { return nil }
+            return editStep(inverse, inverse: edits, isUndo: !isUndo)
+        }
+    }
+
+    /// False when nothing was sent.
+    private func send(_ edits: [PlaylistEdit], isUndo: Bool) -> Bool {
+        guard !isRetired, !edits.isEmpty, case .playlist(let browseId) = kind, isSignedIn() else { return false }
         let captured = generation
         Task { [weak self, loader] in
             guard let self else { return }
@@ -397,9 +460,10 @@ final class EntityModel {
                 retry()
             } catch {
                 guard generation == captured else { return }
-                toasts.show(failure)
+                fail(isUndo ? "Couldn't undo" : "Couldn't redo")
             }
         }
+        return true
     }
 
     /// Every track id for Like all: an album has them all, a playlist is paged to the end first.

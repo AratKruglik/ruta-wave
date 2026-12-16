@@ -7,10 +7,10 @@ import SharedKernel
 public enum PlaybackNotice {
     case cannotPlay
     case cannotEnqueue
-    case enqueued(playNext: Bool, undo: @MainActor () -> Void)
+    case enqueued(playNext: Bool, undo: UndoStep)
     case removed(count: Int)
-    case removedOne(undo: @MainActor () -> Void)
-    case moved(undo: @MainActor () -> Void)
+    case removedOne(undo: UndoStep)
+    case moved(undo: UndoStep)
 }
 
 /// Runs playback on top of the player: brings the last session back, keeps the user's volume, repeat and shuffle
@@ -433,7 +433,8 @@ public final class PlaybackService {
         guard let videoIds = session.enqueueable(videoIds) else { return }
         let before = player.queue.count
         expectQueueChange(isApplied: { $0.count == before + videoIds.count }) { [weak self] _ in
-            self?.onNotice?(.enqueued(playNext: playNext, undo: { self?.undoEnqueue(videoIds, playNext: playNext) }))
+            guard let self else { return }
+            onNotice?(.enqueued(playNext: playNext, undo: enqueueStep(videoIds, playNext: playNext)))
         }
         perform(.enqueue(videoIds: videoIds, playNext: playNext))
     }
@@ -487,7 +488,8 @@ public final class PlaybackService {
         let removed = player.queue[index]
         let before = player.queue.count
         expectQueueChange(isApplied: { $0.count == before - 1 }) { [weak self] _ in
-            self?.onNotice?(.removedOne(undo: { self?.undoRemove(removed.videoId, from: index) }))
+            guard let self else { return }
+            onNotice?(.removedOne(undo: removeStep(removed.videoId, at: index)))
         }
         player.send(.removeQueueItem(index: index))
     }
@@ -497,7 +499,8 @@ public final class PlaybackService {
         guard session.canMove(from: from, to: to) else { return }
         let moved = queue[from]
         expectQueueChange(isApplied: { $0.indices.contains(to) && $0[to].videoId == moved.videoId && $0 != queue }) { [weak self] _ in
-            self?.onNotice?(.moved(undo: { self?.player.send(.moveQueueItem(from: to, to: from)) }))
+            guard let self else { return }
+            onNotice?(.moved(undo: moveStep(from: to, to: from, videoId: moved.videoId)))
         }
         player.send(.moveQueueItem(from: from, to: to))
     }
@@ -513,22 +516,47 @@ public final class PlaybackService {
         perform(.load(videoId: videoId, playlistId: target.playlistId))
     }
 
-    private func undoEnqueue(_ videoIds: [VideoID], playNext: Bool) {
-        for index in session.rowsAdded(videoIds, playNext: playNext) {
-            player.send(.removeQueueItem(index: index))
+    private func enqueueStep(_ videoIds: [VideoID], playNext: Bool) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self else { return nil }
+            let rows = session.rowsAdded(videoIds, playNext: playNext)
+            guard !rows.isEmpty else { return nil }
+            for index in rows { player.send(.removeQueueItem(index: index)) }
+            return UndoStep { [weak self] in
+                guard let self, let videoIds = session.enqueueable(videoIds) else { return nil }
+                perform(.enqueue(videoIds: videoIds, playNext: playNext))
+                return enqueueStep(videoIds, playNext: playNext)
+            }
         }
     }
 
     // The page has no insert-at-index, so Undo appends the track and moves it back once the append is confirmed.
-    private func undoRemove(_ videoId: VideoID, from index: Int) {
-        let before = player.queue.count
-        expectQueueChange(isApplied: { $0.count == before + 1 && $0.last?.videoId == videoId }) { [weak self] items in
-            guard index < items.count - 1 else { return }
-            self?.player.send(.moveQueueItem(from: items.count - 1, to: index))
+    private func removeStep(_ videoId: VideoID, at index: Int) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self else { return nil }
+            let before = player.queue.count
+            expectQueueChange(isApplied: { $0.count == before + 1 && $0.last?.videoId == videoId }) { [weak self] items in
+                guard index < items.count - 1 else { return }
+                self?.player.send(.moveQueueItem(from: items.count - 1, to: index))
+            }
+            player.send(.enqueue(videoIds: [videoId], playNext: false))
+            return UndoStep { [weak self] in
+                guard let self, session.canRemove(index), player.queue[index].videoId == videoId else { return nil }
+                player.send(.removeQueueItem(index: index))
+                return removeStep(videoId, at: index)
+            }
         }
-        player.send(.enqueue(videoIds: [videoId], playNext: false))
     }
 
+    private func moveStep(from: Int, to: Int, videoId: VideoID) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, session.canMove(from: from, to: to), player.queue[from].videoId == videoId else { return nil }
+            player.send(.moveQueueItem(from: from, to: to))
+            return moveStep(from: to, to: from, videoId: videoId)
+        }
+    }
+
+    // shortcut: one pending confirmation at a time, so a second queue Undo within the window can leave a restored row at the end; keep a list keyed by id if that matters.
     private func expectQueueChange(
         isApplied: @escaping ([QueueEntry]) -> Bool, onApplied: @escaping @MainActor ([QueueEntry]) -> Void
     ) {

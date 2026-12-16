@@ -725,6 +725,64 @@ private final class Changes {
         #expect(calls.all[2].range(of: "nb")!.lowerBound < calls.all[2].range(of: "nc")!.lowerBound)
     }
 
+    @Test func redoOfARemovalRemovesTheReAddedRowsByTheirNewIds() async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.edit = { _, edits in
+            calls.record("\(edits)")
+            return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id.rawValue) } else { nil } }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.removeRows(["sb"])
+        #expect(await waitUntil { toasts.toast?.undo != nil })
+        #expect(manager.undoActionName == "Remove from Playlist")
+        manager.undo()
+        #expect(await waitUntil { calls.all.count == 3 })
+        #expect(manager.canRedo)
+        manager.redo()
+        #expect(await waitUntil { calls.all.count == 4 })
+        #expect(calls.all[3].contains("remove(videoId: b, setVideoId: \"nb\")"))
+        #expect(manager.canUndo)
+    }
+
+    @Test func aFailedUndoDropsTheOwnersEntries() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.edit = { _, edits in
+            if case .add = edits[0] { throw Failure() }
+            return []
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.removeRows(["sb"])
+        #expect(await waitUntil { toasts.toast?.undo != nil })
+        manager.undo()
+        #expect(await waitUntil { toasts.message == "Couldn't undo" })
+        #expect(!manager.canUndo && !manager.canRedo)
+    }
+
+    @Test func anEditThatFinishesAfterLeavingThePageOffersNoUndo() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b"]) }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.isOnScreen = false
+        model.removeRows(["sb"])
+        #expect(await waitUntil { toasts.message != nil })
+        #expect(toasts.toast?.undo == nil)
+    }
+
     @Test func undoAfterTheModelIsRetiredSendsNothing() async {
         let calls = Calls()
         var loader = EntityLoader.stub

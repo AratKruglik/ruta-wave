@@ -6,6 +6,7 @@ struct EntityScreen: View {
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width = Metrics.defaultWindowWidth
     @State private var selection = TrackSelection()
@@ -27,6 +28,11 @@ struct EntityScreen: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .task(id: model.loadKey) { await model.load() }
             .onReconnect { model.reloadIfFailed() }
+            .onAppear { model.isOnScreen = true }
+            .onDisappear {
+                model.isOnScreen = false
+                toasts.dropUndo(owner: model)
+            }
     }
 
     @ViewBuilder
