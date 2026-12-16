@@ -42,4 +42,25 @@ struct LivePlaybackTests {
         engine.send(.seek(to: 30))
         #expect(await wait(for: engine, seconds: 10) { if case .timeChanged(let time) = $0 { abs(time - 30) <= 1 } else { false } })
     }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RUTAWAVE_LIVE_TESTS"] == "1"))
+    func pageStaysActiveAndDoesNotSelfPause() async throws {
+        let engine = PlayerEngine()
+        await engine.start(.signedOut)
+        let view = try #require(engine.webView)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = view
+        view.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        defer { engine.stop() }
+
+        engine.load(videoId: "dQw4w9WgXcQ", playlistId: nil)
+        #expect(await wait(for: engine) { if case .songChanged = $0 { true } else { false } })
+
+        let idle = try await view.callAsyncJavaScript(
+            "window._lact = 1; return Date.now() - window._lact", arguments: [:], in: nil, contentWorld: .page)
+        #expect((idle as? Double ?? .infinity) < 1000)
+
+        engine.send(.next)
+        #expect(await !wait(for: engine, seconds: 6) { if case .playbackChanged(true, _) = $0 { true } else { false } })
+    }
 }

@@ -19,6 +19,15 @@ struct PlayerRulesTests {
         #expect(!PlayerRules.isAllowedMainFrameNavigation(URL(string: url)))
     }
 
+    @Test(arguments: [
+        (30.0, 200.0, nil, true), (30, 200, Duration.milliseconds(500), false), (30, 200, Duration.seconds(3), true),
+        (199.5, 200, nil, false), (30, 0, nil, true), (199, 200, nil, false), (198.9, 200, nil, true),
+        (30, 200, Duration.seconds(2), false), (30, 200, Duration.milliseconds(2001), true),
+    ] as [(TimeInterval, TimeInterval, Duration?, Bool)])
+    func selfPause(time: TimeInterval, duration: TimeInterval, since: Duration?, expected: Bool) {
+        #expect(PlayerRules.isSelfPause(time: time, duration: duration, sinceRequest: since) == expected)
+    }
+
     @Test func rejectsNilURL() {
         #expect(!PlayerRules.isAllowedMainFrameNavigation(nil))
     }

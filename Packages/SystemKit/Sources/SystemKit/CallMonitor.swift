@@ -186,7 +186,10 @@ public final class CallMonitor {
                 pid: $0.pid, bundleId: $0.bundleId,
                 isCall: !CallRules.isExcluded($0, ownPID: ownPID, exceptions: exceptions))
         }
-        if processes != inputProcesses { inputProcesses = processes }
+        if processes != inputProcesses {
+            inputProcesses = processes
+            logger.debug("input processes: \(processes.map { "\($0.pid)=\($0.bundleId ?? "none")" }.joined(separator: ","), privacy: .private)")
+        }
         if result.signal != signal {
             signal = result.signal
             switch result.signal {
@@ -206,6 +209,7 @@ public final class CallMonitor {
         let wait = debounce.update(raw: lastRaw, at: now())
         if debounce.isInCall != isInCall {
             isInCall = debounce.isInCall
+            logger.notice("call \(self.isInCall ? "started" : "ended", privacy: .public) signal=\(String(describing: self.signal), privacy: .public) recording=\(self.inputProcesses.filter(\.isCall).count, privacy: .public)")
             onCallChanged?(isInCall)
         }
         guard let wait else { return }

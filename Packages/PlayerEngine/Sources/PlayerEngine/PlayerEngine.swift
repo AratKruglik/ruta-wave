@@ -47,6 +47,7 @@ public final class PlayerEngine {
     @ObservationIgnored var ratedLike: (videoId: VideoID, status: LikeStatus)?
     @ObservationIgnored var watchdog: Task<Void, Never>?
     @ObservationIgnored var committedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var lastPauseRequest: ContinuousClock.Instant?
     @ObservationIgnored private var loadGeneration = 0
     @ObservationIgnored private var nowPlaying: NowPlayingInfo?
     @ObservationIgnored private let delegate = WebDelegate()
@@ -204,6 +205,7 @@ public final class PlayerEngine {
             Self.log.info("command refused: invalid arguments")
             return
         }
+        if command == .pause || (command == .togglePlay && !isPaused) { lastPauseRequest = .now }
         run(call, in: webView)
     }
 
@@ -303,6 +305,10 @@ public final class PlayerEngine {
                     holdsPause = false
                 }
             }
+            if paused, PlayerRules.isSelfPause(
+                time: time, duration: song?.duration ?? 0, sinceRequest: lastPauseRequest.map { ContinuousClock.now - $0 }) {
+                Self.log.notice("page paused itself at=\(time, privacy: .public) duration=\(self.song?.duration ?? 0, privacy: .public)")
+            }
             isPaused = paused
             elapsed = time
             if !isAd { position = time }
@@ -364,6 +370,8 @@ public final class PlayerEngine {
 
     private func pauseHeldPlayback() {
         guard let webView, isReady, let call = PlayerRules.bridgeCall(for: .pause, queue: queue) else { return }
+        Self.log.notice("pause reason=resume-hold")
+        lastPauseRequest = .now
         run(call, in: webView)
     }
 
@@ -391,6 +399,8 @@ public final class PlayerEngine {
             Self.log.info("songChanged id=\(song.videoId, privacy: .private(mask: .hash)) title=\(song.title, privacy: .private) artist=\(song.artist, privacy: .private)")
         case .timeChanged, .volumeChanged:
             break
+        case .remoteCommand:
+            Self.log.notice("\(String(describing: event), privacy: .public)")
         case .queueChanged(let items):
             Self.log.info("queueChanged count=\(items.count, privacy: .public)")
         case .error(.unavailable(let videoId)):
@@ -433,6 +443,8 @@ public final class PlayerEngine {
     // Runs at document start so the page never registers handlers; navigator.mediaSession stays defined.
     private static let mediaSessionNeutraliser = """
         (() => {
+          // The hidden player gets no DOM input; without this YouTube sees an idle listener and pauses each new track.
+          try { Object.defineProperty(window, '_lact', { get: () => Date.now(), set: () => {}, configurable: false }); } catch {}
           const session = navigator.mediaSession;
           if (!session) return;
           const proto = Object.getPrototypeOf(session);
