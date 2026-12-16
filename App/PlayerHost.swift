@@ -14,7 +14,7 @@ final class PlayerWindow {
 
     init(
         session: AuthSession, player: PlayerEngine, onStarted: @escaping @MainActor () -> Void,
-        onIdentityChange: @escaping @MainActor () -> Void
+        onIdentityChange: @escaping @MainActor () -> Void, onSignOutStarted: @escaping @MainActor () -> Void
     ) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -25,7 +25,9 @@ final class PlayerWindow {
         window.backgroundColor = .clear
         window.hasShadow = false
         window.collectionBehavior = [.transient, .ignoresCycle, .canJoinAllSpaces]
-        window.contentView = NSHostingView(rootView: PlayerHostView(session: session, player: player, onStarted: onStarted, onIdentityChange: onIdentityChange))
+        window.contentView = NSHostingView(rootView: PlayerHostView(
+            session: session, player: player, onStarted: onStarted, onIdentityChange: onIdentityChange,
+            onSignOutStarted: onSignOutStarted))
         window.orderBack(nil)
     }
 }
@@ -35,6 +37,8 @@ private struct PlayerHostView: View {
     let player: PlayerEngine
     let onStarted: @MainActor () -> Void
     let onIdentityChange: @MainActor () -> Void
+    /// The account is still signed in while its web data is wiped, so a pending removal is dropped here rather than at the identity change.
+    let onSignOutStarted: @MainActor () -> Void
 
     var body: some View {
         PlayerHost(engine: player)
@@ -42,6 +46,9 @@ private struct PlayerHostView: View {
             .onChange(of: session.identity) {
                 InnerTubeClient.resetGuestVisitor()
                 onIdentityChange()
+            }
+            .onChange(of: session.isSigningOut) { _, isSigningOut in
+                if isSigningOut, session.state.isSignedIn { onSignOutStarted() }
             }
             .task(id: PlayerSession(session)) { await startPlayer() }
     }
