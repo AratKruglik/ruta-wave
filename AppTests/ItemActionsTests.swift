@@ -13,6 +13,20 @@ struct ItemActionsTests {
         #expect(actions == [.play, .startRadio, .playNext, .addToQueue, .addToPlaylist, .goToAlbum, .goToArtist, .copyLink, .share])
     }
 
+    @Test(arguments: [
+        ([], []),
+        ([ItemRef(name: "X", browseId: nil)], []),
+        ([ItemRef(name: "A", browseId: "UC_A"), ItemRef(name: "B", browseId: "UC_B")], ["A", "B"]),
+        ([ItemRef(name: "A", browseId: "UC_A"), ItemRef(name: "B", browseId: "UC_B"), ItemRef(name: "A", browseId: "UC_A")], ["A", "B"]),
+        ([ItemRef(name: "A", browseId: "UC_A"), ItemRef(name: "A feat.", browseId: "UC_A")], ["A"]),
+        ([ItemRef(name: "A", browseId: "UC_A"), ItemRef(name: "X", browseId: nil)], ["A"]),
+    ] as [([ItemRef], [String])])
+    func navigableArtistsKeepOnePerPageInOrder(artists: [ItemRef], names: [String]) {
+        let track = Track(videoId: "v3", title: "T", artists: artists)
+        #expect(track.navigableArtists.map(\.name) == names)
+        #expect(ItemActions.actions(for: .track(track), at: .plain).contains(.goToArtist) == !names.isEmpty)
+    }
+
     @Test func artistHasNoQueueActions() {
         let actions = ItemActions.actions(for: .artist(artist), at: .plain)
         #expect(!actions.contains(.playNext) && !actions.contains(.addToQueue))
