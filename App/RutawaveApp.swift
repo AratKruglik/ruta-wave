@@ -209,6 +209,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activationPolicy() == .accessory ? nil : statusMenu?.dockMenu()
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard toasts.hasPendingCommit else { return .terminateNow }
+        Task { [toasts] in
+            let commit = Task { await toasts.commitNow() }
+            let cap = Task {
+                try? await Task.sleep(for: .seconds(2))
+                commit.cancel()
+            }
+            await commit.value
+            cap.cancel()
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         nowPlaying.savePosition()
     }

@@ -44,7 +44,8 @@ struct HistoryScreen: View {
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .loaded(let days):
-            let songs = days.flatMap { $0.entries.map(\.song) }
+            let entries = days.flatMap(\.entries)
+            let songs = entries.map(\.song)
             let order = TrackSelection.distinctKeys(songs.map(\.rowKey))
             let firstIndices = days.reduce(into: [0]) { $0.append($0.last! + $1.entries.count) }
             ScrollViewReader { proxy in
@@ -62,7 +63,7 @@ struct HistoryScreen: View {
                                     TrackRow(
                                         song: entry.song, density: .detailed, selection: $selection.row(for: entry.song, key: key, order: order),
                                         place: entry.feedbackToken == nil ? .plain : .historyRow,
-                                        onAction: { if $0 == .removeFromHistory { model.remove(entry) } })
+                                        onAction: { if $0 == .removeFromHistory { model.remove([entry]) } })
                                         .id(TrackRowID(key: key))
                                 }
                             }
@@ -70,7 +71,12 @@ struct HistoryScreen: View {
                     }
                     .padding(padding)
                 }
-                .trackSelection($selection, songs: songs, keys: order, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
+                .trackSelection(
+                    $selection, songs: songs, keys: order,
+                    onRemove: { keys in model.remove(keys.compactMap { order.firstIndex(of: $0) }.map { entries[$0] }) },
+                    removeHelp: "Remove from history",
+                    canRemove: zip(order, entries).contains { selection.contains($0.0) && $0.1.feedbackToken != nil },
+                    scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
             }
         }
     }

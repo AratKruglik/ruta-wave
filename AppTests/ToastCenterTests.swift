@@ -83,4 +83,48 @@ struct ToastCenterTests {
         #expect(runs == 0)
         #expect(center.toast == nil)
     }
+
+    @Test func commitRunsOnceWhenTheToastTimesOut() async {
+        let center = ToastCenter { _ in }
+        var runs = 0
+        center.show("Done", undo: {}, commit: { runs += 1 })
+        await center.dismissal?.value
+        await Task.yield()
+        #expect(runs == 1)
+        #expect(center.toast == nil)
+    }
+
+    @Test func commitRunsWhenAnotherToastReplacesIt() async {
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        var runs = 0
+        center.show("Done", undo: {}, commit: { runs += 1 })
+        center.show("Other")
+        await Task.yield()
+        #expect(runs == 1)
+        center.reset()
+    }
+
+    @Test func commitIsDroppedByUndoAndReset() async {
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        var runs = 0
+        center.show("One", undo: {}, commit: { runs += 1 })
+        center.undo()
+        center.show("Two", undo: {}, commit: { runs += 1 })
+        center.reset()
+        center.show("Three")
+        await Task.yield()
+        #expect(runs == 0)
+        center.reset()
+    }
+
+    @Test func commitNowAwaitsTheCommitAndClearsTheToast() async {
+        let center = ToastCenter { _ in try? await Task.sleep(for: .seconds(60)) }
+        var runs = 0
+        center.show("Done", undo: {}, commit: { runs += 1 })
+        #expect(center.hasPendingCommit)
+        await center.commitNow()
+        #expect(runs == 1)
+        #expect(center.toast == nil)
+        #expect(!center.hasPendingCommit)
+    }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct Toast {
     let message: LocalizedStringResource
     let undo: (@MainActor () -> Void)?
+    var commit: (@MainActor () async -> Void)?
 }
 
 @MainActor @Observable
@@ -19,10 +20,22 @@ final class ToastCenter {
 
     var message: LocalizedStringResource? { toast?.message }
 
+    var hasPendingCommit: Bool { toast?.commit != nil }
+
     /// A new toast replaces the visible one together with its Undo, so only the latest action can be undone.
-    func show(_ message: LocalizedStringResource, undo: (@MainActor () -> Void)? = nil) {
-        toast = Toast(message: message, undo: undo)
+    /// `commit` is the action Undo would cancel: it runs when the toast closes any way but Undo or `reset()`, including replacement by another toast.
+    func show(_ message: LocalizedStringResource, undo: (@MainActor () -> Void)? = nil, commit: (@MainActor () async -> Void)? = nil) {
+        let replaced = toast?.commit
+        toast = Toast(message: message, undo: undo, commit: commit)
         scheduleDismissal()
+        run(replaced)
+    }
+
+    /// Closes the toast and awaits its commit, for quitting while a removal is still pending.
+    func commitNow() async {
+        let commit = toast?.commit
+        reset()
+        await commit?()
     }
 
     /// Pointer or keyboard focus on the toast pauses dismissal; releasing restarts the full duration.
@@ -39,8 +52,16 @@ final class ToastCenter {
         dismissal = Task { [weak self, sleep] in
             await sleep(duration)
             guard !Task.isCancelled else { return }
-            self?.toast = nil
+            guard let self else { return }
+            let commit = self.toast?.commit
+            self.toast = nil
+            run(commit)
         }
+    }
+
+    private func run(_ commit: (@MainActor () async -> Void)?) {
+        guard let commit else { return }
+        Task { await commit() }
     }
 
     func undo() {

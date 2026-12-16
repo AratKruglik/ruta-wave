@@ -275,7 +275,7 @@ account popover. **[decision]**
 
 **Actions:** section chip switches the list and is remembered; sort changes the
 order (server-side when the response offers it, otherwise locally); paging by
-`continuation`; History rows have "Remove from history" in the context menu.
+`continuation`; History rows have "Remove from history" in the context menu, and selected rows can be removed from the selection bar or with ⌫; the removal is sent when its Undo toast closes.
 
 **States:** empty section → an illustration-free message with a hint, e.g.
 "Songs you like appear here"; error → **Retry**.
@@ -581,7 +581,7 @@ One at a time; a new one replaces the old.
 | ⇧↑ / ⇧↓ | extend the selection from its anchor |
 | ⌘A | select all rows of the list |
 | ⌥⌘↑ / ⌥⌘↓ | move the selected rows up / down in an own playlist or the queue (⌥⌘↓ is also mute; the list's own command wins only where rows can move) |
-| ⌫ | remove selected rows (queue, own playlist) |
+| ⌫ | remove selected rows (queue, own playlist, History) |
 | Esc | close dropdown / player page / selection |
 
 All shortcuts appear in the app menu (stage 5.2), except the focus-dependent Space, Return, ↑ / ↓, ⌫ and Esc, which act on the focused control and stay in the window's key handling.

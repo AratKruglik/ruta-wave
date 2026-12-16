@@ -1,4 +1,5 @@
 import Catalog
+import Foundation
 import Library
 import SharedKernel
 import Testing
@@ -29,10 +30,31 @@ private func waitUntil(_ condition: () -> Bool) async -> Bool {
     return condition()
 }
 
+private final class BatchLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var batches: [[String]] = []
+    func record(_ tokens: [String]) { lock.withLock { batches.append(tokens) } }
+    var all: [[String]] { lock.withLock { batches } }
+}
+
+@MainActor
+private final class Gate {
+    var isOpen = false
+    private(set) var toasts: ToastCenter!
+
+    init() {
+        toasts = ToastCenter { [weak self] _ in
+            while self?.isOpen == false, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+    }
+
+    func close() { isOpen = true }
+}
+
 @MainActor
 struct HistoryModelTests {
     private func loaded(
-        feedback: @escaping @Sendable (String) async throws -> Void = { _ in },
+        feedback: @escaping @Sendable ([String]) async throws -> Void = { _ in },
         toasts: ToastCenter = ToastCenter()
     ) async -> HistoryModel {
         var loader = LibraryLoader.stub
@@ -84,80 +106,140 @@ struct HistoryModelTests {
         #expect(days(retried).count == 1)
     }
 
-    @Test func removalIsOptimisticAndSendsTheToken() async {
-        let sent = CallLog()
-        let model = await loaded(feedback: { token in sent.record(token) })
-        model.remove(entry("a"))
+    @Test func removalHidesRowsAtOnceAndSendsOneRequestWhenTheToastCloses() async {
+        let gate = Gate()
+        let sent = BatchLog()
+        let model = await loaded(feedback: { sent.record($0) }, toasts: gate.toasts)
+        model.remove([entry("a"), entry("d")])
+        #expect(days(model).map { $0.entries.map(\.song.videoId) } == [["b", "c"]])
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(sent.all.isEmpty)
+        gate.close()
+        #expect(await waitUntil { sent.all == [["tok-a", "tok-d"]] })
+    }
+
+    @Test func undoRestoresRowsAcrossDaysAndSendsNothing() async {
+        let gate = Gate()
+        let sent = BatchLog()
+        let model = await loaded(feedback: { sent.record($0) }, toasts: gate.toasts)
+        model.remove([entry("a"), entry("d")])
+        gate.toasts.undo()
+        #expect(days(model).map { $0.entries.map(\.song.videoId) } == [["a", "b", "c"], ["d"]])
+        gate.close()
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(sent.all.isEmpty)
+    }
+
+    @Test func aMixedSelectionSkipsRowsWithoutATokenAndCountsTheRest() async {
+        let gate = Gate()
+        let model = await loaded(toasts: gate.toasts)
+        model.remove([entry("a"), entry("c", token: nil)])
+        #expect(String(localized: gate.toasts.message!) == "Removed from history")
         #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
-        #expect(await waitUntil { sent.all == ["tok-a"] })
     }
 
-    @Test func removingTheLastRowOfADayDropsTheHeader() async {
-        let model = await loaded()
-        model.remove(entry("d"))
-        #expect(days(model).map(\.title) == ["Today"])
-    }
-
-    @Test func removingEverythingShowsTheEmptyState() async {
-        var loader = LibraryLoader.stub
-        loader.history = { [HistoryDay(title: "Today", entries: [entry("a")])] }
-        let model = makeModel(loader)
-        await model.load()
-        model.remove(entry("a"))
-        guard case .empty = model.state else { Issue.record("expected empty"); return }
-    }
-
-    @Test func aFailureRestoresTheRowInPlaceWithAToast() async {
+    @Test func aSelectionWithoutTokensShowsNoToastAndSendsNothing() async {
+        let sent = BatchLog()
         let toasts = ToastCenter()
-        let model = await loaded(feedback: { _ in throw Failure() }, toasts: toasts)
-        model.remove(entry("b"))
-        #expect(await waitUntil { toasts.message != nil })
-        #expect(days(model)[0].entries.map(\.song.videoId) == ["a", "b", "c"])
-    }
-
-    @Test func aFailureRestoresADroppedDayAtItsPosition() async {
-        let toasts = ToastCenter()
-        let model = await loaded(feedback: { _ in throw Failure() }, toasts: toasts)
-        model.remove(entry("d"))
-        #expect(await waitUntil { toasts.message != nil })
-        #expect(days(model).map(\.title) == ["Today", "Yesterday"])
-        #expect(days(model)[1].entries.map(\.song.videoId) == ["d"])
-    }
-
-    @Test func aRowWithoutATokenIsNotRemovable() async {
-        let sent = CallLog()
-        let model = await loaded(feedback: { token in sent.record(token) })
-        model.remove(entry("c", token: nil))
+        let model = await loaded(feedback: { sent.record($0) }, toasts: toasts)
+        model.remove([entry("c", token: nil)])
+        #expect(toasts.toast == nil)
         #expect(days(model)[0].entries.count == 3)
         #expect(sent.all.isEmpty)
     }
 
-    @Test func theSameRowIsNotSentTwiceWhilePending() async {
-        let sent = CallLog()
-        let model = await loaded(feedback: { token in
-            sent.record(token)
-            try await Task.sleep(for: .milliseconds(30))
-        })
-        model.remove(entry("a"))
-        model.remove(entry("a"))
+    @Test func aSecondRemovalSendsTheFirstAtOnce() async {
+        let gate = Gate()
+        let sent = BatchLog()
+        let model = await loaded(feedback: { sent.record($0) }, toasts: gate.toasts)
+        model.remove([entry("a")])
+        model.remove([entry("b")])
+        #expect(await waitUntil { sent.all == [["tok-a"]] })
+        gate.close()
+        #expect(await waitUntil { sent.all == [["tok-a"], ["tok-b"]] })
+    }
+
+    @Test func aFailureBringsEveryRowOfItsBatchBackWithOneToast() async {
+        let toasts = ToastCenter { duration in
+            if duration != Motion.toastActionDuration { try? await Task.sleep(for: .seconds(60)) }
+        }
+        let model = await loaded(feedback: { _ in throw Failure() }, toasts: toasts)
+        model.remove([entry("b"), entry("d")])
+        #expect(await waitUntil { days(model).count == 2 })
+        #expect(days(model).map { $0.entries.map(\.song.videoId) } == [["a", "b", "c"], ["d"]])
+        #expect(toasts.message != nil)
+    }
+
+    @Test func aFailureToastSendsANewerPendingBatchAndKeepsItsRowsHidden() async {
+        let gate = Gate()
+        let sent = BatchLog()
+        let model = await loaded(feedback: { tokens in
+            sent.record(tokens)
+            if tokens == ["tok-a"] { throw Failure() }
+        }, toasts: gate.toasts)
+        model.remove([entry("a")])
+        model.remove([entry("b")])
+        #expect(await waitUntil { sent.all == [["tok-a"], ["tok-b"]] })
+        #expect(days(model)[0].entries.map(\.song.videoId) == ["a", "c"])
+        #expect(String(localized: gate.toasts.message!) == "Couldn't remove from history")
+    }
+
+    @Test func aReloadWhilePendingKeepsTheRowsHidden() async {
+        let gate = Gate()
+        let model = await loaded(toasts: gate.toasts)
+        model.remove([entry("a")])
+        model.retry()
+        await model.load()
+        #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
+    }
+
+    @Test func removingEverythingShowsTheEmptyStateAndUndoRestoresTheDay() async {
+        let gate = Gate()
+        var loader = LibraryLoader.stub
+        loader.history = { [HistoryDay(title: "Today", entries: [entry("a")])] }
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        model.remove([entry("a")])
+        guard case .empty = model.state else { Issue.record("expected empty"); return }
+        gate.toasts.undo()
+        #expect(days(model).map(\.title) == ["Today"])
+    }
+
+    @Test func aSentRowIsNotSentTwice() async {
+        let sent = BatchLog()
+        let toasts = ToastCenter { _ in }
+        let model = await loaded(feedback: { sent.record($0) }, toasts: toasts)
+        model.remove([entry("a")])
         #expect(await waitUntil { sent.all.count == 1 })
-        try? await Task.sleep(for: .milliseconds(50))
+        model.remove([entry("a")])
+        try? await Task.sleep(for: .milliseconds(30))
         #expect(sent.all.count == 1)
+        #expect(toasts.toast == nil)
+    }
+
+    @Test func anIdentityChangeWhileARemovalIsPendingSendsNothing() async {
+        let gate = Gate()
+        let sent = BatchLog()
+        let model = await loaded(feedback: { sent.record($0) }, toasts: gate.toasts)
+        model.remove([entry("a")])
+        model.cancelInFlight()
+        gate.close()
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(sent.all.isEmpty)
+        model.remove([entry("b")])
+        #expect(gate.toasts.toast == nil)
     }
 
     @Test func anIdentityChangeWhileAFailureIsPendingAppliesNothing() async {
-        let toasts = ToastCenter()
+        let toasts = ToastCenter { _ in }
         let model = await loaded(feedback: { _ in
             try await Task.sleep(for: .milliseconds(30))
             throw Failure()
         }, toasts: toasts)
-        model.remove(entry("a"))
+        model.remove([entry("a")])
         model.cancelInFlight()
         try? await Task.sleep(for: .milliseconds(80))
         #expect(toasts.message == nil)
-        #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
-        model.remove(entry("b"))
-        #expect(days(model)[0].entries.count == 2)
     }
 
     @Test func aRetiredModelDoesNotLoad() async {
