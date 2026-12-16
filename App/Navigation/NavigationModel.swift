@@ -9,7 +9,13 @@ enum PlayerPageTab: CaseIterable, Hashable {
 @MainActor @Observable
 final class NavigationModel {
     private(set) var selection: SidebarSection = .home
-    var isPlayerPagePresented = false
+    var isPlayerPagePresented = false {
+        didSet { if !isPlayerPagePresented { fullScreenPlayerReturn = nil } }
+    }
+    /// The page state Full Screen Player restores on leaving; nil while the mode is off.
+    private var fullScreenPlayerReturn: (isPresented: Bool, tab: PlayerPageTab)?
+    /// Bumped whenever the window should follow `isFullScreenPlayer` into or out of native full screen.
+    private(set) var fullScreenRequests = 0
     /// Kept for the window's session only; not part of `Snapshot`.
     var playerPageTab: PlayerPageTab = .upNext
     private(set) var scrollToTopRequests: [SidebarSection: Int] = [:]
@@ -149,6 +155,27 @@ final class NavigationModel {
             playerPageTab = tab
             isPlayerPagePresented = true
         }
+    }
+
+    var isFullScreenPlayer: Bool { fullScreenPlayerReturn != nil }
+
+    func toggleFullScreenPlayer() {
+        if isFullScreenPlayer {
+            leaveFullScreenPlayer()
+        } else {
+            fullScreenPlayerReturn = (isPlayerPagePresented, playerPageTab)
+            isPlayerPagePresented = true
+            fullScreenRequests += 1
+        }
+    }
+
+    func leaveFullScreenPlayer() {
+        guard let saved = fullScreenPlayerReturn else { return }
+        // Cleared first so the restore below is not read as the page closing another way.
+        fullScreenPlayerReturn = nil
+        playerPageTab = saved.tab
+        isPlayerPagePresented = saved.isPresented
+        fullScreenRequests += 1
     }
 
     var isEditingText: Bool { isSearchFocused || isFilterFocused }

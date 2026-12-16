@@ -507,3 +507,92 @@ struct StartingPageTests {
         #expect(model.isEditingText)
     }
 }
+
+@MainActor
+struct FullScreenPlayerTests {
+    @Test func enterOpensThePageAndLeaveClosesItAgain() {
+        let model = NavigationModel()
+        model.toggleFullScreenPlayer()
+        #expect(model.isFullScreenPlayer)
+        #expect(model.isPlayerPagePresented)
+        model.toggleFullScreenPlayer()
+        #expect(!model.isFullScreenPlayer)
+        #expect(!model.isPlayerPagePresented)
+        #expect(model.fullScreenRequests == 2)
+    }
+
+    @Test func leaveRestoresTheOpenTab() {
+        let model = NavigationModel()
+        model.togglePlayerPage(.lyrics)
+        model.toggleFullScreenPlayer()
+        model.playerPageTab = .upNext
+        model.leaveFullScreenPlayer()
+        #expect(model.isPlayerPagePresented)
+        #expect(model.playerPageTab == .lyrics)
+        #expect(!model.isFullScreenPlayer)
+    }
+
+    @Test func closingThePageEndsTheModeWithoutARequestOrRestore() {
+        let model = NavigationModel()
+        model.togglePlayerPage(.lyrics)
+        model.toggleFullScreenPlayer()
+        model.playerPageTab = .related
+        model.isPlayerPagePresented = false
+        #expect(!model.isFullScreenPlayer)
+        #expect(model.playerPageTab == .related)
+        #expect(model.fullScreenRequests == 1)
+    }
+
+    @Test func otherNavigationEndsTheMode() {
+        let actions: [(NavigationModel) -> Void] = [
+            { $0.select(.library) }, { $0.push(.playlist(browseId: "VLPL1")) }, { $0.back() },
+            { $0.showCurrentTrack(source: nil) }, { $0.requestFind() },
+        ]
+        for action in actions {
+            let model = NavigationModel()
+            model.toggleFullScreenPlayer()
+            action(model)
+            #expect(!model.isFullScreenPlayer)
+        }
+    }
+
+    @Test func leaveIsIdempotentAndANoOpWhileOff() {
+        let model = NavigationModel()
+        model.leaveFullScreenPlayer()
+        #expect(model.fullScreenRequests == 0)
+        model.toggleFullScreenPlayer()
+        model.leaveFullScreenPlayer()
+        model.leaveFullScreenPlayer()
+        #expect(model.fullScreenRequests == 2)
+    }
+
+    @Test func switchingTabsKeepsTheMode() {
+        let model = NavigationModel()
+        model.toggleFullScreenPlayer()
+        model.togglePlayerPage(.lyrics)
+        #expect(model.isFullScreenPlayer)
+    }
+
+    @Test func aNewModeRecordsTheCurrentState() {
+        let model = NavigationModel()
+        model.toggleFullScreenPlayer()
+        model.isPlayerPagePresented = false
+        model.togglePlayerPage(.related)
+        model.toggleFullScreenPlayer()
+        model.leaveFullScreenPlayer()
+        #expect(model.isPlayerPagePresented)
+        #expect(model.playerPageTab == .related)
+    }
+
+    @Test func enteringAndLeavingKeepsTheNavigationState() {
+        let model = NavigationModel()
+        model.select(.library)
+        model.push(.playlist(browseId: "VLPL1"))
+        model.back()
+        model.toggleFullScreenPlayer()
+        model.leaveFullScreenPlayer()
+        #expect(model.selection == .library)
+        #expect(model.path(for: .library).isEmpty)
+        #expect(model.canGoForward)
+    }
+}
