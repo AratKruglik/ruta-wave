@@ -269,6 +269,22 @@ struct HistoryModelTests {
         #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
     }
 
+    @Test func commandZUndoesAPendingRemovalButNotASentOne() async {
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let gate = Gate()
+        gate.toasts.attach(manager)
+        let sent = BatchLog()
+        let model = await loaded(feedback: { sent.record($0) }, toasts: gate.toasts)
+        model.remove([entry("a")])
+        manager.undo()
+        #expect(days(model)[0].entries.map(\.song.videoId) == ["a", "b", "c"])
+        model.remove([entry("b")])
+        gate.close()
+        #expect(await waitUntil { sent.all == [["tok-b"]] })
+        #expect(!manager.canUndo)
+    }
+
     @Test func aRetiredModelDoesNotLoad() async {
         var loader = LibraryLoader.stub
         loader.history = { [HistoryDay(title: "Today", entries: [entry("a")])] }

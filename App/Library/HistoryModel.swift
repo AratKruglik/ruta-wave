@@ -2,6 +2,7 @@ import Foundation
 import InnerTube
 import Library
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class HistoryModel {
@@ -77,7 +78,11 @@ final class HistoryModel {
         let captured = generation
         toasts.show(
             tokens.count == 1 ? "Removed from history" : "Removed \(tokens.count) from history",
-            undo: { [weak self] in self?.hidden.subtract(tokens) },
+            undoName: "Remove from History", owner: self,
+            undo: UndoStep { [weak self] in
+                self?.hidden.subtract(tokens)
+                return nil
+            },
             commit: { await self.send(tokens, generation: captured) })
     }
 
