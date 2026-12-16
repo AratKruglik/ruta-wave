@@ -283,6 +283,29 @@ struct SidebarModelTests {
         #expect(await task.value == .discarded)
     }
 
+    /// On an account change the toasts reset before the sidebar does; an add landing in between must stay silent.
+    @Test(arguments: [false, true]) func addFinishingAfterToastResetShowsNothing(fails: Bool) async {
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VL1", title: "Mix")] }
+        loader.edit = { _, _ in
+            try await Task.sleep(for: .milliseconds(40))
+            if fails { throw URLError(.badServerResponse) }
+            return [AddedPlaylistRow(videoId: "a", setVideoId: "s1")]
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        let task = Task { await model.add(videoIds: ["a"], to: "VL1") }
+        try? await Task.sleep(for: .milliseconds(10))
+        toasts.reset()
+        await task.value
+        #expect(toasts.toast == nil)
+        #expect(!manager.canUndo)
+    }
+
     @Test func addSendsOneBatchedEditAndUndoRemovesTheAddedRows() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub

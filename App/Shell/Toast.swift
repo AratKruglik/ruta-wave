@@ -20,6 +20,8 @@ final class ToastCenter {
     @ObservationIgnored private var entryCounter = 0
     /// The newest registration made by `show`; only that entry can be undone from the toast without skipping others.
     @ObservationIgnored private var top: (entry: Int, owner: ObjectIdentifier)?
+    /// Bumped by `reset()`. A request that awaits captures it first, and stays silent if an account change came in between.
+    @ObservationIgnored private(set) var epoch = 0
 
     init(sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.sleep = sleep
@@ -123,6 +125,7 @@ final class ToastCenter {
         hide()
         manager?.removeAllActions()
         top = nil
+        epoch += 1
     }
 }
 

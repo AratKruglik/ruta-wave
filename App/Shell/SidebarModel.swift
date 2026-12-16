@@ -110,10 +110,12 @@ final class SidebarModel {
     func add(videoIds: [VideoID], to browseId: String) async {
         guard !videoIds.isEmpty, isSignedIn() else { return }
         let captured = generation
+        // `toasts.reset()` runs before `reset()` here on an account change, so the generation alone misses that window.
+        let epoch = toasts.epoch
         let title = playlistTitle(browseId)
         do {
             let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
-            guard generation == captured else { return }
+            guard generation == captured, toasts.epoch == epoch else { return }
             ownership[browseId] = true
             guard !added.isEmpty else {
                 toasts.show("Already in \(title)")
@@ -123,7 +125,7 @@ final class SidebarModel {
                 "Added to \(title)", undoName: "Add to Playlist", owner: self,
                 undo: addStep(rows: Task { added }, videoIds: videoIds, to: browseId, generation: captured))
         } catch {
-            guard generation == captured else { return }
+            guard generation == captured, toasts.epoch == epoch else { return }
             toasts.show("Couldn't add to \(title)")
         }
     }
