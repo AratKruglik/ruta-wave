@@ -74,11 +74,11 @@ struct RootView: View {
             _browse = State(initialValue: BrowseStore(
                 loader: PreviewFixtures.browseLoader(.guest), searchLoader: PreviewFixtures.searchLoader(.all),
                 entityLoader: PreviewFixtures.entityLoader(.playlist), libraryLoader: PreviewFixtures.libraryLoader(.playlists),
-                toasts: toasts, isSignedIn: { false }, preferences: preferences))
+                toasts: toasts, isSignedIn: { false }, pageId: { nil }, preferences: preferences))
             _trackTabs = State(initialValue: TrackTabsModel(loader: PreviewFixtures.trackTabsLoader()))
             _sidebar = State(initialValue: SidebarModel(loader: PreviewFixtures.sidebarLoader(.guest), isSignedIn: { false }, toasts: toasts))
             _searchField = State(initialValue: SearchFieldModel(
-                loader: PreviewFixtures.searchLoader(.all), isSignedIn: { false }, toasts: toasts))
+                loader: PreviewFixtures.searchLoader(.all), isSignedIn: { false }, pageId: { nil }, toasts: toasts))
             return
         }
         #endif
@@ -97,12 +97,12 @@ struct RootView: View {
         let searchLoader = SearchLoader.live(catalog: client, editing: client)
         _browse = State(initialValue: BrowseStore(
             loader: .live(client), searchLoader: searchLoader, entityLoader: .live(catalog: client, editing: client), libraryLoader: .live(library: client, editing: client),
-            toasts: toasts, isSignedIn: { session.state.isSignedIn }))
+            toasts: toasts, isSignedIn: { session.state.isSignedIn }, pageId: { session.channel?.pageId }))
         _trackTabs = State(initialValue: TrackTabsModel(loader: .live(lyrics: client, catalog: client)))
         _sidebar = State(initialValue: SidebarModel(
             loader: .live(library: client, editing: client, catalog: client), isSignedIn: { session.state.isSignedIn }, toasts: toasts))
         _searchField = State(initialValue: SearchFieldModel(
-            loader: searchLoader, isSignedIn: { session.state.isSignedIn }, toasts: toasts))
+            loader: searchLoader, isSignedIn: { session.state.isSignedIn }, pageId: { session.channel?.pageId }, toasts: toasts))
     }
 
     var body: some View {

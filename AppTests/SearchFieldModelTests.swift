@@ -30,12 +30,12 @@ private func makeModel(
                 return try await suggestions(input)
             },
             search: { _, _ in throw Failure() }, more: { _ in throw Failure() },
-            feedback: { token in
+            feedback: { token, _ in
                 recorder.record(token: token)
                 try await feedback(token)
             },
             subscribe: { _, _ in }),
-        isSignedIn: { isSignedIn }, toasts: toasts, sleep: { _ in })
+        isSignedIn: { isSignedIn }, pageId: { nil }, toasts: toasts, sleep: { _ in })
 }
 
 @MainActor

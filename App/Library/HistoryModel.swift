@@ -1,4 +1,5 @@
 import Foundation
+import InnerTube
 import Library
 import Observation
 
@@ -25,15 +26,18 @@ final class HistoryModel {
 
     @ObservationIgnored private let loader: LibraryLoader
     @ObservationIgnored private let toasts: ToastCenter
+    /// The channel this model's tokens were fetched under; `nil` is the personal profile.
+    @ObservationIgnored private let pageId: String?
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
     @ObservationIgnored private var loadedAttempt: Int?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var isRetired = false
 
-    init(loader: LibraryLoader, toasts: ToastCenter) {
+    init(loader: LibraryLoader, toasts: ToastCenter, pageId: String?) {
         self.loader = loader
         self.toasts = toasts
+        self.pageId = pageId
     }
 
     var loadKey: Int { attempt }
@@ -64,7 +68,7 @@ final class HistoryModel {
         if case .failed = loadState { attempt += 1 } else if lastLoadFailed { attempt += 1 }
     }
 
-    /// Hides the rows at once and sends one request when the toast closes; Undo drops it. The tokens reach the server only under the session current when the client call starts, and an account switch passes through signed-out and a channel switch retires this model, so they never go out with another account or channel.
+    /// Hides the rows at once and sends one request when the toast closes; Undo drops it. The client refuses the request when the session is no longer the channel this model was made for, and an account switch passes through signed-out, so the tokens never go out with another account or channel.
     func remove(_ entries: [HistoryEntry]) {
         guard !isRetired else { return }
         let tokens = entries.compactMap(\.feedbackToken).filter { !hidden.contains($0) }
@@ -80,7 +84,13 @@ final class HistoryModel {
     private func send(_ tokens: [String], generation captured: Int) async {
         guard !isRetired, generation == captured else { return }
         var failed = false
-        do { try await loader.feedback(tokens) } catch { failed = true }
+        do {
+            try await loader.feedback(tokens, pageId)
+        } catch InnerTubeError.identityChanged {
+            return
+        } catch {
+            failed = true
+        }
         guard !isRetired, generation == captured, failed else { return }
         hidden.subtract(tokens)
         toasts.show("Couldn't remove from history")

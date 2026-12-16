@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import InnerTube
 import Library
 import SharedKernel
 import Testing
@@ -12,8 +13,8 @@ private func entry(_ id: String, token: String? = "tok") -> HistoryEntry {
 }
 
 @MainActor
-private func makeModel(_ loader: LibraryLoader, toasts: ToastCenter = ToastCenter()) -> HistoryModel {
-    HistoryModel(loader: loader, toasts: toasts)
+private func makeModel(_ loader: LibraryLoader, toasts: ToastCenter = ToastCenter(), pageId: String? = nil) -> HistoryModel {
+    HistoryModel(loader: loader, toasts: toasts, pageId: pageId)
 }
 
 @MainActor
@@ -55,7 +56,9 @@ private final class Gate {
 struct HistoryModelTests {
     private func loaded(
         feedback: @escaping @Sendable ([String]) async throws -> Void = { _ in },
-        toasts: ToastCenter = ToastCenter()
+        toasts: ToastCenter = ToastCenter(),
+        pageId: String? = nil,
+        sentPageIds: BatchLog? = nil
     ) async -> HistoryModel {
         var loader = LibraryLoader.stub
         loader.history = {
@@ -63,8 +66,11 @@ struct HistoryModelTests {
              HistoryDay(title: "Yesterday", entries: [entry("d")]),
              HistoryDay(title: "Empty", entries: [])]
         }
-        loader.feedback = feedback
-        let model = makeModel(loader, toasts: toasts)
+        loader.feedback = { tokens, pageId in
+            sentPageIds?.record([pageId ?? "personal"])
+            try await feedback(tokens)
+        }
+        let model = makeModel(loader, toasts: toasts, pageId: pageId)
         await model.load()
         return model
     }
@@ -240,6 +246,27 @@ struct HistoryModelTests {
         model.cancelInFlight()
         try? await Task.sleep(for: .milliseconds(80))
         #expect(toasts.message == nil)
+    }
+
+    @Test func theRequestCarriesTheChannelTheModelWasMadeFor() async {
+        let pageIds = BatchLog()
+        let model = await loaded(toasts: ToastCenter { _ in }, pageId: "123", sentPageIds: pageIds)
+        model.remove([entry("a")])
+        #expect(await waitUntil { pageIds.all == [["123"]] })
+    }
+
+    @Test func aRequestRefusedForAnotherChannelKeepsTheRowsHiddenWithoutAToast() async {
+        let sent = BatchLog()
+        let toasts = ToastCenter { _ in }
+        let model = await loaded(feedback: { tokens in
+            sent.record(tokens)
+            throw InnerTubeError.identityChanged
+        }, toasts: toasts)
+        model.remove([entry("a")])
+        #expect(await waitUntil { sent.all.count == 1 })
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(toasts.toast == nil)
+        #expect(days(model)[0].entries.map(\.song.videoId) == ["b", "c"])
     }
 
     @Test func aRetiredModelDoesNotLoad() async {

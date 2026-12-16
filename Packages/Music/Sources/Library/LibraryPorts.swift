@@ -32,6 +32,7 @@ public protocol LibraryEditing: Sendable {
     /// All edits go in one request, in order. The result lists the rows an `.add` created.
     func editPlaylist(_ playlistId: String, _ edits: [PlaylistEdit]) async throws -> [AddedPlaylistRow]
     func setSubscribed(_ subscribed: Bool, channelId: ChannelID) async throws
-    /// Removes history or search-history entries. Tokens are bound to the account that fetched them.
-    func sendFeedback(_ tokens: [String]) async throws
+    /// Removes history or search-history entries. Tokens are bound to the identity that fetched them:
+    /// `pageId` is that channel, `nil` the personal profile; nothing is sent when the session acts as another one.
+    func sendFeedback(_ tokens: [String], pageId: String?) async throws
 }

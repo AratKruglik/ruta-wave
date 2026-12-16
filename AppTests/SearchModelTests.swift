@@ -24,7 +24,7 @@ extension SearchLoader {
         suggestions: { _ in SearchSuggestions() },
         search: { _, _ in SearchResults(chips: [], topResult: nil, items: Page(items: [], continuation: nil), correction: nil) },
         more: { _ in Page(items: [], continuation: nil) },
-        feedback: { _ in },
+        feedback: { _, _ in },
         subscribe: { _, _ in })
 }
 
@@ -64,7 +64,7 @@ private func loader(
             calls.record(token: token)
             return try await more(token)
         },
-        feedback: { _ in },
+        feedback: { _, _ in },
         subscribe: { id, subscribed in
             calls.record(subscription: "\(id) \(subscribed)")
             try await subscribe(id, subscribed)
@@ -306,7 +306,7 @@ struct SearchModelTests {
         let store = BrowseStore(
             loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
             searchLoader: loader(Calls(), search: { _, _ in results([song("a")], chips: allChips) }), entityLoader: .stub,
-            libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
+            libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false }, pageId: { nil })
         let first = store.searchModel(for: .search(query: "q", filter: nil))
         await first?.load()
         let second = store.searchModel(for: .search(query: "q", filter: allChips[0].searchParams))

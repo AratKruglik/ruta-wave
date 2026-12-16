@@ -153,7 +153,7 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
 
     @Test func feedbackSendsTokens() async throws {
         let script = Script([try .fixture("feedback")])
-        try await script.client(credentials).sendFeedback(["PLACEHOLDER_FEEDBACK_1", "PLACEHOLDER_FEEDBACK_2"])
+        try await script.client(credentials).sendFeedback(["PLACEHOLDER_FEEDBACK_1", "PLACEHOLDER_FEEDBACK_2"], pageId: nil)
         #expect(script.requests[0].url?.path == "/youtubei/v1/feedback")
         #expect(try body(script.requests[0])["feedbackTokens"]?.array?.compactMap(\.string) == ["PLACEHOLDER_FEEDBACK_1", "PLACEHOLDER_FEEDBACK_2"])
     }
@@ -161,14 +161,30 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
     @Test(arguments: [#"{"feedbackResponses":[{"isProcessed":false}]}"#, #"{"feedbackResponses":[]}"#, "{}"])
     func unprocessedFeedbackIsUnexpected(json: String) async {
         let script = Script([ok(json)])
-        await #expect(throws: InnerTubeError.unexpectedResponse) { try await script.client(credentials).sendFeedback(["t"]) }
+        await #expect(throws: InnerTubeError.unexpectedResponse) { try await script.client(credentials).sendFeedback(["t"], pageId: nil) }
     }
 
     @Test(arguments: [[], [""], ["t", ""]])
     func invalidFeedbackSendsNothing(tokens: [String]) async {
         let script = Script([ok()])
-        await #expect(throws: InnerTubeError.invalidArgument) { try await script.client(credentials).sendFeedback(tokens) }
+        await #expect(throws: InnerTubeError.invalidArgument) { try await script.client(credentials).sendFeedback(tokens, pageId: nil) }
         #expect(script.requests.isEmpty)
+    }
+
+    @Test(arguments: [(nil, "123"), ("123", nil), ("123", "456")] as [(String?, String?)])
+    func feedbackForAnotherIdentitySendsNothing(expected: String?, current: String?) async {
+        let script = Script([ok()])
+        let session = Credentials(cookies: credentials.cookies, pageId: current)
+        await #expect(throws: InnerTubeError.identityChanged) {
+            try await script.client(session).sendFeedback(["t"], pageId: expected)
+        }
+        #expect(script.requests.isEmpty)
+    }
+
+    @Test func feedbackForTheCurrentChannelIsSent() async throws {
+        let script = Script([try .fixture("feedback")])
+        try await script.client(Credentials(cookies: credentials.cookies, pageId: "123")).sendFeedback(["t"], pageId: "123")
+        #expect(script.requests[0].value(forHTTPHeaderField: "X-Goog-PageId") == "123")
     }
 
     // Video and channel ids are typed, so only a playlist id can still arrive empty.
@@ -197,7 +213,7 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
             { try await client.deletePlaylist("PLa") },
             { try await client.editPlaylist("PLa", [.rename("t")]) },
             { try await client.setSubscribed(true, channelId: "UCx") },
-            { try await client.sendFeedback(["t"]) },
+            { try await client.sendFeedback(["t"], pageId: nil) },
         ]
     }
 

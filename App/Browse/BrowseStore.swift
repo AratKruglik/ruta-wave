@@ -25,6 +25,8 @@ final class BrowseStore {
     @ObservationIgnored private let libraryLoader: LibraryLoader
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
+    /// The session's channel, read when the identity's models are made; `nil` is the personal profile.
+    @ObservationIgnored private let pageId: @MainActor () -> String?
     @ObservationIgnored private let preferences: Preferences
     // shortcut: route models are kept for the whole identity; prune by live paths if memory shows up in Instruments.
     @ObservationIgnored private var routeModels: [Route: BrowseModel] = [:]
@@ -34,7 +36,8 @@ final class BrowseStore {
 
     init(
         loader: BrowseLoader, searchLoader: SearchLoader, entityLoader: EntityLoader, libraryLoader: LibraryLoader,
-        toasts: ToastCenter, isSignedIn: @escaping @MainActor () -> Bool, preferences: Preferences = Preferences()
+        toasts: ToastCenter, isSignedIn: @escaping @MainActor () -> Bool, pageId: @escaping @MainActor () -> String?,
+        preferences: Preferences = Preferences()
     ) {
         self.loader = loader
         self.searchLoader = searchLoader
@@ -42,11 +45,12 @@ final class BrowseStore {
         self.libraryLoader = libraryLoader
         self.toasts = toasts
         self.isSignedIn = isSignedIn
+        self.pageId = pageId
         self.preferences = preferences
         home = BrowseModel(source: .home(chipParams: nil), loader: loader, preferences: preferences)
         explore = BrowseModel(source: .browse(.explore), loader: loader, preferences: preferences)
         library = LibraryModel(loader: libraryLoader, preferences: preferences)
-        history = HistoryModel(loader: libraryLoader, toasts: toasts)
+        history = HistoryModel(loader: libraryLoader, toasts: toasts, pageId: pageId())
         podcasts = PodcastsModel(loader: libraryLoader)
     }
 
@@ -123,7 +127,7 @@ final class BrowseStore {
         home = makeModel(.home(chipParams: nil))
         explore = makeModel(.browse(.explore))
         library = LibraryModel(loader: libraryLoader, preferences: preferences)
-        history = HistoryModel(loader: libraryLoader, toasts: toasts)
+        history = HistoryModel(loader: libraryLoader, toasts: toasts, pageId: pageId())
         podcasts = PodcastsModel(loader: libraryLoader)
         lastPlaylistChange = nil
     }

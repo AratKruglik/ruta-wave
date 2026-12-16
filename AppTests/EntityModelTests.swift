@@ -535,7 +535,7 @@ struct EntityModelTests {
     @Test func storeCachesResetsAndPropagatesReadiness() {
         let store = BrowseStore(
             loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false }, pageId: { nil })
         let route = Route.album(browseId: "MPREb1")
         let model = store.entityModel(for: route)
         #expect(model != nil)
@@ -550,7 +550,7 @@ struct EntityModelTests {
     @Test func resetBumpsTheStoreGeneration() {
         let store = BrowseStore(
             loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false }, pageId: { nil })
         let before = store.generation
         store.reset()
         #expect(store.generation == before + 1)
@@ -642,7 +642,7 @@ struct EntityModelTests {
     @Test func storeReplacesAndCancelsTheLibraryModelsOnReset() {
         let store = BrowseStore(
             loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
-            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false })
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: .stub, toasts: ToastCenter(), isSignedIn: { false }, pageId: { nil })
         let library = store.library
         let history = store.history
         store.reset()
@@ -656,7 +656,7 @@ struct EntityModelTests {
         let store = BrowseStore(
             loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
             searchLoader: .stub, entityLoader: entityLoader, libraryLoader: .stub, toasts: ToastCenter(),
-            isSignedIn: { true })
+            isSignedIn: { true }, pageId: { nil })
         let route = Route.playlist(browseId: "VLPL1")
         let model = store.entityModel(for: route)
         await model?.load()

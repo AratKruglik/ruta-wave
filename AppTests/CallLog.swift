@@ -14,5 +14,5 @@ extension LibraryLoader {
     static let stub = LibraryLoader(
         page: { _ in throw LibraryStubFailure() }, reload: { _ in throw LibraryStubFailure() }, more: { _ in throw LibraryStubFailure() }, history: { [] },
         episodesForLater: { throw LibraryStubFailure() }, moreEpisodesForLater: { _ in throw LibraryStubFailure() },
-        podcastChannels: { throw LibraryStubFailure() }, morePodcastChannels: { _ in throw LibraryStubFailure() }, feedback: { _ in })
+        podcastChannels: { throw LibraryStubFailure() }, morePodcastChannels: { _ in throw LibraryStubFailure() }, feedback: { _, _ in })
 }
