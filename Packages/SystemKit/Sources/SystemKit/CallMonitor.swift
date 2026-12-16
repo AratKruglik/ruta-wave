@@ -6,7 +6,7 @@ import OSLog
 public struct AudioInputProcess: Sendable, Equatable, Identifiable {
     public let pid: pid_t
     public let bundleId: String?
-    /// False for our own process and for apps on an exception list.
+    /// False for our own process, for processes without a bundle id and for apps on an exception list.
     public let isCall: Bool
     public var id: pid_t { pid }
 }
@@ -35,6 +35,9 @@ struct CallInputSnapshot: Sendable, Equatable {
 }
 
 enum CallRules {
+    /// Consecutive failed process reads before the coarse device signal takes over.
+    static let readFailuresBeforeDeviceFallback = 3
+
     // shortcut: provisional until the debug tool shows what dictation and Siri really report, then replace with those bundle ids.
     static let builtInExceptions = [
         "com.apple.VoiceMemos", "com.apple.Siri", "com.apple.assistantd", "com.apple.corespeechd",
@@ -44,17 +47,23 @@ enum CallRules {
     ]
 
     /// An exception covers its own bundle id and everything under `<id>.`, so a browser's helpers count too.
+    /// A process with no bundle id is a command-line tool or a daemon, not a call app.
     static func isExcluded(_ process: RecordingProcess, ownPID: pid_t, exceptions: [String]) -> Bool {
         if process.pid == ownPID { return true }
-        guard let bundleId = process.bundleId else { return false }
+        guard let bundleId = process.bundleId else { return true }
         return (builtInExceptions + exceptions).contains { bundleId == $0 || bundleId.hasPrefix($0 + ".") }
     }
 
     /// `raw` is nil when nothing can be read; the caller keeps its state then, so an error never ends a call.
-    static func raw(_ snapshot: CallInputSnapshot, ownPID: pid_t, exceptions: [String]) -> (raw: Bool?, signal: CallSignal) {
+    /// `readFailures` counts consecutive snapshots whose process list was read but a process's state was not.
+    static func raw(
+        _ snapshot: CallInputSnapshot, ownPID: pid_t, exceptions: [String], readFailures: Int
+    ) -> (raw: Bool?, signal: CallSignal) {
         if let processes = snapshot.processes, snapshot.listedProcessCount > 0 {
             return (processes.contains { !isExcluded($0, ownPID: ownPID, exceptions: exceptions) }, .process)
         }
+        // A brief read failure is not a reason to treat dictation or any other recorder as a call.
+        if snapshot.listedProcessCount > 0, readFailures < readFailuresBeforeDeviceFallback { return (nil, .process) }
         if let running = snapshot.inputDeviceRunning { return (running, .device) }
         return (nil, .unavailable)
     }
@@ -109,6 +118,7 @@ public final class CallMonitor {
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private var debounce = CallDebounce()
     @ObservationIgnored private var lastRaw = false
+    @ObservationIgnored private var readFailures = 0
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
@@ -153,6 +163,7 @@ public final class CallMonitor {
         source.stop()
         debounce = CallDebounce()
         lastRaw = false
+        readFailures = 0
         needsRefresh = false
         inputProcesses = []
         signal = .unavailable
@@ -180,7 +191,8 @@ public final class CallMonitor {
 
     func apply(_ snapshot: CallInputSnapshot) {
         let ownPID = getpid()
-        let result = CallRules.raw(snapshot, ownPID: ownPID, exceptions: exceptions)
+        readFailures = snapshot.processes == nil && snapshot.listedProcessCount > 0 ? readFailures + 1 : 0
+        let result = CallRules.raw(snapshot, ownPID: ownPID, exceptions: exceptions, readFailures: readFailures)
         let processes = (snapshot.processes ?? []).map {
             AudioInputProcess(
                 pid: $0.pid, bundleId: $0.bundleId,

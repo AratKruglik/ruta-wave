@@ -1,5 +1,5 @@
+import AppKit
 import CoreAudio
-import Foundation
 import OSLog
 
 /// Reads which apps record input from the CoreAudio HAL. Only properties are read: no stream is opened, so there is no
@@ -111,7 +111,7 @@ final class CoreAudioCallInput: CallInputSource {
                 guard let running = uint32(id, kAudioProcessPropertyIsRunningInput) else { failed = true; return nil }
                 guard running == 1 else { return nil }
                 guard let pid = uint32(id, kAudioProcessPropertyPID) else { failed = true; return nil }
-                return RecordingProcess(pid: pid_t(bitPattern: pid), bundleId: bundleId(of: id))
+                return RecordingProcess(pid: pid_t(bitPattern: pid), bundleId: bundleId(of: id, pid: pid_t(bitPattern: pid)))
             }
             // A failed read is not silence: without the process list the device signal decides.
             raw.snapshot.processes = failed ? nil : recording
@@ -162,12 +162,14 @@ final class CoreAudioCallInput: CallInputSource {
     }
 
     @available(macOS 14.2, *)
-    private nonisolated static func bundleId(of process: AudioObjectID) -> String? {
+    private nonisolated static func bundleId(of process: AudioObjectID, pid: pid_t) -> String? {
         var address = address(kAudioProcessPropertyBundleID)
         var value: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value) == noErr else { return nil }
-        let id = value?.takeRetainedValue() as String?
-        return id?.isEmpty == false ? id : nil
+        let id = AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value) == noErr
+            ? value?.takeRetainedValue() as String? : nil
+        if let id, !id.isEmpty { return id }
+        // Ask LaunchServices before a recorder is written off as a tool with no bundle id, which never counts as a call.
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
     }
 }
