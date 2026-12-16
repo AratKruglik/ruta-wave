@@ -24,6 +24,8 @@ private func recording(_ bundleId: String?, pid: pid_t = 100) -> CallInputSnapsh
 
 private let idle = CallInputSnapshot(processes: [], listedProcessCount: 3, inputDeviceRunning: false)
 private let unreadable = CallInputSnapshot(processes: nil, listedProcessCount: 0, inputDeviceRunning: nil)
+/// The process list was read, but one process's input state was not.
+private let failedRead = CallInputSnapshot(processes: nil, listedProcessCount: 5, inputDeviceRunning: true)
 
 struct CallDebounceTests {
     private let t0 = ContinuousClock.Instant.now
@@ -76,23 +78,27 @@ struct CallRulesTests {
         #expect(!excluded("com.google.ChromeBeta"))
     }
 
-    @Test func aProcessWithoutBundleIdCounts() {
-        #expect(!CallRules.isExcluded(RecordingProcess(pid: 8, bundleId: nil), ownPID: 7, exceptions: []))
+    @Test func aProcessWithoutBundleIdIsIgnored() {
+        #expect(CallRules.isExcluded(RecordingProcess(pid: 8, bundleId: nil), ownPID: 7, exceptions: []))
     }
 
     @Test func fallsBackToTheDeviceWhenProcessesAreUnavailable() {
         let noProcesses = CallInputSnapshot(processes: nil, listedProcessCount: 0, inputDeviceRunning: true)
-        #expect(CallRules.raw(noProcesses, ownPID: 1, exceptions: []) == (true, .device))
+        #expect(CallRules.raw(noProcesses, ownPID: 1, exceptions: [], readFailures: 0) == (true, .device))
         let emptyList = CallInputSnapshot(processes: [], listedProcessCount: 0, inputDeviceRunning: true)
-        #expect(CallRules.raw(emptyList, ownPID: 1, exceptions: []).signal == .device)
-        #expect(CallRules.raw(unreadable, ownPID: 1, exceptions: []) == (nil, .unavailable))
-        let failedReads = CallInputSnapshot(processes: nil, listedProcessCount: 5, inputDeviceRunning: true)
-        #expect(CallRules.raw(failedReads, ownPID: 1, exceptions: []) == (true, .device))
+        #expect(CallRules.raw(emptyList, ownPID: 1, exceptions: [], readFailures: 0).signal == .device)
+        #expect(CallRules.raw(unreadable, ownPID: 1, exceptions: [], readFailures: 0) == (nil, .unavailable))
+    }
+
+    @Test func aFailedProcessReadHoldsTheStateBeforeFallingBack() {
+        #expect(CallRules.raw(failedRead, ownPID: 1, exceptions: [], readFailures: 1) == (nil, .process))
+        #expect(CallRules.raw(failedRead, ownPID: 1, exceptions: [], readFailures: 2) == (nil, .process))
+        #expect(CallRules.raw(failedRead, ownPID: 1, exceptions: [], readFailures: 3) == (true, .device))
     }
 
     @Test func onlyExcludedRecordersMeanNoCall() {
         let own = CallInputSnapshot(processes: [RecordingProcess(pid: 1, bundleId: nil)], listedProcessCount: 2, inputDeviceRunning: true)
-        #expect(CallRules.raw(own, ownPID: 1, exceptions: []) == (false, .process))
+        #expect(CallRules.raw(own, ownPID: 1, exceptions: [], readFailures: 0) == (false, .process))
     }
 }
 
@@ -135,6 +141,30 @@ struct CallMonitorTests {
         monitor.evaluate()
         #expect(monitor.isInCall)
         #expect(monitor.signal == .unavailable)
+    }
+
+    @Test func briefProcessReadFailuresDoNotStartACall() {
+        let monitor = monitor()
+        monitor.apply(idle)
+        monitor.apply(failedRead)
+        monitor.apply(failedRead)
+        monitor.apply(idle)
+        monitor.apply(failedRead)
+        monitor.apply(failedRead)
+        clock.instant += .seconds(2)
+        monitor.evaluate()
+        #expect(!monitor.isInCall)
+        #expect(monitor.signal == .process)
+    }
+
+    @Test func lastingProcessReadFailuresFallBackToTheDevice() {
+        let monitor = monitor()
+        monitor.apply(idle)
+        for _ in 0..<3 { monitor.apply(failedRead) }
+        clock.instant += .seconds(2)
+        monitor.evaluate()
+        #expect(monitor.isInCall)
+        #expect(monitor.signal == .device)
     }
 
     @Test func stopTearsDownWithoutReportingTheCallOver() {
