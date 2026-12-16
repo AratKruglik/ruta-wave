@@ -44,12 +44,17 @@ struct PlayerPage: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .circle))
-            .cancelShortcut(if: upNextSelection.isEmpty)
+            .cancelShortcut(if: upNextSelection.isEmpty && !navigation.isFullScreenPlayer)
             .help("Close player page")
             .accessibilityLabel("Close player page")
             .padding(Metrics.space12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            Button("Exit Full Screen Player", action: navigation.leaveFullScreenPlayer)
+                .cancelShortcut(if: upNextSelection.isEmpty && navigation.isFullScreenPlayer && !navigation.isEditingText)
+                .hidden()
+        }
         .background(themeBase)
         .onReconnect {
             if nowPlaying.detailsFailed, let song = nowPlaying.player.song { Task { await nowPlaying.loadDetails(for: song) } }

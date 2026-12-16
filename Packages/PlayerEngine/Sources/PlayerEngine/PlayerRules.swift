@@ -16,6 +16,15 @@ public enum PlayerRules {
     // shortcut: one get_queue request for the whole restored tail; split it if the endpoint caps the id count.
     static let maxRestoredQueueItems = PlaybackRules.maxEnqueueBatch
 
+    static let selfPauseWindow: Duration = .seconds(2)
+
+    /// A pause the page issued without our asking, and not the natural end of the track.
+    static func isSelfPause(time: TimeInterval, duration: TimeInterval, sinceRequest: Duration?) -> Bool {
+        if duration > 0, time >= duration - 1 { return false }
+        guard let sinceRequest else { return true }
+        return sinceRequest > selfPauseWindow
+    }
+
     private static let allowedArtworkHostSuffixes = [".googleusercontent.com", ".ggpht.com", ".gstatic.com"]
 
     static func isAllowedMainFrameNavigation(_ url: URL?) -> Bool {

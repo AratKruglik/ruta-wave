@@ -120,6 +120,9 @@ struct ShellView<AccountPopover: View>: View {
             if WindowLayout.crossesCollapseThreshold(from: width, to: newWidth) { sidebarOverride = nil }
             width = newWidth
         }
+        .fullScreenMonitor(
+            requests: navigation.fullScreenRequests, isFullScreen: navigation.isFullScreenPlayer,
+            onExit: navigation.leaveFullScreenPlayer)
         .overlay(alignment: .bottom) { bottomOverlay }
         .windowBackdrop()
         .noInitialFocus()

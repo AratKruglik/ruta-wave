@@ -457,6 +457,8 @@ private struct ShortcutsSettings: View {
         ("Like", Text(verbatim: "⌥⌘L")),
         ("Dislike", Text(verbatim: "⌥⌘D")),
         ("Player Page", Text(verbatim: "⌘P")),
+        ("Up Next", Text(verbatim: "⌥⌘U")),
+        ("Full Screen Player", Text(verbatim: "⇧⌘F")),
         ("Show Current Track", Text(verbatim: "⌘J")),
         ("Search", Text(verbatim: "⌘F, ⌘L")),
         ("Back", Text(verbatim: "⌘[")),

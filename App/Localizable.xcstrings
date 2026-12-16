@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Exit Full Screen Player" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вийти з повноекранного програвача"
+          }
+        }
+      }
+    },
+    "Full Screen Player" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повноекранний програвач"
+          }
+        }
+      }
+    },
     "Edit Playlist Details" : {
       "localizations" : {
         "uk" : {

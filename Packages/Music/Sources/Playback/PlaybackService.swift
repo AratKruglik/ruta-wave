@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import OSLog
 import SharedKernel
 
 /// What the user should hear about. `undo` reverses the change it comes with.
@@ -17,6 +18,8 @@ public enum PlaybackNotice {
 /// the queue within the rules of `PlaybackSession`.
 @MainActor
 public final class PlaybackService {
+    private static let log = Logger(subsystem: "dev.kruhlyk.rutawave", category: "playback")
+
     private struct PendingQueueChange {
         let id: Int
         let isApplied: ([QueueEntry]) -> Bool
@@ -123,6 +126,7 @@ public final class PlaybackService {
         resumeTarget = nil
         switch command {
         case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem:
+            if command == .pause || (command == .togglePlay && !player.isPaused) { Self.log.notice("pause reason=command \(String(describing: command), privacy: .public)") }
             callPause = nil
             holdsForCall = false
         default: break
@@ -139,20 +143,26 @@ public final class PlaybackService {
             holdsForCall = settings.pauseDuringCalls
             guard settings.pauseDuringCalls, let song = player.song, !player.isPaused else { return }
             callPause = song.videoId
+            Self.log.notice("pause reason=call")
             player.send(.pause)
         } else {
             holdsForCall = false
             let paused = callPause
             callPause = nil
             if let paused, settings.pauseDuringCalls, settings.resumeAfterCall,
-               player.song?.videoId == paused, player.isPaused { player.send(.play) }
+               player.song?.videoId == paused, player.isPaused {
+                Self.log.notice("resume reason=call-ended")
+                player.send(.play)
+            }
         }
         updateCallWatch()
     }
 
     /// The page can start playing by itself mid-call (a reload, a track loading); the pause is ours to keep.
     private func holdCallPause() {
-        if isInCall, holdsForCall, settings.pauseDuringCalls { player.send(.pause) }
+        guard isInCall, holdsForCall, settings.pauseDuringCalls else { return }
+        Self.log.notice("pause reason=call-hold")
+        player.send(.pause)
     }
 
     /// The pause stays; only the resume is dropped.
