@@ -1,3 +1,4 @@
+import Foundation
 import Catalog
 import InnerTube
 import Library
@@ -12,6 +13,12 @@ private extension SidebarLoader {
     static let stub = SidebarLoader(
         playlists: { [] }, create: { _ in "NEW" }, edit: { _, _ in [] }, delete: { _ in }, removeFromLibrary: { _ in },
         isOwned: { _ in false })
+}
+
+private actor RemovalGate {
+    private var continuation: CheckedContinuation<Void, Never>?
+    func wait() async { await withCheckedContinuation { continuation = $0 } }
+    func open() { continuation?.resume(); continuation = nil }
 }
 
 @MainActor
@@ -295,6 +302,33 @@ struct SidebarModelTests {
         #expect(calls.all.last?.contains("remove") == true)
     }
 
+    @Test func redoAddsAgainAndUndoAfterItRemovesTheNewRows() async {
+        let calls = CallLog()
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VL1", title: "Mix")] }
+        loader.edit = { id, edits in
+            calls.record("\(edits)")
+            return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "s\(calls.all.count)") } else { nil } }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        await model.add(videoIds: ["a"], to: "VL1")
+        #expect(manager.undoActionName == "Add to Playlist")
+        manager.undo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 2 && calls.all[1].contains("remove"))
+        manager.redo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 3 && calls.all[2].contains("add"))
+        manager.undo()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == 4 && calls.all[3].contains("setVideoId: \"s3\""))
+    }
+
     @Test func undoAfterAnIdentityChangeSendsNothing() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub
@@ -308,6 +342,33 @@ struct SidebarModelTests {
         toasts.undo()
         for _ in 0..<20 { await Task.yield() }
         #expect(calls.all.count == 1)
+    }
+
+    @Test(arguments: [true, false])
+    func redoQueuedBehindAnInFlightUndoIsSentOnlyIfTheIdentityIsUnchanged(resetWhileInFlight: Bool) async {
+        let calls = CallLog()
+        let gate = RemovalGate()
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VL1", title: "Mix")] }
+        loader.edit = { _, edits in
+            calls.record("\(edits)")
+            if edits.contains(where: { if case .remove = $0 { true } else { false } }) { await gate.wait() }
+            return [AddedPlaylistRow(videoId: "a", setVideoId: "s1")]
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        await model.add(videoIds: ["a"], to: "VL1")
+        manager.undo()
+        for _ in 0..<20 { await Task.yield() }
+        manager.redo()
+        if resetWhileInFlight { model.reset() }
+        await gate.open()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(calls.all.count == (resetWhileInFlight ? 2 : 3))
     }
 
     @Test func addingNothingNewReportsAlreadyThere() async {

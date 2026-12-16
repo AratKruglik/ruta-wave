@@ -320,10 +320,12 @@ final class NowPlayingModel {
             clearPending()
             toasts.show("Couldn't play this")
         case .cannotEnqueue: toasts.show("Couldn't add to the queue")
-        case .enqueued(let playNext, let undo): toasts.show(playNext ? "Playing next" : "Added to queue", undo: undo)
+        case .enqueued(let playNext, let undo):
+            toasts.show(
+                playNext ? "Playing next" : "Added to queue", undoName: playNext ? "Play Next" : "Add to Queue", owner: self, undo: undo)
         case .removed(let count): toasts.show("Removed \(count) songs")
-        case .removedOne(let undo): toasts.show("Removed from queue", undo: undo)
-        case .moved(let undo): toasts.show("Moved in queue", undo: undo)
+        case .removedOne(let undo): toasts.show("Removed from queue", undoName: "Remove from Queue", owner: self, undo: undo)
+        case .moved(let undo): toasts.show("Moved in queue", undoName: "Move in Queue", owner: self, undo: undo)
         }
     }
 

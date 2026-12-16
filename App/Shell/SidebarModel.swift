@@ -119,22 +119,51 @@ final class SidebarModel {
                 toasts.show("Already in \(title)")
                 return
             }
-            toasts.show("Added to \(title)", undo: { [weak self] in self?.undoAdd(added, from: browseId, generation: captured) })
+            toasts.show(
+                "Added to \(title)", undoName: "Add to Playlist", owner: self,
+                undo: addStep(rows: Task { added }, videoIds: videoIds, to: browseId, generation: captured))
         } catch {
             guard generation == captured else { return }
             toasts.show("Couldn't add to \(title)")
         }
     }
 
-    /// `captured` is the add's generation: after an identity change the undo would go out as another profile.
-    private func undoAdd(_ added: [AddedPlaylistRow], from browseId: String, generation captured: Int) {
-        guard isSignedIn(), generation == captured else { return }
-        Task {
-            do {
-                _ = try await loader.edit(browseId, PlaylistUndo.removing(added))
-            } catch {
-                if generation == captured { toasts.show("Couldn't undo") }
+    /// Undo removes the rows the add created; redo adds the songs again, and the undo after it removes the new rows.
+    /// `rows` is nil when the add did not go through. `captured` is the add's generation: after an identity change
+    /// the step would go out as another profile.
+    private func addStep(
+        rows: Task<[AddedPlaylistRow]?, Never>, videoIds: [VideoID], to browseId: String, generation captured: Int
+    ) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, isSignedIn(), generation == captured else { return nil }
+            let removal = Task { () -> Bool in
+                guard let added = await rows.value else { return false }
+                return await edit(browseId, PlaylistUndo.removing(added), failure: "Couldn't undo", generation: captured) != nil
             }
+            return UndoStep { [weak self] in
+                guard let self, isSignedIn(), generation == captured else { return nil }
+                let readding = Task { () -> [AddedPlaylistRow]? in
+                    guard await removal.value else { return nil }
+                    return await edit(browseId, videoIds.map { .add(videoId: $0) }, failure: "Couldn't redo", generation: captured)
+                }
+                return addStep(rows: readding, videoIds: videoIds, to: browseId, generation: captured)
+            }
+        }
+    }
+
+    private func edit(
+        _ browseId: String, _ edits: [PlaylistEdit], failure: LocalizedStringResource, generation captured: Int
+    ) async -> [AddedPlaylistRow]? {
+        guard generation == captured, isSignedIn() else { return nil }
+        do {
+            let rows = try await loader.edit(browseId, edits)
+            return generation == captured ? rows : nil
+        } catch {
+            if generation == captured {
+                toasts.dropUndo(owner: self)
+                toasts.show(failure)
+            }
+            return nil
         }
     }
 

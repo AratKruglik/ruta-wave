@@ -23,6 +23,7 @@ struct ShellView<AccountPopover: View>: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(SearchFieldModel.self) private var search
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.undoManager) private var undoManager
     @Environment(\.themeBase) private var themeBase
     @State private var width = Metrics.defaultWindowWidth
     @State private var sidebarOverride: Bool?
@@ -123,6 +124,9 @@ struct ShellView<AccountPopover: View>: View {
         .windowBackdrop()
         .noInitialFocus()
         .focusedSceneValue(\.navigation, navigation)
+        .onChange(of: undoManager, initial: true) { toasts.attach(undoManager) }
+        .onChange(of: identity) { undoManager?.removeAllActions() }
+        .onDisappear { toasts.dropUndo(owner: sidebar) }
         .onChange(of: nowPlaying.isLyricsUnavailable, initial: true) {
             if nowPlaying.isLyricsUnavailable, navigation.playerPageTab == .lyrics { navigation.playerPageTab = .upNext }
         }
