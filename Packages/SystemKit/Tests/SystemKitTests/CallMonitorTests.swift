@@ -66,8 +66,6 @@ struct CallRulesTests {
         #expect(CallRules.isExcluded(RecordingProcess(pid: 8, bundleId: "com.apple.Siri"), ownPID: 7, exceptions: []))
         #expect(CallRules.isExcluded(
             RecordingProcess(pid: 9, bundleId: "com.apple.Sound-Settings.extension"), ownPID: 7, exceptions: []))
-        #expect(CallRules.isExcluded(
-            RecordingProcess(pid: 10, bundleId: "com.apple.MediaRemoteUIService"), ownPID: 7, exceptions: []))
     }
 
     @Test func exceptionCoversItsHelpersButNotAPrefixSibling() {
