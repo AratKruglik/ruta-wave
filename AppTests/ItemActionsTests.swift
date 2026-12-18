@@ -90,4 +90,47 @@ struct ItemActionsTests {
         #expect(show.shareURL?.absoluteString == "https://music.youtube.com/browse/MPSPPLx")
         #expect(episode.shareURL?.absoluteString == "https://music.youtube.com/watch?v=e1")
     }
+
+    @Test func albumToggleFollowsSavedStateAndNeedsAnAudioPlaylist() {
+        let item = MusicItem.album(album)
+        #expect(ItemActions.libraryToggle(for: item, saved: false, owned: nil) == .save)
+        #expect(ItemActions.libraryToggle(for: item, saved: true, owned: nil) == .remove)
+        let bare = MusicItem.album(Album(browseId: "MPREb2", title: "B"))
+        #expect(ItemActions.libraryToggle(for: bare, saved: false, owned: nil) == nil)
+    }
+
+    @Test func playlistToggleNeedsKnownOwnershipToRemove() {
+        let item = MusicItem.playlist(playlist)
+        #expect(ItemActions.libraryToggle(for: item, saved: false, owned: nil) == .save)
+        #expect(ItemActions.libraryToggle(for: item, saved: true, owned: false) == .remove)
+        #expect(ItemActions.libraryToggle(for: item, saved: true, owned: nil) == nil)
+        #expect(ItemActions.libraryToggle(for: item, saved: true, owned: true) == nil)
+        #expect(ItemActions.libraryToggle(for: item, saved: false, owned: true) == nil)
+    }
+
+    @Test(arguments: ["VLLM", "RDAMPL1", "VLRDEM1", "VLSE", "VLSE1"])
+    func playlistsWithoutALibraryEntryHaveNoToggle(browseId: String) {
+        let item = MusicItem.playlist(Playlist(browseId: browseId, title: "X"))
+        #expect(ItemActions.libraryToggle(for: item, saved: false, owned: false) == nil)
+    }
+
+    @Test func editorialRadioPlaylistsCanBeSaved() {
+        let item = MusicItem.playlist(Playlist(browseId: "VLRDCLAK5uy_x", title: "X"))
+        #expect(ItemActions.libraryToggle(for: item, saved: false, owned: false) == .save)
+    }
+
+    @Test func otherItemsHaveNoLibraryToggle() {
+        #expect(ItemActions.libraryToggle(for: .track(song), saved: false, owned: nil) == nil)
+        #expect(ItemActions.libraryToggle(for: .artist(artist), saved: false, owned: nil) == nil)
+    }
+
+    @Test func theToggleJoinsCollectionCardsOnly() {
+        #expect(ItemActions.actions(for: .album(album), at: .plain, library: .save).contains(.saveToLibrary))
+        #expect(ItemActions.actions(for: .playlist(playlist), at: .plain, library: .remove).contains(.removeFromLibrary))
+        #expect(!ItemActions.actions(for: .album(album), at: .plain).contains(.saveToLibrary))
+        #expect(!ItemActions.actions(for: .album(album), at: .entityHeader(isOwned: false), library: .save).contains(.saveToLibrary))
+        #expect(!ItemActions.actions(for: .track(song), at: .plain, library: .save).contains(.saveToLibrary))
+        #expect(ItemAction.saveToLibrary.requiresAccount && ItemAction.removeFromLibrary.requiresAccount)
+        #expect(!ItemActions.handledByHost(.saveToLibrary, at: .plain))
+    }
 }

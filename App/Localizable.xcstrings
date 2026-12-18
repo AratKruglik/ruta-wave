@@ -2665,6 +2665,46 @@
         }
       }
     },
+    "Saved to library" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережено в бібліотеці"
+          }
+        }
+      }
+    },
+    "Removed from library" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено з бібліотеки"
+          }
+        }
+      }
+    },
+    "Save to Library" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти в бібліотеку"
+          }
+        }
+      }
+    },
+    "Remove from Library" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити з бібліотеки"
+          }
+        }
+      }
+    },
     "Save to library" : {
       "localizations" : {
         "uk" : {

@@ -33,6 +33,8 @@ extension ItemAction {
         case .edit: "Edit playlist…"
         case .likeAll: "Like all"
         case .dislikeAll: "Dislike all"
+        case .saveToLibrary: "Save to library"
+        case .removeFromLibrary: "Remove from library"
         }
     }
 
@@ -42,6 +44,7 @@ extension ItemAction {
         case .dislikeAll: String(localized: "Sign in to dislike songs")
         case .edit, .removeFromPlaylist: String(localized: "Sign in to edit playlists")
         case .removeFromHistory: String(localized: "Sign in to manage your history")
+        case .saveToLibrary, .removeFromLibrary: String(localized: "Sign in to save to your library")
         default: String(localized: "Sign in to add songs to playlists")
         }
     }
@@ -60,9 +63,11 @@ struct ItemMenu: View {
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(ToastCenter.self) private var toasts
+    @Environment(BrowseStore.self) private var store: BrowseStore?
+    @Environment(SidebarModel.self) private var sidebar: SidebarModel?
 
     var body: some View {
-        ForEach(ItemActions.actions(for: item, at: place), id: \.self) { action in
+        ForEach(ItemActions.actions(for: item, at: place, library: libraryToggle), id: \.self) { action in
             if action == .share, let url = item.shareURL {
                 ShareLink(item: url)
             } else if action == .goToArtist, case .track(let song) = item, song.navigableArtists.count > 1 {
@@ -74,6 +79,21 @@ struct ItemMenu: View {
             } else {
                 Button(action.title, role: action.isDestructive ? .destructive : nil) { perform(action) }
             }
+        }
+    }
+
+    /// Nil without the models that know the library, as in previews.
+    private var libraryToggle: LibraryToggle? {
+        guard place == .plain, let store, let sidebar else { return nil }
+        switch item {
+        case .playlist(let playlist):
+            return ItemActions.libraryToggle(
+                for: item, saved: sidebar.lists(playlist.browseId), owned: sidebar.ownership(of: playlist.browseId))
+        case .album(let album):
+            let saved = store.albumOverrides[album.browseId] ?? store.library.contains(albumBrowseId: album.browseId)
+            return ItemActions.libraryToggle(for: item, saved: saved, owned: nil)
+        default:
+            return nil
         }
     }
 
@@ -104,6 +124,7 @@ struct ItemMenu: View {
                 toasts.show("Link copied")
             }
         case .like: if case .track(let song) = item { nowPlaying.rate(videoId: song.videoId, .like) }
+        case .saveToLibrary, .removeFromLibrary: Task { await store?.setSaved(item, action == .saveToLibrary) }
         case .share: break
         case .removeFromPlaylist, .removeFromHistory, .removeFromQueue, .edit, .likeAll, .dislikeAll: break
         }

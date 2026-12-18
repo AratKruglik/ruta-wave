@@ -598,7 +598,20 @@ struct EntityModelTests {
         let model = makeModel(.album(BrowseTarget(browseId: "MPREb1")), loader: loader, onLibraryChange: { changes.record($0) })
         await model.load()
         model.toggleSaved()
-        #expect(await waitUntil { changes.all == [.album] })
+        #expect(await waitUntil { changes.all == [.album(browseId: "MPREb1", saved: true)] })
+    }
+
+    @Test func aCardChangeWinsOverAnInFlightHeaderToggleFailure() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { _, _ in try? await Task.sleep(for: .milliseconds(50)); throw Failure() }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.toggleSaved()
+        model.libraryChanged(saved: true)
+        try? await Task.sleep(for: .milliseconds(200))
+        guard case .loaded(let content) = model.state else { Issue.record("expected loaded"); return }
+        #expect(content.isSaved)
     }
 
     @Test func aFailedSaveReportsNothing() async {
