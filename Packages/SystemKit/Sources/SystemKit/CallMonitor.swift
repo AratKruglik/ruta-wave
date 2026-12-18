@@ -44,8 +44,6 @@ enum CallRules {
         "com.apple.SpeechRecognitionCore", "com.apple.DictationIM",
         // System Settings → Sound records the input to draw its level meter.
         "com.apple.Sound-Settings.extension",
-        // The system Now Playing UI taps our own output for about 5 s after each track change, which reads as recording.
-        "com.apple.MediaRemoteUIService",
     ]
 
     /// An exception covers its own bundle id and everything under `<id>.`, so a browser's helpers count too.
