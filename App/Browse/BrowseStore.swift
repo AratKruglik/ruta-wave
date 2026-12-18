@@ -1,6 +1,7 @@
 import AppSettings
 import Catalog
 import Observation
+import SharedKernel
 
 @MainActor @Observable
 final class BrowseStore {
@@ -17,6 +18,8 @@ final class BrowseStore {
     private(set) var history: HistoryModel
     private(set) var podcasts: PodcastsModel
     private(set) var lastPlaylistChange: PlaylistChange?
+    /// Albums saved or removed this session, by browse id; it outranks the loaded Library section.
+    private(set) var albumOverrides: [String: Bool] = [:]
     private(set) var isReady = true
 
     @ObservationIgnored private let loader: BrowseLoader
@@ -75,6 +78,77 @@ final class BrowseStore {
         podcasts.invalidate()
     }
 
+    /// Saves or removes an album or playlist card's item, then keeps the sidebar, Library and open pages in step.
+    func setSaved(_ item: MusicItem, _ saved: Bool) async {
+        guard isSignedIn(), saveId(of: item) != nil else { return }
+        let captured = generation
+        let epoch = toasts.epoch
+        switch await send(item, saved, generation: captured, epoch: epoch) {
+        case true?:
+            toasts.show(
+                saved ? "Saved to library" : "Removed from library", undoName: saved ? "Save to Library" : "Remove from Library",
+                owner: self, undo: libraryStep(item, !saved, isUndo: true, generation: captured, epoch: epoch))
+        case false?: toasts.show("Couldn't update your library")
+        case nil: break
+        }
+    }
+
+    /// `nil` when the account changed while the request was in flight.
+    private func send(_ item: MusicItem, _ saved: Bool, generation captured: Int, epoch: Int) async -> Bool? {
+        guard let id = saveId(of: item) else { return false }
+        let albumId = albumBrowseId(of: item)
+        let previous = albumId.flatMap { albumOverrides[$0] }
+        if let albumId { albumOverrides[albumId] = saved }
+        do {
+            try await entityLoader.save(id, saved)
+            guard generation == captured, toasts.epoch == epoch else { return nil }
+            propagate(item, id: id, saved)
+            return true
+        } catch {
+            guard generation == captured, toasts.epoch == epoch else { return nil }
+            if let albumId { albumOverrides[albumId] = previous }
+            return false
+        }
+    }
+
+    private func propagate(_ item: MusicItem, id: String, _ saved: Bool) {
+        switch item {
+        case .playlist(let playlist):
+            lastPlaylistChange = PlaylistChange(playlist: playlist, saved: saved, id: (lastPlaylistChange?.id ?? 0) + 1)
+            if !saved { library.remove(browseId: playlist.browseId) }
+        case .album(let album):
+            if !saved { library.remove(browseId: album.browseId) }
+        default:
+            break
+        }
+        libraryChanged()
+        for model in entityModels.values where model.saveId == id { model.libraryChanged(saved: saved) }
+    }
+
+    private func libraryStep(_ item: MusicItem, _ saved: Bool, isUndo: Bool, generation captured: Int, epoch: Int) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, isSignedIn(), generation == captured, toasts.epoch == epoch else { return nil }
+            Task { [weak self] in
+                guard let self, await send(item, saved, generation: captured, epoch: epoch) == false else { return }
+                toasts.dropUndo(owner: self)
+                toasts.show(isUndo ? "Couldn't undo" : "Couldn't redo")
+            }
+            return libraryStep(item, !saved, isUndo: !isUndo, generation: captured, epoch: epoch)
+        }
+    }
+
+    private func saveId(of item: MusicItem) -> String? {
+        switch item {
+        case .album(let album): album.playTarget?.playlistId?.rawValue
+        case .playlist(let playlist): playlist.browseId.hasPrefix("VL") ? String(playlist.browseId.dropFirst(2)) : playlist.browseId
+        default: nil
+        }
+    }
+
+    private func albumBrowseId(of item: MusicItem) -> String? {
+        if case .album(let album) = item { album.browseId } else { nil }
+    }
+
     func entityModel(for route: Route) -> EntityModel? {
         if let cached = entityModels[route] { return cached }
         let kind: EntityModel.Kind
@@ -130,11 +204,15 @@ final class BrowseStore {
         history = HistoryModel(loader: libraryLoader, toasts: toasts, pageId: pageId())
         podcasts = PodcastsModel(loader: libraryLoader)
         lastPlaylistChange = nil
+        albumOverrides = [:]
     }
 
     private func apply(_ change: EntityModel.LibraryChange) {
-        if case .playlist(let playlist, let saved) = change {
+        switch change {
+        case .playlist(let playlist, let saved):
             lastPlaylistChange = PlaylistChange(playlist: playlist, saved: saved, id: (lastPlaylistChange?.id ?? 0) + 1)
+        case .album(let browseId, let saved): albumOverrides[browseId] = saved
+        case .podcast: break
         }
         library.invalidate()
         podcasts.invalidate()

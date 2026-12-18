@@ -25,7 +25,7 @@ final class EntityModel {
     /// A successful save or unsave, for the sidebar and the Library.
     enum LibraryChange: Equatable {
         case playlist(Playlist, saved: Bool)
-        case album
+        case album(browseId: String, saved: Bool)
         case podcast
     }
 
@@ -175,6 +175,13 @@ final class EntityModel {
     // MARK: Mutations
 
     /// Optimistic; the last intent wins, so an older failure never reverts a newer toggle.
+    /// A card elsewhere saved or removed this page's item. It counts as the newest intent, so a pending header toggle cannot revert it.
+    func libraryChanged(saved: Bool) {
+        guard !isRetired, case .loaded = state else { return }
+        saveIntent += 1
+        update { $0.isSaved = saved }
+    }
+
     func toggleSaved() {
         guard !isRetired, case .loaded(let content) = state, let id = saveId, isSignedIn() else { return }
         let saved = !content.isSaved
@@ -488,7 +495,7 @@ final class EntityModel {
         if case .loaded(let content) = state { content.entity } else { nil }
     }
 
-    private var saveId: String? {
+    var saveId: String? {
         switch page {
         case .album(let album): album.audioPlaylistId?.rawValue
         case .playlist: canSave ? playlistId : nil
@@ -499,7 +506,7 @@ final class EntityModel {
 
     private func libraryChange(saved: Bool) -> LibraryChange? {
         switch (kind, page) {
-        case (.album, _): return .album
+        case (.album(let target), _): return .album(browseId: target.browseId, saved: saved)
         case (.podcast, _): return .podcast
         case (.playlist(let browseId), .playlist(let playlist)?):
             return .playlist(Playlist(browseId: browseId, title: playlist.header.title, thumbnailURL: playlist.header.thumbnailURL), saved: saved)

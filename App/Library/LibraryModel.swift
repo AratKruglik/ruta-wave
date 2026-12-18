@@ -173,6 +173,12 @@ final class LibraryModel {
         rebuildItems()
     }
 
+    /// Whether the loaded Albums section holds the album.
+    func contains(albumBrowseId browseId: String) -> Bool {
+        guard case .loaded(let content) = state, content.kind == .albums else { return false }
+        return rawItems.contains { $0.dedupeKey == browseId }
+    }
+
     /// Reloads whatever is loaded while the content stays on screen.
     func invalidate() {
         attempt += 1

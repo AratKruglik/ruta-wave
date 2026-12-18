@@ -394,6 +394,20 @@ struct LibraryModelTests {
         #expect(titles(model) == ["a"])
     }
 
+    @Test func containsFindsAnAlbumOnlyInTheAlbumsSection() async {
+        var loader = LibraryLoader.stub
+        loader.page = { target in
+            target.browseId == BrowseTarget.likedAlbums.browseId ? page([album("x")]) : page([album("p")])
+        }
+        let model = makeModel(loader)
+        await model.load()
+        #expect(!model.contains(albumBrowseId: "p"))
+        model.selectSection(sectionChips[2])
+        await model.load()
+        #expect(model.contains(albumBrowseId: "x"))
+        #expect(!model.contains(albumBrowseId: "p"))
+    }
+
     @Test func removeDropsAPlaylistFromTheItems() async {
         var loader = LibraryLoader.stub
         loader.page = { _ in page([playlist("a"), playlist("b")]) }

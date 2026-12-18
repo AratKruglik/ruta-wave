@@ -209,6 +209,16 @@ struct SidebarModelTests {
         #expect(ids(model) == ["VLLM", "VL9", "VL1"])
     }
 
+    @Test func listsIsTrueOnlyForALoadedPlaylist() async {
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VL1")] }
+        let model = makeModel(loader)
+        #expect(!model.lists("VL1"))
+        await model.load()
+        #expect(model.lists("VL1"))
+        #expect(!model.lists("VL2"))
+    }
+
     @Test func ownershipPrefixRulesAndCache() async {
         let calls = CallLog()
         var loader = SidebarLoader.stub

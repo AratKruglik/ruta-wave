@@ -188,6 +188,11 @@ final class SidebarModel {
         return ownership[browseId]
     }
 
+    /// True only once the list has loaded and holds the playlist.
+    func lists(_ browseId: String) -> Bool {
+        if case .loaded(let playlists) = state { playlists.contains { $0.browseId == browseId } } else { false }
+    }
+
     func resolveOwnership(_ browseId: String) async {
         guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, !resolving.contains(browseId),
               isSignedIn() else { return }

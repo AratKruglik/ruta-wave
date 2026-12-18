@@ -59,6 +59,7 @@ struct MusicCard: View {
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(SidebarModel.self) private var sidebar: SidebarModel?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
     @State private var popover: ItemPopover?
@@ -74,8 +75,17 @@ struct MusicCard: View {
             texts
         }
         .frame(width: cardWidth)
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering { resolveOwnership() }
+        }
         .animation(Motion.animation(Motion.hover, reduceMotion: reduceMotion), value: showsControls)
+    }
+
+    /// The menu builds synchronously, so a saved playlist's owner is looked up before the menu opens.
+    private func resolveOwnership() {
+        guard case .playlist(let playlist) = item, let sidebar, sidebar.lists(playlist.browseId) else { return }
+        Task { await sidebar.resolveOwnership(playlist.browseId) }
     }
 
     private var artwork: some View {
