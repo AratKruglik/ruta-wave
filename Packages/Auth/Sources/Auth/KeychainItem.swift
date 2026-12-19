@@ -10,6 +10,7 @@ public struct KeychainError: LocalizedError, Sendable {
 }
 
 protocol KeychainStore: Sendable {
+    var service: String { get }
     func read() throws(KeychainError) -> Data?
     func write(_ data: Data) throws(KeychainError)
     func delete() throws(KeychainError)

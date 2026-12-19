@@ -2,6 +2,7 @@
 import Foundation
 
 private struct EmptyKeychain: KeychainStore {
+    var service: String { "fixture" }
     func read() throws(KeychainError) -> Data? { nil }
     func write(_ data: Data) throws(KeychainError) {}
     func delete() throws(KeychainError) {}
