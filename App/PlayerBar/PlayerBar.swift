@@ -107,6 +107,7 @@ struct PlayerBar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle())
+            .modifier(LinkPointer())
             .help("Open player page")
             .accessibilityLabel("Open player page")
             VStack(alignment: .leading, spacing: 0) {

@@ -96,6 +96,7 @@ struct MusicCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle())
+            .modifier(LinkPointer())
             .focused($focus, equals: .main)
             .onReturn { activate(item, navigation: navigation, nowPlaying: nowPlaying) }
             .accessibilityLabel(accessibilityLabel)
@@ -109,6 +110,7 @@ struct MusicCard: View {
                         .background(.surfaceInverse, in: Circle())
                 }
                 .buttonStyle(IconButtonStyle())
+                .modifier(ArrowPointer())
                 .focused($focus, equals: .play)
                 .opacity(showsControls ? 1 : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -127,6 +129,7 @@ struct MusicCard: View {
             .menuStyle(.button)
             .menuIndicator(.hidden)
             .buttonStyle(IconButtonStyle())
+            .modifier(ArrowPointer())
             .focused($focus, equals: .menu)
             .opacity(showsControls ? 1 : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -156,6 +159,7 @@ struct MusicCard: View {
             // The artwork button already carries the card's focus and label.
             .focusable(false)
             .accessibilityHidden(true)
+            .modifier(LinkPointer())
             .itemLinkSlots()
     }
 
