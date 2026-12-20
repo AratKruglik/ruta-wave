@@ -82,13 +82,25 @@ struct LinkButtonStyle: ButtonStyle {
     }
 }
 
-/// The pointing hand is for links only; buttons keep the arrow (HIG, Pointing devices).
+/// The pointing hand is for links, cards, tiles and clickable artwork; native controls keep the arrow (HIG, Pointing devices).
 struct LinkPointer: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 15, *) {
             content.pointerStyle(.link)
         } else {
             content.modifier(LegacyLinkPointer())
+        }
+    }
+}
+
+/// Keeps the arrow over controls laid on top of a card's hand-pointer artwork.
+struct ArrowPointer: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15, *) {
+            content.pointerStyle(.default)
+        } else {
+            // macOS 14: NSCursor.pop() cannot pop a specific push, so an arrow push could leave the hand stuck.
+            content
         }
     }
 }

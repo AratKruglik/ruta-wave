@@ -17,6 +17,7 @@ struct MiniPlayerView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle())
+            .modifier(LinkPointer())
             .help("Show RutaWave")
             .accessibilityLabel("Show RutaWave")
             VStack(alignment: .leading, spacing: Metrics.space4) {

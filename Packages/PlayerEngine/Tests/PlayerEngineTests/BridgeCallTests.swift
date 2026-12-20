@@ -33,7 +33,7 @@ struct BridgeCallTests {
 
     @Test func plainCommandsMapToNamedActions() {
         let expected: [(PlayerCommand, String)] = [
-            (.play, "play"), (.pause, "pause"), (.togglePlay, "togglePlay"), (.next, "next"), (.previous, "previous"),
+            (.play, "play"), (.pause, "pause"), (.next, "next"), (.previous, "previous"),
             (.toggleMute, "toggleMute"), (.mute, "mute"), (.unmute, "unmute"), (.toggleShuffle, "toggleShuffle"), (.cycleRepeat, "cycleRepeat"),
         ]
         for (command, action) in expected {
@@ -41,7 +41,15 @@ struct BridgeCallTests {
         }
     }
 
+    @Test func toggleFollowsTheShownState() {
+        #expect(PlayerRules.pageCommand(for: .togglePlay, isPaused: true) == .play)
+        #expect(PlayerRules.pageCommand(for: .togglePlay, isPaused: false) == .pause)
+        #expect(PlayerRules.pageCommand(for: .next, isPaused: true) == .next)
+        #expect(PlayerRules.pageCommand(for: .seek(to: 5), isPaused: false) == .seek(to: 5))
+    }
+
     @Test func swiftOnlyCommandsAreNotPageCalls() {
+        #expect(PlayerRules.bridgeCall(for: .togglePlay, queue: []) == nil)
         #expect(PlayerRules.bridgeCall(for: .setLike(.like), queue: []) == nil)
         #expect(PlayerRules.bridgeCall(for: .load(videoId: "abc", playlistId: nil), queue: []) == nil)
         #expect(PlayerRules.bridgeCall(for: .resume(videoId: "abc", playlistId: nil, at: 30), queue: []) == nil)

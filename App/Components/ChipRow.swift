@@ -117,6 +117,7 @@ struct LinkChipGrid: View {
                     .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusCard))
                 }
                 .buttonStyle(IconButtonStyle())
+                .modifier(LinkPointer())
                 .onReturn { onOpen(link) }
             }
         }

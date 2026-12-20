@@ -20,6 +20,7 @@ struct TopResultCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle())
+            .modifier(LinkPointer())
             .accessibilityLabel([item.cardTitle, item.cardSubtitle].compactMap { $0 }.joined(separator: ", "))
             VStack(alignment: .leading, spacing: Metrics.space8) {
                 Button { activate(item, navigation: navigation, nowPlaying: nowPlaying) } label: {

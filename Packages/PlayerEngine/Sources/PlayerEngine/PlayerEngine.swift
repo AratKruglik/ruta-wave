@@ -193,6 +193,7 @@ public final class PlayerEngine {
         default:
             break
         }
+        let command = PlayerRules.pageCommand(for: command, isPaused: isPaused)
         guard let webView, isReady, webView.url?.host()?.lowercased() == PlayerRules.playerHost else {
             Self.log.info("command ignored: player not ready")
             return
@@ -205,7 +206,7 @@ public final class PlayerEngine {
             Self.log.info("command refused: invalid arguments")
             return
         }
-        if command == .pause || (command == .togglePlay && !isPaused) { lastPauseRequest = .now }
+        if command == .pause { lastPauseRequest = .now }
         run(call, in: webView)
     }
 

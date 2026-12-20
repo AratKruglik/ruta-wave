@@ -2,10 +2,6 @@ import Catalog
 import Foundation
 import SharedKernel
 
-public enum Rating: Sendable {
-    case like, dislike, indifferent
-}
-
 public enum PlaylistEdit: Sendable, Equatable {
     /// A duplicate of a song already in the playlist is skipped.
     case add(videoId: VideoID)

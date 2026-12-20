@@ -70,12 +70,6 @@
   const operations = Object.freeze(Object.assign(Object.create(null), {
     play: () => call(player(), 'playVideo'),
     pause: () => call(player(), 'pauseVideo'),
-    togglePlay: () => {
-      const p = player();
-      if (typeof p?.getPlayerState !== 'function') return false;
-      const state = p.getPlayerState();
-      return call(p, state === 1 || state === 3 ? 'pauseVideo' : 'playVideo');
-    },
     next: () => click('.next-button.ytmusic-player-bar') || call(player(), 'nextVideo'),
     previous: () => click('.previous-button.ytmusic-player-bar') || call(player(), 'previousVideo'),
     seekTo: (time) => call(player(), 'seekTo', time),

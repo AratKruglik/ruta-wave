@@ -211,6 +211,17 @@ enum ItemParser {
         return .link(NavigationLink(title: title, target: target, stripeColor: stripe))
     }
 
+    private static func rating(_ renderer: JSONValue) -> Rating? {
+        let status = renderer["menu"]?["menuRenderer"]?["topLevelButtons"]?.array?.lazy
+            .compactMap { $0["likeButtonRenderer"]?["likeStatus"]?.string }.first
+        switch status {
+        case "LIKE": return .like
+        case "DISLIKE": return .dislike
+        case "INDIFFERENT": return .indifferent
+        default: return nil
+        }
+    }
+
     private static func build(
         destination: Destination?, title: String?, subtitleRuns: [JSONValue], subtitle: String? = nil,
         durationRuns: [JSONValue] = [], thumbnail: JSONValue?, renderer: JSONValue, playTarget: WatchTarget? = nil,
@@ -227,7 +238,8 @@ enum ItemParser {
             return .track(Track(
                 videoId: videoId, playlistId: playlistId, title: title, subtitle: subtitle, artists: artists, album: album,
                 duration: duration(subtitleRuns + durationRuns), thumbnailURL: url, isExplicit: isExplicit, isVideo: isVideo, rank: rank,
-                isAvailable: renderer["musicItemRendererDisplayPolicy"]?.string != "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"))
+                isAvailable: renderer["musicItemRendererDisplayPolicy"]?.string != "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT",
+                rating: rating(renderer)))
         case .album(let browseId, let params):
             return .album(Album(
                 browseId: browseId, title: title, subtitle: subtitle, artists: artists, thumbnailURL: url, isExplicit: isExplicit,

@@ -95,6 +95,20 @@
              }
             }
            ],
+           "menu": {
+            "menuRenderer": {
+             "topLevelButtons": [
+              {
+               "likeButtonRenderer": {
+                "likeStatus": "DISLIKE",
+                "target": {
+                 "videoId": "eWiHX_xWa6Y"
+                }
+               }
+              }
+             ]
+            }
+           },
            "multiSelectCheckbox": {
             "checkboxRenderer": {
              "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED",

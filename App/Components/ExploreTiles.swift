@@ -24,6 +24,7 @@ struct ExploreTiles: View {
                     .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusTile))
                 }
                 .buttonStyle(IconButtonStyle())
+                .modifier(LinkPointer())
                 .onReturn { navigation.push(Route(target: link.target)) }
             }
         }

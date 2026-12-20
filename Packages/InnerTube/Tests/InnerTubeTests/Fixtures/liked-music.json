@@ -95,6 +95,20 @@
              }
             }
            ],
+           "menu": {
+            "menuRenderer": {
+             "topLevelButtons": [
+              {
+               "likeButtonRenderer": {
+                "likeStatus": "LIKE",
+                "target": {
+                 "videoId": "eWiHX_xWa6Y"
+                }
+               }
+              }
+             ]
+            }
+           },
            "multiSelectCheckbox": {
             "checkboxRenderer": {
              "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED",
@@ -252,6 +266,20 @@
              }
             }
            ],
+           "menu": {
+            "menuRenderer": {
+             "topLevelButtons": [
+              {
+               "likeButtonRenderer": {
+                "likeStatus": "LIKE",
+                "target": {
+                 "videoId": "OMOGaugKpzs"
+                }
+               }
+              }
+             ]
+            }
+           },
            "multiSelectCheckbox": {
             "checkboxRenderer": {
              "checkedState": "CHECKBOX_CHECKED_STATE_UNCHECKED",

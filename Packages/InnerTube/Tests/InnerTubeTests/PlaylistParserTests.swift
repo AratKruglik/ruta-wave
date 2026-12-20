@@ -100,6 +100,12 @@ import Catalog
         #expect(page.header.title == "Liked music")
         #expect(page.tracks.items.count == 2)
         #expect(page.tracks.continuation == "PLACEHOLDER_CONTINUATION_1")
+        #expect(page.tracks.items.map(\.rating) == [.like, .like])
+    }
+
+    @Test func ownPlaylistRowsCarryTheirLikeStatus() throws {
+        let page = try PlaylistPage(playlist: Fixture.json("playlist-own"))
+        #expect(page.tracks.items.map(\.rating) == [.dislike, nil])
     }
 
     @Test func missingPlaylistIsNotAvailable() throws {
