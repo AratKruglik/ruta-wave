@@ -4,6 +4,8 @@ import Testing
 @testable import Auth
 
 private final class KeychainSpy: KeychainStore, @unchecked Sendable {
+    let service: String
+    init(service: String = "spy") { self.service = service }
     private(set) var deleteCount = 0
     var deleteError: KeychainError?
 
@@ -149,5 +151,51 @@ private struct Library {
 
         #expect(other.deleteCount == 1)
         #expect(LegacyStores.paths.allSatisfy { !library.exists($0) })
+    }
+
+    @Test func reportsAFailedKeychainDeleteWithServiceAndStatus() throws {
+        let library = try Library()
+        defer { try? FileManager.default.removeItem(at: library.root) }
+        let failing = KeychainSpy(service: "dev.kruhlyk.redwave.session")
+        failing.deleteError = KeychainError(status: errSecInvalidOwnerEdit)
+        var failures: [LegacyStores.Failure] = []
+
+        LegacyStores.remove(library: library.root, keychains: [failing, KeychainSpy()]) { failures.append($0) }
+
+        #expect(failures == [.keychain(service: "dev.kruhlyk.redwave.session", status: errSecInvalidOwnerEdit)])
+    }
+
+    @Test func reportsAFailedFileRemovalWithRelativePath() throws {
+        let library = try Library()
+        let caches = library.root.appendingPathComponent("Caches")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: caches.path)
+            try? FileManager.default.removeItem(at: library.root)
+        }
+        try library.make("Caches/dev.kruhlyk.tunewave")
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: caches.path)
+        var failures: [LegacyStores.Failure] = []
+
+        LegacyStores.remove(library: library.root, keychains: [KeychainSpy()]) { failures.append($0) }
+
+        #expect(failures.count == 1)
+        guard case let .file(path, _) = failures.first else { Issue.record("no file failure"); return }
+        #expect(path == "Caches/dev.kruhlyk.tunewave")
+    }
+
+    @Test func reportsAnUnreadableCookieJarFolder() throws {
+        let library = try Library()
+        let storages = library.root.appendingPathComponent("HTTPStorages")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: storages.path)
+            try? FileManager.default.removeItem(at: library.root)
+        }
+        try FileManager.default.createDirectory(at: storages, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: storages.path)
+        var failures: [LegacyStores.Failure] = []
+
+        LegacyStores.remove(library: library.root, keychains: [KeychainSpy()]) { failures.append($0) }
+
+        #expect(failures.contains { if case .file("HTTPStorages", _) = $0 { true } else { false } })
     }
 }

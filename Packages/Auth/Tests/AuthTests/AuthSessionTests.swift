@@ -5,6 +5,7 @@ import Testing
 @testable import Auth
 
 private final class KeychainSpy: KeychainStore, @unchecked Sendable {
+    let service = "spy"
     var stored: Data?
     var readError: KeychainError?
     var deleteError: KeychainError?
