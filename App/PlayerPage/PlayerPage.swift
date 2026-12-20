@@ -121,6 +121,7 @@ struct PlayerPage: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .none))
+            .modifier(LinkPointer())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(nowPlaying.player.isPaused ? "Play" : "Pause")
         }
