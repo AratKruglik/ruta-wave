@@ -52,6 +52,10 @@ public struct ChartRank: Sendable, Equatable {
     }
 }
 
+public enum Rating: Sendable {
+    case like, dislike, indifferent
+}
+
 public struct Track: Sendable, Equatable {
     public let videoId: VideoID
     public let playlistId: PlaylistID?
@@ -69,14 +73,17 @@ public struct Track: Sendable, Equatable {
     public internal(set) var playlistSetVideoId: String?
     /// False for a greyed-out row: shown dimmed, never played.
     public let isAvailable: Bool
+    /// The server's like status for the fetching account; nil when the response carries none.
+    public let rating: Rating?
 
     public init(
         videoId: VideoID, playlistId: PlaylistID? = nil, title: String, subtitle: String? = nil,
         artists: [ItemRef] = [], album: ItemRef? = nil, duration: Duration? = nil, thumbnailURL: URL? = nil,
         isExplicit: Bool = false, isVideo: Bool = false, rank: ChartRank? = nil, isAvailable: Bool = true,
-        playlistSetVideoId: String? = nil
+        playlistSetVideoId: String? = nil, rating: Rating? = nil
     ) {
         self.isAvailable = isAvailable
+        self.rating = rating
         self.videoId = videoId
         self.playlistId = playlistId
         self.title = title

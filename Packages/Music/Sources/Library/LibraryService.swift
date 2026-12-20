@@ -1,3 +1,4 @@
+import Catalog
 import Observation
 import SharedKernel
 

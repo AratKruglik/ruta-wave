@@ -41,6 +41,43 @@ private func row(endpoint: String? = nil, titleRun: String = #"{"text":"Title"}"
         #expect(normal.isAvailable)
     }
 
+    private func likedRow(menu: String?, endpoint: String? = watch("v1", type: "MUSIC_VIDEO_TYPE_ATV")) throws -> Track? {
+        let extra = menu.map { #","menu":{"menuRenderer":\#($0)}"# } ?? ""
+        guard case .track(let track)? = try ItemParser.item(json(row(endpoint: endpoint, extra: extra))) else { return nil }
+        return track
+    }
+
+    private func buttons(_ status: String) -> String {
+        #"{"topLevelButtons":[{"likeButtonRenderer":{"likeStatus":"\#(status)"}}]}"#
+    }
+
+    @Test func likeStatusIsReadFromTheRowMenu() throws {
+        #expect(try likedRow(menu: buttons("LIKE"))?.rating == .like)
+        #expect(try likedRow(menu: buttons("DISLIKE"))?.rating == .dislike)
+        #expect(try likedRow(menu: buttons("INDIFFERENT"))?.rating == .indifferent)
+    }
+
+    @Test func missingOrUnknownLikeStatusLeavesRatingNil() throws {
+        let noMenu = try #require(try likedRow(menu: nil))
+        #expect(noMenu.rating == nil)
+        #expect(try likedRow(menu: #"{"items":[]}"#)?.rating == nil)
+        #expect(try likedRow(menu: buttons("SOMETHING_NEW"))?.rating == nil)
+    }
+
+    @Test func likeButtonNeedNotBeTheFirstTopLevelButton() throws {
+        let menu = #"{"topLevelButtons":[{"buttonRenderer":{}},{"likeButtonRenderer":{"likeStatus":"LIKE"}}]}"#
+        #expect(try likedRow(menu: menu)?.rating == .like)
+    }
+
+    @Test func nonSongRowsDoNotCarryARating() throws {
+        let extra = #","menu":{"menuRenderer":\#(buttons("LIKE"))}"#
+        let item = try ItemParser.item(json(row(endpoint: browse("MPREb_1", "MUSIC_PAGE_TYPE_ALBUM"), extra: extra)))
+        guard case .album? = item else {
+            Issue.record("expected album")
+            return
+        }
+    }
+
     @Test func browsePageTypeDecidesAlbumArtistPlaylist() throws {
         guard case .album(let album) = try ItemParser.item(json(twoRow(endpoint: browse("MPREb_1", "MUSIC_PAGE_TYPE_ALBUM")))) else {
             Issue.record("expected album")

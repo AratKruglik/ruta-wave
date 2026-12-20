@@ -49,7 +49,7 @@ struct TrackRow: View {
     private var isCurrent: Bool { isCurrentRow ?? nowPlaying.isPlaying(item) }
     private var isPending: Bool { nowPlaying.isPending(item) }
     private var showsActions: Bool { isHovering || focus != nil || selection?.isSelected == true }
-    private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating }
+    private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating ?? song.rating }
     private var durationText: String? { song.duration.map { PlaybackRules.formatDuration(TimeInterval($0.components.seconds)) } }
 
     private var height: CGFloat {

@@ -1,5 +1,6 @@
 import AppKit
 import Auth
+import Catalog
 import InnerTube
 import Library
 import PlayerEngine
