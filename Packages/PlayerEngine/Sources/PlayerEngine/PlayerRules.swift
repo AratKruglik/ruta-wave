@@ -97,6 +97,11 @@ public enum PlayerRules {
             || (error.domain == "WebKitErrorDomain" && error.code == 102)
     }
 
+    /// The page reads buffering while its video is paused, so a toggle follows the state the app shows.
+    static func pageCommand(for command: PlayerCommand, isPaused: Bool) -> PlayerCommand {
+        command == .togglePlay ? (isPaused ? .play : .pause) : command
+    }
+
     /// The named page operation for a command, or nil when the command is not a page operation or is refused.
     /// A queue index travels with the identity of the row it was read from, so the page can refuse a stale index.
     /// `offset` is the page index of `queue[0]`, so a window into a long page queue still addresses the right row.
@@ -108,7 +113,6 @@ public enum PlayerRules {
         switch command {
         case .play: return ("play", [])
         case .pause: return ("pause", [])
-        case .togglePlay: return ("togglePlay", [])
         case .next: return ("next", [])
         case .previous: return ("previous", [])
         case .seek(to: let time):
@@ -133,7 +137,7 @@ public enum PlayerRules {
         case .moveQueueItem(let from, let to):
             guard queue.indices.contains(to), let args = row(from) else { return nil }
             return ("move", args + [offset + to])
-        case .setLike, .load, .resume, .recover: return nil
+        case .togglePlay, .setLike, .load, .resume, .recover: return nil
         }
     }
 
