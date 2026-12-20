@@ -77,6 +77,7 @@ struct TimedLyricsView: View {
         .lineSpacing(LyricsStyle.lineSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .modifier(LinkPointer())
         .onTapGesture { seek(to: line.start) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: line.text))
@@ -110,6 +111,7 @@ struct TimedLyricsView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(IconButtonStyle(hover: .none))
+        .modifier(LinkPointer())
         .disabled(nowPlaying.player.isAd)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }

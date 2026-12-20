@@ -39,6 +39,7 @@ struct ArtistRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(IconButtonStyle(hover: .none))
+        .modifier(LinkPointer())
         .focused($isFocused)
         .onReturn(open)
         .onHover { isHovering = $0 }

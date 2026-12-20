@@ -127,6 +127,7 @@ struct PlayerBar: View {
                     }
                 }
                 .buttonStyle(IconButtonStyle(hover: .none))
+                .modifier(LinkPointer())
                 .help("Open player page")
                 subtitle
             }
