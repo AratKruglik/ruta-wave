@@ -23,10 +23,12 @@ public struct WatchNext: Sendable, Equatable {
     /// `nil` when the Lyrics tab is `unselectable`.
     public let lyricsBrowseId: String?
     public let relatedBrowseId: String?
+    /// The requested track's rating from the player overlay; `nil` when missing or for another video.
+    public let rating: Rating?
 
     public init(
         queue: Page<QueueItem>, automix: WatchTarget?, chips: [Chip], playingFrom: String?, playlistId: String?,
-        lyricsBrowseId: String?, relatedBrowseId: String?
+        lyricsBrowseId: String?, relatedBrowseId: String?, rating: Rating? = nil
     ) {
         self.queue = queue
         self.automix = automix
@@ -35,6 +37,7 @@ public struct WatchNext: Sendable, Equatable {
         self.playlistId = playlistId
         self.lyricsBrowseId = lyricsBrowseId
         self.relatedBrowseId = relatedBrowseId
+        self.rating = rating
     }
 }
 

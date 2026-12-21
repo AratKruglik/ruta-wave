@@ -214,7 +214,11 @@ enum ItemParser {
     private static func rating(_ renderer: JSONValue) -> Rating? {
         let status = renderer["menu"]?["menuRenderer"]?["topLevelButtons"]?.array?.lazy
             .compactMap { $0["likeButtonRenderer"]?["likeStatus"]?.string }.first
-        switch status {
+        return rating(likeStatus: status)
+    }
+
+    static func rating(likeStatus: String?) -> Rating? {
+        switch likeStatus {
         case "LIKE": return .like
         case "DISLIKE": return .dislike
         case "INDIFFERENT": return .indifferent

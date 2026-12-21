@@ -27,7 +27,16 @@ extension WatchNext {
             playingFrom: queue["header"]?["musicQueueHeaderRenderer"]?["subtitle"].flatMap(text),
             playlistId: panel["playlistId"]?.string,
             lyricsBrowseId: browseId("MUSIC_PAGE_TYPE_TRACK_LYRICS", selectableOnly: true),
-            relatedBrowseId: browseId("MUSIC_PAGE_TYPE_TRACK_RELATED"))
+            relatedBrowseId: browseId("MUSIC_PAGE_TYPE_TRACK_RELATED"),
+            rating: Self.overlayRating(json))
+    }
+
+    /// Only the overlay that targets the requested video counts, so a status is never tagged to another track.
+    private static func overlayRating(_ json: JSONValue) -> Rating? {
+        guard let requested = json["currentVideoEndpoint"]?["watchEndpoint"]?["videoId"]?.string else { return nil }
+        let button = json["playerOverlays"]?["playerOverlayRenderer"]?["actions"]?.array?.lazy
+            .compactMap { $0["likeButtonRenderer"] }.first { $0["target"]?["videoId"]?.string == requested }
+        return ItemParser.rating(likeStatus: button?["likeStatus"]?.string)
     }
 
     fileprivate static func queueItem(_ block: JSONValue) -> QueueItem? {
