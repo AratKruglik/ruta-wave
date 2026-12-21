@@ -49,7 +49,10 @@ struct TrackRow: View {
     private var isCurrent: Bool { isCurrentRow ?? nowPlaying.isPlaying(item) }
     private var isPending: Bool { nowPlaying.isPending(item) }
     private var showsActions: Bool { isHovering || focus != nil || selection?.isSelected == true }
-    private var rating: Rating? { nowPlaying.rowRatings[song.videoId] ?? knownRating ?? song.rating }
+    private var rating: Rating? {
+        nowPlaying.rowRatings[song.videoId] ?? (isCurrent ? nowPlaying.playerRating : nil) ?? knownRating ?? song.rating
+    }
+    private var showsLikedIndicator: Bool { nowPlaying.isSignedIn && rating == .like }
     private var durationText: String? { song.duration.map { PlaybackRules.formatDuration(TimeInterval($0.components.seconds)) } }
 
     private var height: CGFloat {
@@ -75,6 +78,12 @@ struct TrackRow: View {
                         ItemLinkSlot(refs: [album], font: .rwBody, color: .textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    Image(systemName: "hand.thumbsup.fill")
+                        .font(.rwIcon(Metrics.iconRow))
+                        .foregroundStyle(.textSecondary)
+                        .opacity(showsLikedIndicator ? 1 : 0)
+                        .frame(width: Metrics.iconRow)
+                        .accessibilityHidden(true)
                     if let durationText {
                         Text(durationText)
                             .font(.rwBody)
@@ -128,6 +137,7 @@ struct TrackRow: View {
                 return
             }
         }
+        nowPlaying.noteStartingRating(rating, for: song.videoId)
         if let onPlay { onPlay() } else { nowPlaying.play(item) }
     }
 
@@ -269,6 +279,7 @@ struct TrackRow: View {
 
     private var accessibilityLabel: String {
         var parts = [number.map(String.init), song.title, artistLine, song.album?.name, durationText]
+        if showsLikedIndicator { parts.append(String(localized: "Liked")) }
         if isCurrent { parts.append(String(localized: "Now playing")) }
         if isCurrent && isPaused { parts.append(String(localized: "Paused")) }
         if !song.isAvailable { parts.append(String(localized: "Unavailable")) }

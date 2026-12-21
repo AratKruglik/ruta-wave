@@ -172,7 +172,9 @@ struct PlayerEngineTests {
         #expect(engine.like == .dislike)
         #expect(engine.handle(.like(.indifferent, videoId: "abc")) == nil)
         #expect(engine.like == .dislike)
-        #expect(engine.handle(.like(.like, videoId: "def")) == .likeChanged(.like))
+        #expect(engine.handle(.like(.like, videoId: "def")) == nil)
+        engine.commit(makeSong("def"))
+        #expect(engine.like == .like)
     }
 
     @Test func commandsBeforeStartAreIgnored() {

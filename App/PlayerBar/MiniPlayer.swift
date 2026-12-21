@@ -83,7 +83,7 @@ struct MiniPlayerView: View {
                 .disabled(!hasSong || player.isAd)
             BarIconButton(
                 symbol: "hand.thumbsup", size: Metrics.iconTransport - 8,
-                label: "Like", isOn: player.like == .like, action: nowPlaying.toggleLike)
+                label: "Like", isOn: nowPlaying.likeRating == .like, action: nowPlaying.toggleLike)
                 .disabled(!hasSong || player.isAd || !nowPlaying.isSignedIn)
         }
     }

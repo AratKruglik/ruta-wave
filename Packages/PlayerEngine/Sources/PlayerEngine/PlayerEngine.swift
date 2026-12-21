@@ -45,6 +45,8 @@ public final class PlayerEngine {
     @ObservationIgnored var holdsPause = false
     // InnerTube writes the like; the hidden page keeps reporting its stale status for that track.
     @ObservationIgnored var ratedLike: (videoId: VideoID, status: LikeStatus)?
+    /// The page's last report for a song that is not committed yet; applied when that song commits.
+    @ObservationIgnored var pageLike: (videoId: VideoID, status: LikeStatus)?
     @ObservationIgnored var watchdog: Task<Void, Never>?
     @ObservationIgnored var committedAt: ContinuousClock.Instant?
     @ObservationIgnored private var lastPauseRequest: ContinuousClock.Instant?
@@ -128,6 +130,7 @@ public final class PlayerEngine {
         resumeQueue = []
         holdsPause = false
         ratedLike = nil
+        pageLike = nil
         committedAt = nil
         attempts = 0
         position = 0
@@ -326,6 +329,10 @@ public final class PlayerEngine {
             isMuted = muted
             return emit(.volumeChanged(volume: level, isMuted: muted))
         case .like(let reported, let videoId):
+            if let videoId, videoId != song?.videoId {
+                pageLike = (videoId, reported)
+                return nil
+            }
             let status = ratedLike.flatMap { $0.videoId == videoId ? $0.status : nil } ?? reported
             // The page re-reports the like status on every ready and track change, not only when it changes.
             guard status != like else { return nil }
@@ -391,6 +398,12 @@ public final class PlayerEngine {
         }
         target = (newSong.videoId, newSong.playlistId)
         emit(.songChanged(newSong))
+        let status = [ratedLike, pageLike].lazy.compactMap { $0 }.first { $0.videoId == newSong.videoId }?.status ?? .indifferent
+        pageLike = nil
+        if status != like {
+            like = status
+            emit(.likeChanged(status))
+        }
     }
 
     @discardableResult

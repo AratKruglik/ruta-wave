@@ -1,4 +1,5 @@
 import Catalog
+import SharedKernel
 
 public struct QueueItem: Sendable, Equatable {
     public let song: Track
@@ -23,10 +24,13 @@ public struct WatchNext: Sendable, Equatable {
     /// `nil` when the Lyrics tab is `unselectable`.
     public let lyricsBrowseId: String?
     public let relatedBrowseId: String?
+    /// The player overlay's rating of `ratedVideoId`, the video the server served, which can differ from the one requested.
+    public let rating: Rating?
+    public let ratedVideoId: VideoID?
 
     public init(
         queue: Page<QueueItem>, automix: WatchTarget?, chips: [Chip], playingFrom: String?, playlistId: String?,
-        lyricsBrowseId: String?, relatedBrowseId: String?
+        lyricsBrowseId: String?, relatedBrowseId: String?, rating: Rating? = nil, ratedVideoId: VideoID? = nil
     ) {
         self.queue = queue
         self.automix = automix
@@ -35,6 +39,8 @@ public struct WatchNext: Sendable, Equatable {
         self.playlistId = playlistId
         self.lyricsBrowseId = lyricsBrowseId
         self.relatedBrowseId = relatedBrowseId
+        self.rating = rating
+        self.ratedVideoId = ratedVideoId
     }
 }
 
