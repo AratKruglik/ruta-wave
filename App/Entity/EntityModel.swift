@@ -404,16 +404,18 @@ final class EntityModel {
         if isOnScreen { toasts.show(message, undoName: name, owner: self, undo: step()) } else { toasts.show(message) }
     }
 
-    /// Moves an own-playlist row in front of another one (`nil` = to the end). Optimistic, with rollback.
-    func moveRow(_ key: String, before beforeKey: String?) {
-        guard canEdit, case .playlist(let browseId) = kind, isSignedIn(), let move = reorder(key, before: beforeKey) else { return }
+    /// Moves own-playlist rows as one block in front of another row (`nil` = to the end). Optimistic, with rollback.
+    func moveRows(_ keys: [String], before beforeKey: String?) {
+        guard canEdit, case .playlist(let browseId) = kind, isSignedIn(), let move = reorder(keys, before: beforeKey) else { return }
         let captured = generation
+        let count = move.undo.count
         Task { [weak self, loader] in
             guard let self else { return }
             do {
-                _ = try await loader.edit(browseId, [.move(setVideoId: move.moving, before: beforeKey)])
+                _ = try await loader.edit(browseId, move.edits)
                 guard generation == captured else { return }
-                showUndoable("Moved in playlist", name: "Move in Playlist", step: moveStep(key, before: move.successor))
+                showUndoable(
+                    count == 1 ? "Moved in playlist" : "Moved \(count) songs", name: "Move in Playlist", step: moveStep(move.undo))
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: move.previous)
@@ -422,29 +424,48 @@ final class EntityModel {
         }
     }
 
-    /// Reorders the loaded rows; nil when the row or its target is not there, or nothing would move.
-    private func reorder(_ key: String, before beforeKey: String?) -> (moving: String, previous: [Track], successor: String?)? {
-        guard case .loaded(let content) = state, key != beforeKey,
-              let from = content.tracks.firstIndex(where: { $0.rowKey == key }), let moving = content.tracks[from].playlistSetVideoId
-        else { return nil }
-        let target = beforeKey.flatMap { id in content.tracks.firstIndex { $0.rowKey == id } }
-        if beforeKey != nil, target == nil { return nil }
-        let successor = from + 1 < content.tracks.count ? content.tracks[from + 1].playlistSetVideoId : nil
-        var reordered = content.tracks
-        let song = reordered.remove(at: from)
-        let insertion = target.map { $0 > from ? $0 - 1 : $0 } ?? reordered.count
-        reordered.insert(song, at: insertion)
-        guard reordered != content.tracks else { return nil }
-        update { $0.tracks = reordered }
-        return (moving, content.tracks, successor)
+    private struct Reordering {
+        let edits: [PlaylistEdit]
+        let previous: [Track]
+        /// Puts each moved row back, in list order, in front of the row that followed it.
+        let undo: [(key: String, before: String?)]
     }
 
-    private func moveStep(_ key: String, before beforeKey: String?, isUndo: Bool = true) -> UndoStep {
+    /// The rows named by `keys` become one block in list order in front of the first row from `beforeKey` on that is not moving.
+    /// Nil when nothing is loaded to move, the target is not there, or nothing would move.
+    private func reorder(_ keys: [String], before beforeKey: String?) -> Reordering? {
+        guard case .loaded(let content) = state else { return nil }
+        let wanted = Set(keys)
+        let tracks = content.tracks
+        let movingIndexes = tracks.indices.filter { wanted.contains(tracks[$0].rowKey) && tracks[$0].playlistSetVideoId != nil }
+        guard !movingIndexes.isEmpty else { return nil }
+        var anchor: String?
+        if let beforeKey {
+            guard let target = tracks.firstIndex(where: { $0.rowKey == beforeKey }) else { return nil }
+            anchor = tracks[target...].first { !wanted.contains($0.rowKey) || $0.playlistSetVideoId == nil }?.rowKey
+        }
+        let moving = movingIndexes.map { tracks[$0] }
+        let movingKeys = Set(moving.map(\.rowKey))
+        var reordered = tracks.filter { !movingKeys.contains($0.rowKey) }
+        reordered.insert(contentsOf: moving, at: anchor.flatMap { id in reordered.firstIndex { $0.rowKey == id } } ?? reordered.count)
+        guard reordered != tracks else { return nil }
+        let places = PlaylistUndo.placements(of: movingIndexes, in: tracks.map(\.playlistSetVideoId))
+        update { $0.tracks = reordered }
+        return Reordering(
+            edits: moving.compactMap { $0.playlistSetVideoId.map { PlaylistEdit.move(setVideoId: $0, before: anchor) } },
+            previous: tracks, undo: zip(moving, places).map { (key: $0.rowKey, before: $1) })
+    }
+
+    /// Applies the moves one row at a time, as the server does, in one request.
+    private func moveStep(_ moves: [(key: String, before: String?)], isUndo: Bool = true) -> UndoStep {
         UndoStep { [weak self] in
-            guard let self, !isRetired, canEdit, isSignedIn(), let move = reorder(key, before: beforeKey),
-                  send([.move(setVideoId: move.moving, before: beforeKey)], isUndo: isUndo)
-            else { return nil }
-            return moveStep(key, before: move.successor, isUndo: !isUndo)
+            guard let self, !isRetired, canEdit, isSignedIn(), case .loaded(let content) = state else { return nil }
+            let wanted = Set(moves.map(\.key))
+            let indexes = content.tracks.indices.filter { wanted.contains(content.tracks[$0].rowKey) }
+            let places = PlaylistUndo.placements(of: indexes, in: content.tracks.map(\.playlistSetVideoId))
+            let applied = moves.compactMap { reorder([$0.key], before: $0.before) }
+            guard !applied.isEmpty, send(applied.flatMap(\.edits), isUndo: isUndo) else { return nil }
+            return moveStep(zip(indexes, places).map { (key: content.tracks[$0].rowKey, before: $1) }, isUndo: !isUndo)
         }
     }
 

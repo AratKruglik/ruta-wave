@@ -64,6 +64,16 @@
 			<key>UTTypeIdentifier</key>
 			<string>dev.kruhlyk.rutawave.tracks</string>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>RutaWave playlist rows</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.kruhlyk.rutawave.playlist-rows</string>
+		</dict>
 	</array>
 </dict>
 </plist>

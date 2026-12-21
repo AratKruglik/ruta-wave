@@ -836,7 +836,7 @@ private final class Changes {
         let toasts = ToastCenter()
         let model = makeModel(loader: loader, toasts: toasts)
         await model.load()
-        model.moveRow("sc", before: "sa")
+        model.moveRows(["sc"], before: "sa")
         #expect(await waitUntil { toasts.toast?.undo != nil })
         model.cancelInFlight()
         toasts.undo()
@@ -849,7 +849,7 @@ private final class Changes {
         loader.edit = { _, _ in throw Failure() }
         let model = makeModel(loader: loader)
         await model.load()
-        model.moveRow("sc", before: "sa")
+        model.moveRows(["sc"], before: "sa")
         #expect(trackIds(model) == ["c", "a", "b"])
         #expect(await waitUntil { trackIds(model) == ["a", "b", "c"] })
     }

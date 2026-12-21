@@ -12,6 +12,7 @@ struct EntityScreen: View {
     @State private var selection = TrackSelection()
     @State private var revealOwner = UUID()
     @State private var filter = ""
+    @State private var dropTarget: PlaylistDropTarget?
 
     private var rule: ListFilter { ListFilter(filter) }
 
@@ -76,7 +77,7 @@ struct EntityScreen: View {
                     $selection, songs: selectableSongs(content), onRemove: model.canEdit ? { model.removeRows($0) } : nil,
                     onMove: model.canEdit && !rule.isActive ? { from, to in moveRows(from: from, to: to, in: content.tracks.map(\.rowKey)) } : nil,
                     scrollTo: { key in
-                        if let index = trackRowIndex(of: key, in: content) { proxy.scrollTo(RowAnchor(index: index)) }
+                        if let index = trackRowIndex(of: key, in: content) { proxy.scrollTo(rowAnchor(index, in: content)) }
                     })
                 .onAppear { navigation.setReveal(owner: revealOwner) { scrollToCurrent(proxy) } }
                 .onDisappear { navigation.clearReveal(owner: revealOwner) }
@@ -112,10 +113,16 @@ struct EntityScreen: View {
         }
     }
 
+    /// An own playlist's rows keep their identity when they move, so the list animates the move instead of rebuilding rows.
+    private func rowAnchor(_ index: Int, in content: EntityModel.Content) -> AnyHashable {
+        guard case .playlist = content.entity, model.canEdit, content.tracks.indices.contains(index) else { return RowAnchor(index: index) }
+        return TrackRowID(key: content.tracks[index].rowKey)
+    }
+
     private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
         guard let index = currentRowIndex else { return false }
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
-            proxy.scrollTo(RowAnchor(index: index), anchor: .center)
+            if case .loaded(let content) = model.state { proxy.scrollTo(rowAnchor(index, in: content), anchor: .center) }
         }
         return true
     }
@@ -237,14 +244,20 @@ struct EntityScreen: View {
         let order = visible.map(\.rowKey)
         let currentRow = nowPlaying.currentRow(in: content.tracks)
         LazyVStack(spacing: 0) {
-            ForEach(rows, id: \.offset) { index, song in
+            ForEach(rows, id: \.element.rowKey) { index, song in
                 TrackRow(
                     song: song, density: .detailed, selection: $selection.row(for: song, order: order, songs: visible),
                     isCurrentRow: index == currentRow,
                     place: model.canEdit ? .ownPlaylistRow : .plain, sourcePlaylistId: model.canEdit ? model.playlistBrowseId : nil,
                     onAction: { if $0 == .removeFromPlaylist { model.removeRows([song.rowKey]) } })
-                    .dropDestination(for: TrackDrag.self) { drags, _ in reorder(drags, before: song) }
-                    .id(RowAnchor(index: index))
+                    .overlay(alignment: .top) { if dropTarget == .before(song.rowKey) { DropIndicator() } }
+                    .overlay(alignment: .bottom) { if dropTarget == .after(song.rowKey) { DropIndicator() } }
+                    .onDrop(
+                        of: [.rutawavePlaylistRows],
+                        delegate: PlaylistRowDrop(
+                            key: song.rowKey, isEnabled: acceptsRowDrops, allowsAfter: content.paging == .done || index < content.tracks.count - 1,
+                            target: $dropTarget, onDrop: dropRows))
+                    .id(rowAnchor(index, in: content))
                     .onAppear { if index >= content.tracks.count - 10 { model.loadMore() } }
             }
             if rule.isActive, rows.isEmpty, content.paging == .done || content.paging == .failed {
@@ -288,20 +301,34 @@ struct EntityScreen: View {
     /// A neighbour hops over the selected block: up lands it after the block, down lands it before the block.
     private func moveRows(from: Int, to: Int, in order: [String]) {
         guard order.indices.contains(from), order.indices.contains(to) else { return }
+        withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) { moveNeighbour(from: from, to: to, in: order) }
+    }
+
+    private func moveNeighbour(from: Int, to: Int, in order: [String]) {
         if from < to {
-            model.moveRow(order[from], before: to + 1 < order.count ? order[to + 1] : nil)
+            model.moveRows([order[from]], before: to + 1 < order.count ? order[to + 1] : nil)
         } else {
-            model.moveRow(order[from], before: order[to])
+            model.moveRows([order[from]], before: order[to])
         }
     }
 
-    /// Only rows dragged from this same own playlist reorder it; the drop lands before the row it is released on.
-    private func reorder(_ drags: [TrackDrag], before song: Track) -> Bool {
-        guard model.canEdit, !rule.isActive, let id = model.playlistBrowseId else { return false }
-        let keys = drags.filter { $0.sourcePlaylistId == id }.flatMap(\.setVideoIds)
-        guard !keys.isEmpty else { return false }
-        for key in keys { model.moveRow(key, before: song.rowKey) }
-        return true
+    private var acceptsRowDrops: Bool { model.canEdit && !rule.isActive }
+
+    /// Only rows dragged from this same own playlist reorder it.
+    private func dropRows(_ drag: TrackDrag, onto target: PlaylistDropTarget) {
+        guard acceptsRowDrops, drag.sourcePlaylistId == model.playlistBrowseId, !drag.setVideoIds.isEmpty, case .loaded(let content) = model.state
+        else { return }
+        let before: String?
+        switch target {
+        case .before(let key):
+            before = key
+        case .after(let key):
+            guard let index = content.tracks.firstIndex(where: { $0.rowKey == key }) else { return }
+            before = index + 1 < content.tracks.count ? content.tracks[index + 1].rowKey : nil
+        case .end:
+            before = nil
+        }
+        withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) { model.moveRows(drag.setVideoIds, before: before) }
     }
 
     @ViewBuilder
@@ -317,6 +344,13 @@ struct EntityScreen: View {
                 } else {
                     emptyNote("This playlist is empty", message: "Songs added to it will show up here.")
                 }
+            }
+            if acceptsRowDrops, !content.tracks.isEmpty {
+                Color.clear.frame(height: Metrics.space32)
+                    .overlay(alignment: .top) { if dropTarget == .end { DropIndicator() } }
+                    .onDrop(
+                        of: [.rutawavePlaylistRows],
+                        delegate: PlaylistRowDrop(key: nil, isEnabled: true, allowsAfter: true, target: $dropTarget, onDrop: dropRows))
             }
             Color.clear.frame(height: 1).onAppear { model.loadSections() }
         }
@@ -408,3 +442,4 @@ private struct EntityPreview: View {
 private struct RowAnchor: Hashable {
     let index: Int
 }
+
