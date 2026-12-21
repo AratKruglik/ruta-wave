@@ -16,4 +16,17 @@ struct TrackDragTests {
         let data = try JSONEncoder().encode(drag)
         #expect(try JSONDecoder().decode(TrackDrag.self, from: data) == drag)
     }
+
+    @Test func rejectsMalformedPayloads() {
+        func decodes(_ drag: TrackDrag) -> Bool {
+            (try? JSONDecoder().decode(TrackDrag.self, from: JSONEncoder().encode(drag))) != nil
+        }
+        #expect(!decodes(TrackDrag(videoIds: ["bad id"])))
+        #expect(!decodes(TrackDrag(videoIds: ["a"], setVideoIds: ["x/y"])))
+        #expect(!decodes(TrackDrag(playlistId: "PL 1")))
+        #expect(!decodes(TrackDrag(videoIds: ["a"], sourcePlaylistId: "", setVideoIds: [])))
+        #expect(!decodes(TrackDrag(videoIds: ["a"], setVideoIds: ["s1", "s2"])))
+        #expect(!decodes(TrackDrag(videoIds: Array(repeating: "a", count: TrackDrag.maxRows + 1))))
+        #expect(decodes(TrackDrag(videoIds: Array(repeating: "a", count: TrackDrag.maxRows))))
+    }
 }

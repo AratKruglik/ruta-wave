@@ -34,6 +34,9 @@ targets:
           - UTTypeIdentifier: dev.kruhlyk.rutawave.tracks
             UTTypeDescription: RutaWave tracks
             UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: dev.kruhlyk.rutawave.playlist-rows
+            UTTypeDescription: RutaWave playlist rows
+            UTTypeConformsTo: [public.data]
         CFBundleURLTypes:
           - CFBundleURLName: dev.kruhlyk.rutawave
             CFBundleURLSchemes: [rutawave]

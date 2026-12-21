@@ -129,6 +129,8 @@ enum Metrics {
     static let playButton: CGFloat = 64
     static let searchSectionRows = 4
     static let dropdownShadowRadius: CGFloat = 16
+    static let dropIndicator: CGFloat = 2
+    static let dropIndicatorCap: CGFloat = 6
 }
 
 enum Motion {
