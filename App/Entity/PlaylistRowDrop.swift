@@ -48,7 +48,8 @@ struct PlaylistRowDrop: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        guard let landing = resolve(info), let provider = info.itemProviders(for: [.rutawavePlaylistRows]).first else { return false }
+        // The playlist-rows type only marks the drag while hovering; its data never reaches the drop, so the ids come from the tracks type.
+        guard let landing = resolve(info), let provider = info.itemProviders(for: [.rutawaveTracks]).first else { return false }
         target = nil
         let onDrop = onDrop
         _ = provider.loadTransferable(type: TrackDrag.self) { result in
