@@ -311,12 +311,16 @@ struct NowPlayingModelTests {
         #expect(cold.player.sent == [.cycleRepeat, .toggleShuffle, .setVolume(0.2)])
     }
 
-    @Test func guestLikeAndDislikePromptInsteadOfSending() {
-        let h = Harness(signedIn: false)
+    @Test func guestLikeAndDislikePromptInsteadOfSending() async {
+        var rated: [(VideoID, Rating)] = []
+        let h = Harness(signedIn: false, rateVideo: { id, rating in rated.append((id, rating)) })
+        h.player.song = song("a")
         h.model.toggleLike()
         #expect(h.model.likePrompt == .like)
         h.model.toggleDislike()
         #expect(h.model.likePrompt == .dislike)
+        for _ in 0..<20 { await Task.yield() }
+        #expect(rated.isEmpty)
         #expect(h.player.sent.isEmpty)
     }
 
@@ -1193,14 +1197,23 @@ struct ResumeOnStartTests {
     }
 }
 
-private func nextResponse(for id: String, rating: Rating?) -> WatchNext {
+private func nextResponse(for id: String, rating: Rating?, servedId: String? = nil) -> WatchNext {
     WatchNext(
         queue: Page(items: [QueueItem(song: Track(videoId: VideoID(stringLiteral: id), title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
-        automix: nil, chips: [], playingFrom: nil, playlistId: nil, lyricsBrowseId: nil, relatedBrowseId: nil, rating: rating)
+        automix: nil, chips: [], playingFrom: nil, playlistId: nil, lyricsBrowseId: nil, relatedBrowseId: nil, rating: rating,
+        ratedVideoId: VideoID(stringLiteral: servedId ?? id))
 }
 
 @MainActor
 struct NowPlayingLikeStateTests {
+    @Test func ratingForAnotherServedVideoIsIgnored() async {
+        let h = Harness(signedIn: true, watchNext: { _ in nextResponse(for: "a", rating: .like, servedId: "b") })
+        h.model.noteStartingRating(.indifferent, for: "a")
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.likeRating == .indifferent)
+    }
+
     @Test func likedPlayerStatusShowsLikedEvenWhenTheEngineSaysNeutral() async {
         let h = Harness(signedIn: true, watchNext: { _ in nextResponse(for: "a", rating: .like) })
         h.player.song = song("a")

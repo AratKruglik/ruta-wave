@@ -31,6 +31,12 @@ import Testing
         #expect(try WatchNext(next: liked).rating == .like)
     }
 
+    @Test func ratingNamesTheServedVideo() throws {
+        let json = try Fixture.json("next-radio")
+        let served = json["currentVideoEndpoint"]?["watchEndpoint"]?["videoId"]?.string
+        #expect(try WatchNext(next: json).ratedVideoId?.rawValue == served)
+    }
+
     @Test func dislikedOverlayParsesAsDislike() throws {
         let disliked = Self.editingLikeButton({ $0["likeStatus"] = .string("DISLIKE") }, in: try Fixture.json("next-radio"))
         #expect(try WatchNext(next: disliked).rating == .dislike)

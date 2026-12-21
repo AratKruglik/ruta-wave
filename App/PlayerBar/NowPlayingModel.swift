@@ -393,7 +393,7 @@ final class NowPlayingModel {
         details = TrackDetails(
             videoId: song.videoId, artists: item?.song.artists ?? [], album: item?.song.album, isVideo: item?.song.isVideo ?? false,
             lyricsBrowseId: next.lyricsBrowseId, relatedBrowseId: next.relatedBrowseId,
-            rating: next.rating)
+            rating: next.ratedVideoId == song.videoId ? next.rating : nil)
         albumChanged?(song.videoId, item?.song.album?.name)
         queueInfo = QueueInfo(
             playingFrom: next.playingFrom, playlistId: next.playlistId,

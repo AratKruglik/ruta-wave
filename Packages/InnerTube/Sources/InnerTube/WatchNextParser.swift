@@ -1,5 +1,6 @@
 import Playback
 import Catalog
+import SharedKernel
 extension WatchNext {
     init(next json: JSONValue) throws(InnerTubeError) {
         let tabs = (json["contents"]?["singleColumnMusicWatchNextResultsRenderer"]?["tabbedRenderer"]?["watchNextTabbedResultsRenderer"]?["tabs"]?.array ?? [])
@@ -28,14 +29,19 @@ extension WatchNext {
             playlistId: panel["playlistId"]?.string,
             lyricsBrowseId: browseId("MUSIC_PAGE_TYPE_TRACK_LYRICS", selectableOnly: true),
             relatedBrowseId: browseId("MUSIC_PAGE_TYPE_TRACK_RELATED"),
-            rating: Self.overlayRating(json))
+            rating: Self.overlayRating(json),
+            ratedVideoId: Self.servedVideoId(json))
     }
 
-    /// Only the overlay that targets the requested video counts, so a status is never tagged to another track.
+    private static func servedVideoId(_ json: JSONValue) -> VideoID? {
+        json["currentVideoEndpoint"]?["watchEndpoint"]?["videoId"]?.string.flatMap(VideoID.init)
+    }
+
+    /// Only the overlay that targets the served video counts, so a status is never tagged to another track.
     private static func overlayRating(_ json: JSONValue) -> Rating? {
-        guard let requested = json["currentVideoEndpoint"]?["watchEndpoint"]?["videoId"]?.string else { return nil }
+        guard let served = servedVideoId(json) else { return nil }
         let button = json["playerOverlays"]?["playerOverlayRenderer"]?["actions"]?.array?.lazy
-            .compactMap { $0["likeButtonRenderer"] }.first { $0["target"]?["videoId"]?.string == requested }
+            .compactMap { $0["likeButtonRenderer"] }.first { $0["target"]?["videoId"]?.string == served.rawValue }
         return ItemParser.rating(likeStatus: button?["likeStatus"]?.string)
     }
 
