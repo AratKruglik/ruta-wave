@@ -248,7 +248,7 @@
     post({ type: 'ad', ad: showing });
     if (!showing) {
       postSong();
-      postLike();
+      watchLike();
     }
   };
 
@@ -260,7 +260,10 @@
       watchLike();
       schedulePostQueue();
     });
-    v.addEventListener('loadedmetadata', postSong);
+    v.addEventListener('loadedmetadata', () => {
+      postSong();
+      watchLike();
+    });
     v.addEventListener('play', () => post({ type: 'playback', paused: false, time: v.currentTime }));
     v.addEventListener('pause', () => post({ type: 'playback', paused: true, time: v.currentTime }));
     v.addEventListener('timeupdate', () => post({ type: 'time', time: v.currentTime }));
