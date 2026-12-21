@@ -320,13 +320,17 @@ struct NowPlayingModelTests {
         #expect(h.player.sent.isEmpty)
     }
 
-    @Test func signedInLikeTogglesBackToIndifferent() {
-        let h = Harness(signedIn: true)
+    @Test func signedInLikeTogglesBackToIndifferent() async {
+        var rated: [(VideoID, Rating)] = []
+        let h = Harness(signedIn: true, rateVideo: { id, rating in rated.append((id, rating)) })
+        h.player.song = song("a")
         h.model.toggleLike()
-        h.player.like = .like
         h.model.toggleLike()
         h.model.toggleDislike()
-        #expect(h.player.sent == [.setLike(.like), .setLike(.indifferent), .setLike(.dislike)])
+        #expect(await waitUntil { rated.count == 3 })
+        #expect(rated.map(\.0) == ["a", "a", "a"])
+        #expect(rated.map(\.1) == [.like, .indifferent, .dislike])
+        #expect(!h.player.sent.contains { if case .setLike = $0 { true } else { false } })
         #expect(h.model.likePrompt == nil)
     }
 
@@ -1186,5 +1190,96 @@ struct ResumeOnStartTests {
             videoId: "a", title: "T", artist: "A", duration: 1, playlistId: "LM", url: URL(string: "https://music.youtube.com/watch?v=a")!)
         #expect(h.model.isPlaying(playlist))
         #expect(!h.model.isPlaying(album))
+    }
+}
+
+private func nextResponse(for id: String, rating: Rating?) -> WatchNext {
+    WatchNext(
+        queue: Page(items: [QueueItem(song: Track(videoId: VideoID(stringLiteral: id), title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
+        automix: nil, chips: [], playingFrom: nil, playlistId: nil, lyricsBrowseId: nil, relatedBrowseId: nil, rating: rating)
+}
+
+@MainActor
+struct NowPlayingLikeStateTests {
+    @Test func likedPlayerStatusShowsLikedEvenWhenTheEngineSaysNeutral() async {
+        let h = Harness(signedIn: true, watchNext: { _ in nextResponse(for: "a", rating: .like) })
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.likeRating == .like)
+    }
+
+    @Test func playerStatusBeatsAStaleStartingValue() async {
+        let h = Harness(signedIn: true, watchNext: { _ in nextResponse(for: "a", rating: .indifferent) })
+        h.model.noteStartingRating(.like, for: "a")
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.likeRating == .indifferent)
+    }
+
+    @Test func playerStatusBeatsAStaleStartingValueTheOtherWay() async {
+        let h = Harness(signedIn: true, watchNext: { _ in nextResponse(for: "a", rating: .like) })
+        h.model.noteStartingRating(.indifferent, for: "a")
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.likeRating == .like)
+    }
+
+    @Test func startingValueShowsUntilTheStatusArrives() {
+        let h = Harness(signedIn: true)
+        h.model.noteStartingRating(.like, for: "a")
+        h.player.song = song("a")
+        #expect(h.model.likeRating == .like)
+    }
+
+    @Test func startingValueIsIgnoredForAnotherTrack() {
+        let h = Harness(signedIn: true)
+        h.model.noteStartingRating(.like, for: "a")
+        h.player.song = song("b")
+        #expect(h.model.likeRating == .indifferent)
+    }
+
+    @Test func detailsFailureFallsBackToTheEngineStatus() async {
+        let h = Harness(signedIn: true, watchNext: { _ in throw URLError(.badServerResponse) })
+        h.player.song = song("a")
+        h.player.like = .like
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.likeRating == .like)
+    }
+
+    @Test func rowLikeOnTheCurrentTrackReachesTheBar() {
+        let h = Harness(signedIn: true, client: InnerTubeClient.sessionless())
+        h.player.song = song("a")
+        h.model.rate(videoId: "a", .like)
+        #expect(h.model.likeRating == .like)
+    }
+
+    @Test func barLikeWritesThroughRateAndTogglesBack() async {
+        var rated: [(VideoID, Rating)] = []
+        let h = Harness(signedIn: true, rateVideo: { id, rating in rated.append((id, rating)) })
+        h.player.song = song("a")
+        h.model.toggleLike()
+        #expect(h.model.likeRating == .like)
+        h.model.toggleLike()
+        #expect(h.model.likeRating == .indifferent)
+        h.model.toggleDislike()
+        #expect(await waitUntil { rated.count == 3 })
+        #expect(rated.map(\.1) == [.like, .indifferent, .dislike])
+        #expect(!h.player.sent.contains(.setLike(.like)))
+    }
+
+    @Test func failedBarLikeRollsBackAndToasts() async {
+        let h = Harness(signedIn: true, rateVideo: { _, _ in throw URLError(.badServerResponse) })
+        h.player.song = song("a")
+        h.model.toggleLike()
+        #expect(await waitUntil { h.toasts.toast != nil })
+        #expect(h.model.likeRating == .indifferent)
+    }
+
+    @Test func resetAccountStateClearsTheStartingValue() {
+        let h = Harness(signedIn: true)
+        h.model.noteStartingRating(.like, for: "a")
+        h.model.resetAccountState()
+        h.player.song = song("a")
+        #expect(h.model.likeRating == .indifferent)
     }
 }

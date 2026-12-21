@@ -17,6 +17,7 @@ struct TrackDetails: Equatable {
     let isVideo: Bool
     let lyricsBrowseId: String?
     let relatedBrowseId: String?
+    var rating: Rating? = nil
 }
 
 struct QueueChip: Equatable {
@@ -54,6 +55,8 @@ final class NowPlayingModel {
     private(set) var queueRefs: [VideoID: QueueRef] = [:]
     /// What a click asked to play, until the player reports a song or gives up, so the bar answers at once (#228).
     private(set) var pendingItem: MusicItem?
+    /// The rating the clicked row showed, until the player reports its own for that track (#285).
+    private(set) var startingRating: (videoId: VideoID, rating: Rating)?
 
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored private let signedIn: @MainActor () -> Bool
@@ -126,6 +129,7 @@ final class NowPlayingModel {
             detailsTask = nil
             details = nil
             detailsFailed = false
+            startingRating = nil
         case .error(.unavailable):
             toasts.show("This track is unavailable")
         default:
@@ -153,12 +157,32 @@ final class NowPlayingModel {
     func toggleLike() { rate(.like, prompt: .like) }
     func toggleDislike() { rate(.dislike, prompt: .dislike) }
 
-    private func rate(_ status: LikeStatus, prompt: LikePrompt) {
+    private func rate(_ target: Rating, prompt: LikePrompt) {
         guard isSignedIn else {
             likePrompt = prompt
             return
         }
-        player.send(.setLike(player.like == status ? .indifferent : status))
+        guard let videoId = player.song?.videoId else { return }
+        library.rate(videoId: videoId, likeRating == target ? .indifferent : target)
+    }
+
+    func noteStartingRating(_ rating: Rating?, for videoId: VideoID) {
+        startingRating = rating.map { (videoId, $0) }
+    }
+
+    /// The player's own status for the playing track: the `next` overlay, else the page's once details are in or failed.
+    /// `nil` while `next` is pending.
+    var playerRating: Rating? {
+        if let rating = currentDetails?.rating { return rating }
+        guard currentDetails != nil || detailsFailed else { return nil }
+        return Rating(player.like)
+    }
+
+    /// What the bar shows for the playing track: a rating made this session, then the player's status, then the clicked row's.
+    var likeRating: Rating {
+        guard let videoId = player.song?.videoId else { return Rating(player.like) }
+        let starting = startingRating.flatMap { $0.videoId == videoId ? $0.rating : nil }
+        return rowRatings[videoId] ?? playerRating ?? starting ?? Rating(player.like)
     }
 
     func perform(_ command: PlayerCommand) { playback.perform(command) }
@@ -279,6 +303,7 @@ final class NowPlayingModel {
         library.reset()
         queueInfo = nil
         queueRefs = [:]
+        startingRating = nil
     }
 
     /// The mirrored queue as rows. A row's `playlistSetVideoId` is `q<index>`, so a repeated video still selects as one row.
@@ -367,7 +392,8 @@ final class NowPlayingModel {
         let item = next.queue.items.first(where: { $0.song.videoId == song.videoId })
         details = TrackDetails(
             videoId: song.videoId, artists: item?.song.artists ?? [], album: item?.song.album, isVideo: item?.song.isVideo ?? false,
-            lyricsBrowseId: next.lyricsBrowseId, relatedBrowseId: next.relatedBrowseId)
+            lyricsBrowseId: next.lyricsBrowseId, relatedBrowseId: next.relatedBrowseId,
+            rating: next.rating)
         albumChanged?(song.videoId, item?.song.album?.name)
         queueInfo = QueueInfo(
             playingFrom: next.playingFrom, playlistId: next.playlistId,
@@ -376,6 +402,16 @@ final class NowPlayingModel {
             })
         for entry in next.queue.items {
             queueRefs[entry.song.videoId] = QueueRef(artists: entry.song.artists, album: entry.song.album)
+        }
+    }
+}
+
+private extension Rating {
+    init(_ status: LikeStatus) {
+        switch status {
+        case .like: self = .like
+        case .dislike: self = .dislike
+        case .indifferent: self = .indifferent
         }
     }
 }

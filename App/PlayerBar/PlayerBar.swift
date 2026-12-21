@@ -163,12 +163,12 @@ struct PlayerBar: View {
         HStack(spacing: 0) {
             BarIconButton(
                 symbol: "hand.thumbsup", size: Metrics.iconBar,
-                label: "Like", isOn: player.like == .like, action: nowPlaying.toggleLike)
+                label: "Like", isOn: nowPlaying.likeRating == .like, action: nowPlaying.toggleLike)
                 .guestPrompt(isPresented: promptBinding(.like), reason: "Sign in to like songs", onSignIn: requestSignIn.perform)
             if showsDislikeButton {
                 BarIconButton(
                     symbol: "hand.thumbsdown", size: Metrics.iconBar,
-                    label: "Dislike", isOn: player.like == .dislike, action: nowPlaying.toggleDislike)
+                    label: "Dislike", isOn: nowPlaying.likeRating == .dislike, action: nowPlaying.toggleDislike)
                     .guestPrompt(isPresented: promptBinding(.dislike), reason: "Sign in to dislike songs", onSignIn: requestSignIn.perform)
             }
             moreMenu

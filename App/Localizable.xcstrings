@@ -1513,6 +1513,16 @@
         }
       }
     },
+    "Liked" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вподобано"
+          }
+        }
+      }
+    },
     "Liked %lld of %lld songs" : {
       "localizations" : {
         "en" : {
