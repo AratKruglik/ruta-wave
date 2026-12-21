@@ -63,4 +63,52 @@ struct LivePlaybackTests {
         engine.send(.next)
         #expect(await !wait(for: engine, seconds: 6) { if case .playbackChanged(true, _) = $0 { true } else { false } })
     }
+
+    private func attachedEngine() async throws -> PlayerEngine {
+        let engine = PlayerEngine()
+        await engine.start(.signedOut)
+        let view = try #require(engine.webView)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = view
+        view.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        return engine
+    }
+
+    private static let isPlaying: @Sendable (PlaybackEvent) -> Bool = { if case .playbackChanged(false, _) = $0 { true } else { false } }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RUTAWAVE_LIVE_TESTS"] == "1"))
+    func loadStartsPlaybackWithoutASecondPlay() async throws {
+        let engine = try await attachedEngine()
+        defer { engine.stop() }
+
+        engine.load(videoId: "OMOGaugKpzs", playlistId: "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg")
+        #expect(await wait(for: engine, seconds: 15, until: Self.isPlaying))
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RUTAWAVE_LIVE_TESTS"] == "1"))
+    func secondLoadStartsPlaybackToo() async throws {
+        let engine = try await attachedEngine()
+        defer { engine.stop() }
+
+        engine.load(videoId: "OMOGaugKpzs", playlistId: "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg")
+        #expect(await wait(for: engine, seconds: 15, until: Self.isPlaying))
+
+        engine.load(videoId: "dQw4w9WgXcQ", playlistId: nil)
+        var playing = false
+        for _ in 0..<150 where !playing {
+            try await Task.sleep(for: .milliseconds(100))
+            playing = engine.song?.videoId == "dQw4w9WgXcQ" && !engine.isPaused
+        }
+        #expect(playing)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RUTAWAVE_LIVE_TESTS"] == "1"))
+    func resumeStaysPaused() async throws {
+        let engine = try await attachedEngine()
+        defer { engine.stop() }
+
+        engine.resume(videoId: "dQw4w9WgXcQ", playlistId: nil, at: 30)
+        #expect(await wait(for: engine) { if case .songChanged = $0 { true } else { false } })
+        #expect(await !wait(for: engine, seconds: 6, until: Self.isPlaying))
+    }
 }
