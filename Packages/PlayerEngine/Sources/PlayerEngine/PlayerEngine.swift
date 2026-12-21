@@ -41,8 +41,10 @@ public final class PlayerEngine {
     // Every page load brings back the volume the page's player bar stored, not the one set through the player.
     @ObservationIgnored var requestedVolume: Double?
     @ObservationIgnored var resumeQueue: [VideoID] = []
-    /// Set by `resume`: the page autoplays every load, so playback is paused until the user starts it.
+    /// Set by `resume`: the track stays paused until the user starts it, even if the page starts it.
     @ObservationIgnored var holdsPause = false
+    /// A fresh document does not start by itself, so a load asks it to play once the page reports the song.
+    @ObservationIgnored var startsPlayback = false
     // InnerTube writes the like; the hidden page keeps reporting its stale status for that track.
     @ObservationIgnored var ratedLike: (videoId: VideoID, status: LikeStatus)?
     /// The page's last report for a song that is not committed yet; applied when that song commits.
@@ -129,6 +131,7 @@ public final class PlayerEngine {
         resumeAt = nil
         resumeQueue = []
         holdsPause = false
+        startsPlayback = false
         ratedLike = nil
         pageLike = nil
         committedAt = nil
@@ -164,6 +167,7 @@ public final class PlayerEngine {
         resumeAt = nil
         resumeQueue = []
         holdsPause = false
+        startsPlayback = true
         navigate(to: url, in: webView)
     }
 
@@ -173,6 +177,7 @@ public final class PlayerEngine {
         guard target?.videoId == videoId else { return }
         if time.isFinite, time > 0 { resumeAt = time }
         holdsPause = true
+        startsPlayback = false
     }
 
     public func send(_ command: PlayerCommand) {
@@ -197,6 +202,7 @@ public final class PlayerEngine {
             break
         }
         let command = PlayerRules.pageCommand(for: command, isPaused: isPaused)
+        if command == .pause { startsPlayback = false }
         guard let webView, isReady, webView.url?.host()?.lowercased() == PlayerRules.playerHost else {
             Self.log.info("command ignored: player not ready")
             return
@@ -301,6 +307,7 @@ public final class PlayerEngine {
             publishNowPlaying(nowPlaying)
             return event
         case .playback(let paused, let time):
+            if !paused { startsPlayback = false }
             if holdsPause {
                 if !paused {
                     pauseHeldPlayback()
@@ -355,9 +362,11 @@ public final class PlayerEngine {
             isBuffering = buffering
             return nil
         case .unavailable(let videoId):
+            startsPlayback = false
             watchdog?.cancel()
             return emit(.error(.unavailable(videoId: videoId)))
         case .song(let incoming, let artworkWithQuery):
+            if startsPlayback, isPaused, !holdsPause, incoming.videoId == target?.videoId { send(.play) }
             if incoming.videoId == song?.videoId, resumeAt == nil {
                 // Reloading the current track: the player is up, so the load is done even though the song is unchanged.
                 // The attempt count stays: the page reports the same song several times, which would undo the crash-loop cap.
@@ -562,6 +571,7 @@ public final class PlayerEngine {
     /// A crash before the previous restore committed would see the reloaded page's position and queue, not the user's.
     func snapshotForRestore() {
         guard resumeAt == nil else { return }
+        startsPlayback = !isPaused
         resumeAt = position
         resumeQueue = PlayerRules.upcomingVideoIds(queue)
         // The tail is re-added by hand, so reloading the playlist as well would put its tracks ahead of the user's queue.
