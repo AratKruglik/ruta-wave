@@ -79,22 +79,33 @@ RutaWave is a YouTube Music client built for the Mac:
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/screenshots/player-queue.jpg" alt="Player page with the Up next queue"><p align="center"><sub><b>Player page</b>: artwork, the <i>Up next</i> queue and radio chips</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/player-related.jpg" alt="Player page with the Related tab"><p align="center"><sub><b>Related</b>: more music like the current track</sub></p></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/assets/screenshots/explore.jpg" alt="Explore"><p align="center"><sub><b>Explore</b>: new releases, charts, moods &amp; genres</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/charts.jpg" alt="Charts"><p align="center"><sub><b>Charts</b>: daily and weekly, for any country</sub></p></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/artist.jpg" alt="Artist page"><p align="center"><sub><b>Artist</b>: top songs, shuffle, radio, subscribe</sub></p></td>
-    <td><img src="docs/assets/screenshots/playlist.jpg" alt="Playlist page"><p align="center"><sub><b>Playlist</b>: play, shuffle, save and share</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/artist.jpg" alt="Artist page"><p align="center"><sub><b>Artist</b>: top songs, shuffle, radio, subscribe</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/album.jpg" alt="Album page"><p align="center"><sub><b>Album</b>: description, track list and a filter</sub></p></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/search.jpg" alt="Search results"><p align="center"><sub><b>Search</b>: filters, the top result and songs</sub></p></td>
-    <td><img src="docs/assets/screenshots/library.jpg" alt="Library"><p align="center"><sub><b>Library</b>: your playlists, with sorting and history</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/playlist.jpg" alt="Playlist page"><p align="center"><sub><b>Playlist</b>: play, shuffle, save, share and filter</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/library.jpg" alt="Library"><p align="center"><sub><b>Library</b>: your playlists, with a filter, sorting and history</sub></p></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/charts.jpg" alt="Charts"><p align="center"><sub><b>Charts</b>: daily and weekly, for any country</sub></p></td>
-    <td><img src="docs/assets/screenshots/podcasts.jpg" alt="Podcasts"><p align="center"><sub><b>Podcasts</b>: saved shows, <i>Episodes for Later</i> and channels</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/search.jpg" alt="Search results"><p align="center"><sub><b>Search</b>: filters, the top result and songs</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/podcasts.jpg" alt="Podcasts"><p align="center"><sub><b>Podcasts</b>: saved shows, <i>Episodes for Later</i> and channels</sub></p></td>
   </tr>
+</table>
+
+### Settings and the mini player
+
+<table>
   <tr>
-    <td colspan="2" align="center"><img src="docs/assets/screenshots/settings.jpg" alt="Settings" width="35%"><p align="center"><sub><b>Settings</b>: language, start page, menu bar, Dock, window</sub></p></td>
+    <td width="33%" valign="top"><img src="docs/assets/screenshots/settings.jpg" alt="General settings"><p align="center"><sub><b>General</b>: language, start page, menu bar, Dock, window</sub></p><img src="docs/assets/screenshots/settings-updates.jpg" alt="Update settings"><p align="center"><sub><b>Updates</b>: channel, automatic checks and installs</sub></p></td>
+    <td width="33%" valign="top"><img src="docs/assets/screenshots/settings-playback.jpg" alt="Playback settings"><p align="center"><sub><b>Playback</b>: resume, dislike button, pause during calls</sub></p><img src="docs/assets/screenshots/settings-extras.jpg" alt="Extras settings"><p align="center"><sub><b>Extras</b>: notifications and karaoke lyrics</sub></p><img src="docs/assets/screenshots/mini-player.jpg" alt="Mini player"><p align="center"><sub><b>Mini player</b>: ⇧⌘M</sub></p></td>
+    <td width="33%" valign="top"><img src="docs/assets/screenshots/settings-shortcuts.jpg" alt="Shortcuts list in settings"><p align="center"><sub><b>Shortcuts</b>: every key and mouse action</sub></p></td>
   </tr>
 </table>
 
