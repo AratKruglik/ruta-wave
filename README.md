@@ -137,7 +137,7 @@ xcodegen generate
 open Rutawave.xcodeproj
 ```
 
-Then run the **Rutawave** scheme. To build a release DMG into `build/dmg/`:
+Then run the **Rutawave** scheme. To build a release DMG into `build/dmg/` (needs Python 3.11 or later):
 
 ```bash
 Scripts/make-dmg.sh 0.1.0

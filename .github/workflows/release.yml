@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
-          brew install xcodegen
+          brew install xcodegen python
 
       - name: Check the build number against the appcast
         if: env.UPDATES == 'true'
