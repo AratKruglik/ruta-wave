@@ -41,15 +41,16 @@ fi
 
 codesign --verify --deep --strict "$APP"
 
-STAGING="$(mktemp -d)"
-trap 'rm -rf "$STAGING"' EXIT
-cp -R "$APP" "$STAGING/"
-cp LICENSE THIRD_PARTY_NOTICES.md "$STAGING/"
-ln -s /Applications "$STAGING/Applications"
+VENV="$ROOT/build/dmgbuild-venv"
+python3 -m venv --clear "$VENV"
+"$VENV/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary :all: -r Scripts/dmg/requirements.txt
 
 mkdir -p "$OUT"
 rm -f "$DMG"
-hdiutil create -volname "RutaWave $VERSION" -srcfolder "$STAGING" -fs HFS+ -format UDZO -ov "$DMG"
+"$VENV/bin/dmgbuild" -s Scripts/dmg/settings.py \
+  -D app="$APP" \
+  -D background="$ROOT/Scripts/dmg/background.png" \
+  "RutaWave $VERSION" "$DMG"
 hdiutil verify "$DMG"
 [[ -z "$IDENTITY" ]] || codesign --sign "$IDENTITY" --timestamp "$DMG"
 echo "$DMG"

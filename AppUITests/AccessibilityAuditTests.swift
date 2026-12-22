@@ -91,7 +91,9 @@ final class AccessibilityAuditTests: XCTestCase {
     /// `if issue.auditType == .contrast, issue.element?.label == "..." { return true } // #NNN`.
     private func isKnownIssue(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         // The audit misreads this paragraph on CI's 1x screen: its pixels measure 6.3:1, and near-white text (9.1:1) failed too.
-        if issue.auditType == .contrast, issue.element?.label.hasPrefix("A long description sentence.") == true { return true } // #296
+        // AppKit exposes a static text's string as its value and may leave the label empty.
+        if issue.auditType == .contrast, let text = issue.element,
+           [text.label, text.value as? String ?? ""].contains(where: { $0.hasPrefix("A long description sentence.") }) { return true } // #296
         guard let element = issue.element, element.label.isEmpty else { return false }
         // SwiftUI's unlabelled layout containers: the hosting root, the sidebar column and the player page overlay.
         let window = app.windows.firstMatch.frame
