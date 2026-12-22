@@ -28,7 +28,10 @@ private struct GlassSurface<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(macOS 26, *), !reduceTransparency {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+            // Glass alone lets bright artwork wash out the controls on it.
+            content
+                .background(themeBase.opacity(Metrics.glassBackingOpacity), in: shape)
+                .glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
         } else if let fallback {
             content.background(fallback, in: shape).background(themeBase, in: shape)
         } else if reduceTransparency {

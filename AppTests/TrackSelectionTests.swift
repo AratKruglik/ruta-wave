@@ -1,3 +1,4 @@
+import AppKit
 import Catalog
 import Testing
 
@@ -166,5 +167,45 @@ struct TrackSelectionTests {
 
     @Test func distinctKeysSuffixesLaterDuplicates() {
         #expect(TrackSelection.distinctKeys(["a", "b", "a", "a"]) == ["a", "b", "a#2", "a#3"])
+    }
+
+    @Test func selectOnlyReplacesTheSelectionAndAnchorsOnTheRow() {
+        var selection = TrackSelection()
+        selection.toggle("a")
+        selection.toggle("b")
+        selection.selectOnly("c")
+        selection.extend(to: "d", in: ["a", "b", "c", "d"])
+        #expect(selection.keys == ["c", "d"])
+    }
+
+    @Test(arguments: [
+        (NSEvent.ModifierFlags(), true, 1, RowClick.selectOnly),
+        (NSEvent.ModifierFlags(), true, 2, RowClick.play),
+        (NSEvent.ModifierFlags(), true, 3, RowClick.ignore),
+        (NSEvent.ModifierFlags(), false, 0, RowClick.play),
+        (NSEvent.ModifierFlags.command, true, 1, RowClick.toggle),
+        (NSEvent.ModifierFlags.shift, true, 2, RowClick.extend),
+        (NSEvent.ModifierFlags(), true, 4, RowClick.ignore),
+        (NSEvent.ModifierFlags.command, true, 2, RowClick.toggle),
+        (NSEvent.ModifierFlags.shift, true, 1, RowClick.extend),
+        (NSEvent.ModifierFlags([.command, .shift]), true, 1, RowClick.extend),
+    ])
+    func rowClickDecision(flags: NSEvent.ModifierFlags, isMouse: Bool, clickCount: Int, expected: RowClick) {
+        #expect(RowClick(flags: flags, isMouse: isMouse, clickCount: clickCount) == expected)
+    }
+
+    @Test func aPlainClickSetsTheRowThatReturnActsOn() {
+        var selection = TrackSelection()
+        selection.selectAll(["a", "b", "c"])
+        selection.selectOnly("b")
+        #expect(selection.keys == ["b"])
+        #expect(selection.activeCursor == "b")
+    }
+
+    @Test func everyClickAsksForKeyboardFocusAgain() {
+        var selection = TrackSelection()
+        selection.requestFocus()
+        selection.requestFocus()
+        #expect(selection.focusRequests == 2)
     }
 }

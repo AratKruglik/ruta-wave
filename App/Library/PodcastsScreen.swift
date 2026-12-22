@@ -4,7 +4,7 @@ import SwiftUI
 struct PodcastsScreen: View {
     let model: PodcastsModel
 
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
 
@@ -32,7 +32,6 @@ struct PodcastsScreen: View {
         }
         .padding([.horizontal, .top], padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: model.loadKey) { await model.load() }
         .onReconnect { model.reloadIfFailed() }
     }

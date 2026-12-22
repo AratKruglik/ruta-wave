@@ -18,6 +18,9 @@ struct PlayerBar: View {
     @State private var showsVolumeSlider = false
 
     private nonisolated static let volumeSliderMinBarWidth: CGFloat = 1100
+    private nonisolated static let compactBarWidth: CGFloat = 900
+    /// Time, repeat and shuffle leave the bar; repeat and shuffle move into ⋯.
+    @State private var isCompact = false
 
     private var player: any PlayerPort { nowPlaying.player }
     private var pending: MusicItem? { nowPlaying.pendingItem }
@@ -36,6 +39,7 @@ struct PlayerBar: View {
         .contentShape(Rectangle())
         .onTapGesture { navigation.isPlayerPagePresented.toggle() }
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.volumeSliderMinBarWidth } action: { showsVolumeSlider = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.compactBarWidth } action: { isCompact = $0 }
         .glassSurface(in: barShape)
         .modifier(PreGlassScrim(cornerRadius: cornerRadius))
         .overlay(alignment: .top) { ProgressLine().padding(.horizontal, cornerRadius) }
@@ -79,10 +83,12 @@ struct PlayerBar: View {
             .accessibilityLabel(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
                 .disabled(player.isAd)
-            TimeLabel()
-                .padding(.leading, Metrics.space8)
-            playbackModes
-                .padding(.leading, Metrics.space8)
+            if !isCompact {
+                TimeLabel()
+                    .padding(.leading, Metrics.space8)
+                playbackModes
+                    .padding(.leading, Metrics.space8)
+            }
         }
     }
 
@@ -187,6 +193,14 @@ struct PlayerBar: View {
                 ItemMenu(item: item, place: .playerBar, popover: $popover)
             }
             Button("Open player page") { navigation.isPlayerPagePresented = true }
+            if isCompact {
+                Divider()
+                Button(action: nowPlaying.cycleRepeat) {
+                    Text("Repeat")
+                    repeatValue
+                }
+                Toggle("Shuffle", isOn: Binding(get: { player.isShuffled }, set: { _ in nowPlaying.toggleShuffle() }))
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.rwIcon(Metrics.iconBar))
@@ -199,8 +213,8 @@ struct PlayerBar: View {
         .buttonStyle(IconButtonStyle(hover: .circle))
         .fixedSize()
         .itemPopover($popover)
-        .help("More")
-        .accessibilityLabel("More")
+        .help("More actions")
+        .accessibilityLabel("More actions")
     }
 
     private var options: some View {
@@ -210,7 +224,7 @@ struct PlayerBar: View {
                 symbol: "list.bullet", size: Metrics.iconBar, label: "Up next", isOn: isShowing(.upNext),
                 activeTint: .accentProgress) { navigation.togglePlayerPage(.upNext) }
             BarIconButton(
-                symbol: "quote.bubble", size: Metrics.iconBar, label: "Lyrics", isOn: isShowing(.lyrics),
+                symbol: "music.mic", size: Metrics.iconBar, label: "Lyrics", isOn: isShowing(.lyrics),
                 activeTint: .accentProgress) { navigation.togglePlayerPage(.lyrics) }
                 .disabled(nowPlaying.isLyricsUnavailable)
             BarIconButton(

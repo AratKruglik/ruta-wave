@@ -28,6 +28,7 @@ struct RouteScreen: View {
     let route: Route
 
     @Environment(BrowseStore.self) private var store
+    @State private var pushEnd = ContinuousClock.now + .seconds(Motion.push)
 
     var body: some View {
         Group {
@@ -46,6 +47,7 @@ struct RouteScreen: View {
             }
         }
         .id(store.generation)
+        .environment(\.pushEnd, pushEnd)
         .navigationBarBackButtonHidden()
     }
 }

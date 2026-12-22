@@ -4,12 +4,13 @@ import Library
 import Playback
 import SwiftUI
 
-/// A row's part in a multi-selection. A click with ⌘ or ⇧ selects instead of playing.
+/// A row's part in a multi-selection. A click selects, a double click plays.
 struct RowSelection {
     let isSelected: Bool
     /// The row's key in the list's selection; published while the row has focus so the list knows the keyboard is in it.
     var key: String?
-    let onSelect: (NSEvent.ModifierFlags) -> Void
+    let onSelect: (RowClick) -> Void
+    var onClick: () -> Void = {}
     /// What a drag of this (selected) row carries: the whole selection.
     var selectedSongs: () -> [Track] = { [] }
 }
@@ -63,13 +64,14 @@ struct TrackRow: View {
         }
     }
 
+    private var rankWidth: CGFloat { 56 }
     private var thumbSize: CGFloat { density == .numbered ? Metrics.rowThumbCompact : Metrics.rowThumb }
     private var slotWidth: CGFloat { thumbSize * 16 / 9 }
     private var isPaused: Bool { nowPlaying.player.isPaused }
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            Button(action: play) {
+            Button(action: press) {
                 HStack(spacing: Metrics.space12) {
                     if density == .numbered { rank }
                     if showsArtwork { artwork }
@@ -104,11 +106,18 @@ struct TrackRow: View {
             .onReturn(play)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(selection?.isSelected == true ? .isSelected : [])
+            .accessibilityAction { play() }
             .itemLinkSlots()
 
-            actions
-                .opacity(showsActions ? 1 : 0)
-                .padding(.trailing, Metrics.space8)
+            // Built only while shown: a menu and three buttons in every row slowed each page change.
+            if showsActions {
+                actions
+                    .padding(.trailing, Metrics.space8)
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isHovering && song.isAvailable && !isCurrent && !isPending { hoverPlayButton }
         }
         .opacity(song.isAvailable ? 1 : Metrics.unavailableOpacity)
         .onHover { isHovering = $0 }
@@ -129,14 +138,43 @@ struct TrackRow: View {
         ItemMenu(item: item, place: place, popover: $popover, onHostAction: onAction)
     }
 
-    private func play() {
-        if let selection {
-            let flags = NSEvent.modifierFlags.intersection([.command, .shift])
-            if !flags.isEmpty {
-                selection.onSelect(flags)
-                return
-            }
+    private func press() {
+        guard let selection else { return play() }
+        let event = NSApp.currentEvent
+        let isMouse = event?.type == .leftMouseUp
+        let click = RowClick(
+            flags: NSEvent.modifierFlags.intersection([.command, .shift]), isMouse: isMouse,
+            clickCount: isMouse ? event?.clickCount ?? 1 : 0)
+        guard click != .play else { return play() }
+        guard click != .ignore else { return }
+        selection.onSelect(click)
+        selection.onClick()
+    }
+
+    /// Over the cover, or the number column where there is none; a sibling of the row, and a mouse-only shortcut.
+    private var hoverPlayButton: some View {
+        let imageWidth = !showsArtwork ? rankWidth : song.isVideo ? slotWidth : thumbSize
+        let rankSpan = showsArtwork && density == .numbered ? rankWidth + Metrics.space12 : 0
+        let slotInset = showsArtwork ? (slotWidth - imageWidth) / 2 : 0
+        return Button(action: play) {
+            Image(systemName: "play.fill")
+                .font(.rwIcon(Metrics.iconRow))
+                .foregroundStyle(.white)
+                .frame(width: imageWidth, height: thumbSize)
+                .background {
+                    // Over a cover the scrim is enough; in the number column the number has to be hidden.
+                    if !showsArtwork { RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(themeBase) }
+                    RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(.scrim)
+                }
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .accessibilityHidden(true)
+        .padding(.leading, Metrics.space8 + rankSpan + slotInset)
+    }
+
+    private func play() {
         nowPlaying.noteStartingRating(rating, for: song.videoId)
         if let onPlay { onPlay() } else { nowPlaying.play(item) }
     }
@@ -165,7 +203,7 @@ struct TrackRow: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: Metrics.space4) {
-                if isCurrent && !showsArtwork && density != .numbered {
+                if isCurrent && (showsArtwork || density != .numbered) {
                     nowPlayingGlyph.font(.rwIcon(Metrics.iconPin)).accessibilityHidden(true)
                 }
                 Text(song.title)
@@ -217,21 +255,22 @@ struct TrackRow: View {
             }
             if let trend = song.rank?.trend {
                 Image(systemName: trend.symbol)
-                    .font(.rwIcon(Metrics.iconPin))
+                    .font(.rwIcon(Metrics.iconTrend))
                     .foregroundStyle(trend.tint)
+                    .help(trend.label)
                     .accessibilityLabel(trend.label)
             }
         }
         .font(.rwTitle)
         .foregroundStyle(.textSecondary)
-        .frame(width: 56, alignment: .leading)
+        .frame(width: rankWidth, alignment: .leading)
     }
 
     private var actions: some View {
         HStack(spacing: Metrics.space4) {
             if let selection {
                 actionButton(selection.isSelected ? "checkmark.square.fill" : "square", label: "Select", field: .select, isOn: selection.isSelected) {
-                    selection.onSelect(.command)
+                    selection.onSelect(.toggle)
                 }
             }
             actionButton(rating == .like ? "hand.thumbsup.fill" : "hand.thumbsup", label: "Like", field: .like, isOn: rating == .like) { rate(.like) }
@@ -288,7 +327,7 @@ struct TrackRow: View {
 }
 
 extension ChartRank.Trend {
-    fileprivate var symbol: String {
+    var symbol: String {
         switch self {
         case .up: "arrowtriangle.up.fill"
         case .down: "arrowtriangle.down.fill"
@@ -296,18 +335,18 @@ extension ChartRank.Trend {
         }
     }
 
-    fileprivate var tint: Color {
+    var tint: Color {
         switch self {
         case .up: .textPrimary
         case .down, .neutral: .textTertiary
         }
     }
 
-    fileprivate var label: LocalizedStringKey {
+    var label: String {
         switch self {
-        case .up: "Rising"
-        case .down: "Falling"
-        case .neutral: "No change"
+        case .up: String(localized: "Rising")
+        case .down: String(localized: "Falling")
+        case .neutral: String(localized: "No change")
         }
     }
 }
@@ -328,7 +367,7 @@ extension ChartRank.Trend {
 }
 #endif
 
-/// The animated "playing" mark of the current row, in the playback accent; it stops and dims while paused.
+/// The animated "playing" mark; not the red accent, which vanishes on dark and red covers. It stops and dims while paused.
 struct NowPlayingGlyph: View {
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -338,8 +377,8 @@ struct NowPlayingGlyph: View {
     var body: some View {
         Image(systemName: "waveform")
             .symbolVariant(.fill)
-            .foregroundStyle(.accentProgress)
+            .foregroundStyle(.textPrimary)
             .symbolEffect(.variableColor.iterative, isActive: !reduceMotion && !isPaused)
-            .opacity(isPaused ? 0.5 : 1)
+            .opacity(isPaused ? Metrics.pausedGlyphOpacity : 1)
     }
 }

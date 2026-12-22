@@ -31,14 +31,19 @@ struct AccessibilityThemeTests {
         return Variant(rgb: (try value("red"), try value("green"), try value("blue")), alpha: try value("alpha"))
     }
 
-    private func minimumContrast(of variant: Variant) -> Double {
+    private func minimumContrast(of variant: Variant, under fill: Variant? = nil) -> Double {
         let extremes = stride(from: 0.0, to: 1.0, by: 1.0 / 36).flatMap { hue in
             [ThemeColor.HSB(h: hue, s: ThemeColor.maxSaturation, b: ThemeColor.brightnessRange.upperBound),
              ThemeColor.HSB(h: hue, s: ThemeColor.maxSaturation, b: ThemeColor.brightnessRange.lowerBound),
              ThemeColor.HSB(h: hue, s: 0, b: ThemeColor.brightnessRange.upperBound)]
         }
         return extremes.map { base in
-            let background = ThemeColor.rgb(from: base)
+            var background = ThemeColor.rgb(from: base)
+            if let fill {
+                background = (r: fill.alpha * fill.rgb.r + (1 - fill.alpha) * background.r,
+                              g: fill.alpha * fill.rgb.g + (1 - fill.alpha) * background.g,
+                              b: fill.alpha * fill.rgb.b + (1 - fill.alpha) * background.b)
+            }
             let alpha = variant.alpha
             let text = (r: alpha * variant.rgb.r + (1 - alpha) * background.r,
                         g: alpha * variant.rgb.g + (1 - alpha) * background.g,
@@ -69,6 +74,12 @@ struct AccessibilityThemeTests {
         let high = try variant(set, highContrast: true).rgb
         let normal = try variant(set, highContrast: false).rgb
         #expect(high.r + high.g + high.b > normal.r + normal.g + normal.b)
+    }
+
+    @Test(arguments: ["RWSurfaceFill", "RWSurfaceRaised"], [false, true])
+    func playingMarkKeepsFourPointFiveOnHoveredAndSelectedRows(fill: String, highContrast: Bool) throws {
+        let mark = try variant("RWTextPrimary", highContrast: highContrast)
+        #expect(minimumContrast(of: mark, under: try variant(fill, highContrast: highContrast)) >= 4.5)
     }
 
     @Test func defaultSecondaryTextKeepsFourPointFive() throws {

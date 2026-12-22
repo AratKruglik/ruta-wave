@@ -423,7 +423,7 @@ struct NowPlayingModelTests {
         let h = Harness()
         h.model.play(.track(Track(videoId: "s1", playlistId: "PL1", title: "T")))
         h.model.play(.track(Track(videoId: "v1", title: "V", isVideo: true)))
-        #expect(h.player.sent == [.load(videoId: "s1", playlistId: "PL1"), .load(videoId: "v1", playlistId: nil)])
+        #expect(h.player.sent == [.load(videoId: "s1", playlistId: "PL1"), .load(videoId: "v1", playlistId: "RDAMVMv1")])
     }
 
     @Test func clickedTrackIsPendingUntilThePlayerReportsASong() async {
@@ -472,11 +472,11 @@ struct NowPlayingModelTests {
         #expect(h.player.sent.isEmpty)
     }
 
-    @Test func startRadioFallsBackToTheSongRadioId() {
+    @Test func startRadioAlwaysLoadsTheSongRadio() {
         let h = Harness()
         h.model.startRadio(Track(videoId: "s1", title: "T"))
         h.model.startRadio(Track(videoId: "s2", playlistId: "RDX", title: "T"))
-        #expect(h.player.sent == [.load(videoId: "s1", playlistId: "RDAMVMs1"), .load(videoId: "s2", playlistId: "RDX")])
+        #expect(h.player.sent == [.load(videoId: "s1", playlistId: "RDAMVMs1"), .load(videoId: "s2", playlistId: "RDAMVMs2")])
     }
 
     @Test func doubleClickOnARowLoadsOnce() {
@@ -490,6 +490,22 @@ struct NowPlayingModelTests {
         clock.advance(.seconds(10))
         h.model.play(.track(song))
         #expect(h.player.sent.count == 2)
+    }
+
+    @Test func doubleClickStartsRadioAndJumpsOnce() {
+        let clock = TestClock()
+        let h = Harness(clock: clock)
+        h.player.queue = [item("a", current: true), item("b", current: false)]
+        let song = Track(videoId: "s1", title: "T")
+        h.model.startRadio(song)
+        h.model.startRadio(song)
+        h.model.jump(to: 1)
+        h.model.jump(to: 1)
+        #expect(h.player.sent.count == 2)
+        clock.advance(.seconds(10))
+        h.model.startRadio(song)
+        h.model.jump(to: 1)
+        #expect(h.player.sent.count == 4)
     }
 
     @Test func aDifferentRowIsNeverSuppressed() {

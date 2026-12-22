@@ -8,6 +8,7 @@ struct ShellView<AccountPopover: View>: View {
     let identity: SessionIdentity
     let avatarURL: URL?
     let sidebar: SidebarModel
+    var playlistCovers: [String: URL] = [:]
     let guestFailed: Bool
     let isOffline: Bool
     @Binding var isAccountPresented: Bool
@@ -25,9 +26,18 @@ struct ShellView<AccountPopover: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.undoManager) private var undoManager
     @Environment(\.themeBase) private var themeBase
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var width = Metrics.defaultWindowWidth
     @State private var sidebarOverride: Bool?
-    @State private var detailLeadingEdge: CGFloat = 0
+    /// The window width before the sidebar was shown, while its growth is being undone.
+    @State private var heldWidth: CGFloat?
+    @State private var playerPageHeight = Metrics.defaultWindowHeight
+    /// Follows `isPlayerPagePresented` once the slide is over: switching a whole page on or off mid-slide drops frames.
+    @State private var isPlayerPageSettled = false
+    private var coversContent: Bool { navigation.isPlayerPagePresented && isPlayerPageSettled }
+    private var showsPlayerPage: Bool { navigation.isPlayerPagePresented || isPlayerPageSettled }
+    @State private var widthHold: Task<Void, Never>?
+    @State private var detailFrame = CGRect(x: 0, y: 0, width: Metrics.defaultWindowWidth, height: 0)
     @State private var isSidebarCollapsedPreference = Preferences().sidebarCollapsed
 
     private var isSignedIn: Bool { identity.isSignedIn }
@@ -53,8 +63,9 @@ struct ShellView<AccountPopover: View>: View {
         Group {
             NavigationSplitView(columnVisibility: columnVisibility) {
                 SidebarView(
-                    selectedSection: navigation.selection, selectedPlaylistId: selectedPlaylistId, isSignedIn: isSignedIn,
-                    model: sidebar, onSelectSection: navigation.select, onSelectPlaylist: openPlaylist,
+                    selectedSection: navigation.isShowingSearch ? nil : navigation.selection,
+                    selectedPlaylistId: navigation.isShowingSearch ? nil : selectedPlaylistId, isSignedIn: isSignedIn,
+                    model: sidebar, playlistCovers: playlistCovers, onSelectSection: navigation.select, onSelectPlaylist: openPlaylist,
                     onNewPlaylist: onNewPlaylist, onPlaylistRemoved: onPlaylistRemoved, onRetry: onRetrySidebar, onSignIn: onSignIn
                 )
                 .id(identity)
@@ -64,13 +75,13 @@ struct ShellView<AccountPopover: View>: View {
                 .barClearance(.bottom, playerBarClearance)
                 .barClearance(.top, Metrics.topBarHeight)
                 .ignoresSafeArea(.container, edges: .top)
-                .navigationSplitViewColumnWidth(Metrics.sidebarWidth)
                 .toolbar(removing: .sidebarToggle)
+                .navigationSplitViewColumnWidth(min: Metrics.sidebarWidth, ideal: Metrics.sidebarWidth, max: Metrics.sidebarWidth)
             } detail: {
                 content
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: {
-                        detailLeadingEdge = $0
-                    }
+                    // The column's own width: a page wider than it must not be what gets measured and fed back.
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { detailFrame = $0 }
                     .safeAreaInset(edge: .top, spacing: 0) {
                         if isOffline {
                             OfflineBanner()
@@ -81,13 +92,14 @@ struct ShellView<AccountPopover: View>: View {
                     .barClearance(.bottom, playerBarClearance)
                     .barClearance(.top, Metrics.topBarHeight)
                     .ignoresSafeArea(.container, edges: .top)
+                    .overlay(alignment: .top) { topScrim }
                     .focusSection()
             }
             .toolbarBackground(.hidden, for: .windowToolbar)
             .toolbar {
                 TopBar(
                     isSignedIn: isSignedIn, avatarURL: avatarURL, canGoBack: navigation.canGoBack || navigation.isPlayerPagePresented,
-                    canGoForward: navigation.canGoForward, isSidebarVisible: isSidebarVisible, selection: navigation.selection,
+                    canGoForward: navigation.canGoForward, isSidebarVisible: isSidebarVisible, isNarrow: isNarrow, selection: navigation.selection,
                     isAccountPresented: $isAccountPresented, onToggleSidebar: { setSidebarVisible(!isSidebarVisible) },
                     onBack: navigation.back, onForward: navigation.forward, onSelectSection: navigation.select, onSignIn: onSignIn,
                     accountPopover: accountPopover)
@@ -96,14 +108,23 @@ struct ShellView<AccountPopover: View>: View {
             // so the player page sits over the whole split view, inset to the detail column's live leading edge (the sidebar is resizable).
             .overlay {
                 // The animation stays inside the overlay: an animated transaction over the split view re-shows the stack's root page.
+                // The page is built with the first track and then only slides: building it mid-animation drops frames.
                 ZStack {
-                    if navigation.isPlayerPagePresented {
-                        PlayerPage { navigation.isPlayerPagePresented = false }
+                    if navigation.isPlayerPagePresented || nowPlaying.player.song != nil {
+                        PlayerPage(isPresented: navigation.isPlayerPagePresented, isVisible: showsPlayerPage) { navigation.isPlayerPagePresented = false }
                             .barClearance(.bottom, playerBarClearance)
                             .barClearance(.top, Metrics.topBarHeight)
-                            .padding(.leading, isSidebarVisible ? max(detailLeadingEdge, 0) : 0)
+                            .selectionScope()
+                            .padding(.leading, isSidebarVisible ? max(detailFrame.minX, 0) : 0)
+                            .disabled(!showsPlayerPage)
+                            .modifier(PlayerPageSlide(progress: navigation.isPlayerPagePresented ? 1 : 0, height: playerPageHeight, isVisible: showsPlayerPage))
                             .transition(.move(edge: .bottom))
                     }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { playerPageHeight = $0 }
+                .task(id: navigation.isPlayerPagePresented) {
+                    try? await Task.sleep(for: .seconds(Motion.pageSettled))
+                    if !Task.isCancelled { isPlayerPageSettled = navigation.isPlayerPagePresented }
                 }
                 .animation(Motion.pageAnimation(reduceMotion: reduceMotion), value: navigation.isPlayerPagePresented)
             }
@@ -116,7 +137,8 @@ struct ShellView<AccountPopover: View>: View {
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
-        .windowFrameMonitor { newWidth in
+        .windowFrameMonitor { reported in
+            guard let newWidth = WindowLayout.widthForThreshold(reported, heldFrom: heldWidth) else { return }
             if WindowLayout.crossesCollapseThreshold(from: width, to: newWidth) { sidebarOverride = nil }
             width = newWidth
         }
@@ -153,19 +175,32 @@ struct ShellView<AccountPopover: View>: View {
             set: { navigation.setPath($0, for: navigation.selection) })
         ) {
             SectionRoot(section: navigation.selection, isSignedIn: isSignedIn || Self.showsAccountPages)
-                .cappedContentWidth()
+                .cappedContentWidth(measuredFrom: detailFrame.width)
+                .selectionScope()
                 .navigationDestination(for: Route.self) {
                     // Pushed pages are hosted outside the stack's modifiers, so they need the bar clearance of their own.
                     RouteScreen(route: $0)
-                        .cappedContentWidth()
+                        .selectionScope()
+                        .cappedContentWidth(measuredFrom: detailFrame.width)
                         .barClearance(.bottom, playerBarClearance)
                         .barClearance(.top, Metrics.topBarHeight)
                         .ignoresSafeArea(.container, edges: .top)
                 }
         }
         .id(StackIdentity(section: navigation.selection, content: identity))
-        .disabled(navigation.isPlayerPagePresented)
+        .disabled(coversContent)
         .accessibilityHidden(navigation.isPlayerPagePresented)
+    }
+
+    /// Keeps the toolbar's glass controls readable over bright content scrolled under them.
+    @ViewBuilder private var topScrim: some View {
+        if LiquidGlass.isAvailable, !reduceTransparency, !LiquidGlass.isOpaqueForTests {
+            LinearGradient(colors: [themeBase, .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: Metrics.topBarHeight)
+                .ignoresSafeArea(.container, edges: .top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     private var bottomOverlay: some View {
@@ -189,12 +224,33 @@ struct ShellView<AccountPopover: View>: View {
     }
 
     private func setSidebarVisible(_ visible: Bool) {
+        if visible, !isSidebarVisible { holdWindowWidth() }
         if isNarrow {
             sidebarOverride = visible
         } else {
             sidebarOverride = nil
             isSidebarCollapsedPreference = !visible
             Preferences().sidebarCollapsed = !visible
+        }
+    }
+
+    /// The split view ignores the window's maximum size, so its growth is undone inside the resize notification, before it is drawn.
+    private func holdWindowWidth() {
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+        let before = window.frame
+        heldWidth = before.width
+        widthHold?.cancel()
+        let observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: nil) { [weak window] _ in
+            MainActor.assumeIsolated {
+                guard let window, !window.inLiveResize, let frame = WindowLayout.frameUndoingSidebarGrowth(window.frame, from: before) else { return }
+                window.setFrame(frame, display: true)
+            }
+        }
+        widthHold = Task {
+            // shortcut: the column's animation has no completion to hook, so the guard just expires.
+            try? await Task.sleep(for: .seconds(1))
+            NotificationCenter.default.removeObserver(observer)
+            if !Task.isCancelled { heldWidth = nil }
         }
     }
 
@@ -212,8 +268,70 @@ struct ShellView<AccountPopover: View>: View {
 }
 
 private extension View {
-    func cappedContentWidth() -> some View {
-        frame(maxWidth: Metrics.contentMaxWidth).frame(maxWidth: .infinity)
+    func cappedContentWidth(measuredFrom columnWidth: CGFloat) -> some View {
+        modifier(PageWidth(initial: min(columnWidth, Metrics.contentMaxWidth)))
+            .frame(maxWidth: Metrics.contentMaxWidth).frame(maxWidth: .infinity)
+    }
+}
+
+/// A list below the window builds its rows only as they slide in, so a closed page stands invisible in its place
+/// for a moment after it closes and after its queue changes. It must not stay there: a hidden list still catches drags over the page under it.
+private struct PlayerPageSlide: ViewModifier, Animatable {
+    var progress: CGFloat
+    let height: CGFloat
+    let isVisible: Bool
+
+    @Environment(NowPlayingModel.self) private var nowPlaying
+    @State private var isPreparingRows = true
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    private struct VisibleRows: Hashable {
+        let count: Int
+        let current: Int?
+        let isPageVisible: Bool
+    }
+
+    private var visibleRows: VisibleRows {
+        let queue = nowPlaying.player.queue
+        return VisibleRows(
+            count: min(queue.count, Int(height / Metrics.rowHeightCompact) + 1), current: queue.firstIndex(where: \.isCurrent),
+            isPageVisible: isVisible)
+    }
+
+    private var isClosed: Bool { progress <= 0 }
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: isClosed && isPreparingRows ? 0 : (1 - progress) * height)
+            .allowsHitTesting(!isClosed)
+            // Also hides it from VoiceOver; accessibilityHidden, even false, leaves the system bar host without a role.
+            .opacity(isClosed ? 0 : 1)
+            .task(id: visibleRows) {
+                isPreparingRows = true
+                try? await Task.sleep(for: .seconds(Motion.page))
+                if !Task.isCancelled { isPreparingRows = false }
+            }
+    }
+}
+
+/// Each page measures itself, because a pushed page does not follow environment changes made outside the stack.
+/// It starts from the column's width, so the first frame already fits.
+private struct PageWidth: ViewModifier {
+    @State private var width: CGFloat
+
+    init(initial: CGFloat) {
+        _width = State(initialValue: WindowLayout.pageWidthStep(initial))
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.pageWidth, width)
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { WindowLayout.pageWidthStep($0.size.width) } action: { width = $0 }
     }
 }
 

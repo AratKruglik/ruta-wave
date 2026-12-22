@@ -20,7 +20,7 @@ struct SettingsView: View {
             PlaybackSettings()
                 .tabItem { Label("Playback", systemImage: "play.circle") }
             PluginsSettings(registry: plugins)
-                .tabItem { Label("Plugins", systemImage: "puzzlepiece.extension") }
+                .tabItem { Label("Extras", systemImage: "puzzlepiece.extension") }
             if let updates {
                 UpdatesSettings(updates: updates)
                     .tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
@@ -466,10 +466,25 @@ private struct ShortcutsSettings: View {
         ("Mini Player", Text(verbatim: "⇧⌘M")),
     ]
 
+    private static let mouse: [(title: LocalizedStringKey, gesture: LocalizedStringKey)] = [
+        ("Play a track", "Double-click"),
+        ("Select several tracks", "⌘-click or ⇧-click"),
+        ("Add tracks to a playlist", "Drag onto the sidebar"),
+        ("Play a page shuffled", "⌥-click Play"),
+        ("Show time left", "Click the time"),
+    ]
+
     var body: some View {
         Form {
-            ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
-                LabeledContent(shortcut.title) { shortcut.keys }
+            Section {
+                ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
+                    LabeledContent(shortcut.title) { shortcut.keys }
+                }
+            }
+            Section("Mouse") {
+                ForEach(Array(Self.mouse.enumerated()), id: \.offset) { _, row in
+                    LabeledContent(row.title) { Text(row.gesture) }
+                }
             }
         }
         .formStyle(.grouped)

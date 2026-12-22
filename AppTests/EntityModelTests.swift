@@ -106,6 +106,19 @@ struct EntityModelTests {
         #expect(content(playlist)?.paging == .idle)
     }
 
+    @Test func answerWaitsForThePushToEnd() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage() }
+        let model = makeModel(loader: loader)
+        let pushEnd = ContinuousClock.now + .milliseconds(200)
+        let load = Task { await model.load(notBefore: pushEnd) }
+        try? await Task.sleep(for: .milliseconds(50))
+        if ContinuousClock.now < pushEnd { #expect(content(model) == nil) }
+        await load.value
+        #expect(ContinuousClock.now >= pushEnd)
+        #expect(trackIds(model) == ["a", "b"])
+    }
+
     @Test func reconnectReloadsAFailedPageButNotAnUnavailableOne() async {
         var loader = EntityLoader.stub
         loader.playlist = { _ in throw InnerTubeError.notAvailable }

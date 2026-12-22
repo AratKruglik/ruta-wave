@@ -25,4 +25,23 @@ enum WindowLayout {
         }
         return corrected
     }
+
+    /// Pages only compare their width with these, and telling them every point rebuilt each row on every frame of a resize.
+    nonisolated static func pageWidthStep(_ width: CGFloat) -> CGFloat {
+        [Metrics.widePageWidth, Metrics.headerRowWidth].first { width >= $0 } ?? 0
+    }
+
+    /// nil for the sidebar growth about to be undone: it must not count as crossing the collapse threshold.
+    static func widthForThreshold(_ width: CGFloat, heldFrom before: CGFloat?) -> CGFloat? {
+        guard let before else { return width }
+        let grown = CGRect(x: 0, y: 0, width: width, height: 0)
+        return frameUndoingSidebarGrowth(grown, from: CGRect(x: 0, y: 0, width: before, height: 0)) == nil ? width : nil
+    }
+
+    /// The split view widens a narrow window by the sidebar, plus a point of divider on some displays; the origin stays current so a move is never undone.
+    static func frameUndoingSidebarGrowth(_ frame: CGRect, from before: CGRect) -> CGRect? {
+        guard before.width < Metrics.minWindowWidth + Metrics.sidebarWidth,
+              (Metrics.sidebarWidth...Metrics.sidebarWidth + 1).contains(frame.width - before.width), frame.height == before.height else { return nil }
+        return CGRect(x: frame.minX, y: frame.minY, width: before.width, height: frame.height)
+    }
 }

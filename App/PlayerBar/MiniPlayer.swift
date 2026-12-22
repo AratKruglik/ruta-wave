@@ -5,7 +5,6 @@ import SwiftUI
 struct MiniPlayerView: View {
     let nowPlaying: NowPlayingModel
     let showMainWindow: () -> Void
-    @State private var isHovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var player: any PlayerPort { nowPlaying.player }
@@ -33,9 +32,8 @@ struct MiniPlayerView: View {
         .windowBackdrop()
         .preferredColorScheme(.dark)
         .noInitialFocus()
-        .onHover { isHovering = $0 }
         .background(WindowLevel(isFloating: true))
-        .background(MiniWindowChrome(showsButtons: isHovering))
+        .background(MiniWindowChrome())
     }
 
     private var artworkHeight: CGFloat {
@@ -111,32 +109,16 @@ private struct MiniProgress: View {
     }
 }
 
-/// Shows the traffic lights only while the pointer is over the window; the scene style hides the title.
+/// The scene style hides the title bar, so the window is dragged by its background.
 private struct MiniWindowChrome: NSViewRepresentable {
-    let showsButtons: Bool
-
     func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
-    func updateNSView(_ view: ChromeView, context: Context) {
-        view.showsButtons = showsButtons
-    }
+    func updateNSView(_ view: ChromeView, context: Context) {}
 
     final class ChromeView: NSView {
-        var showsButtons = false {
-            didSet { apply() }
-        }
-
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            apply()
-        }
-
-        private func apply() {
-            guard let window else { return }
-            window.isMovableByWindowBackground = true
-            for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                window.standardWindowButton(kind)?.isHidden = !showsButtons
-            }
+            window?.isMovableByWindowBackground = true
         }
     }
 }

@@ -6,6 +6,7 @@ struct TopBar<AccountPopover: View>: ToolbarContent {
     let canGoBack: Bool
     let canGoForward: Bool
     let isSidebarVisible: Bool
+    let isNarrow: Bool
     let selection: SidebarSection
     @Binding var isAccountPresented: Bool
     let onToggleSidebar: () -> Void
@@ -44,12 +45,15 @@ struct TopBar<AccountPopover: View>: ToolbarContent {
         ToolbarItem(placement: .primaryAction) { trailing }
     }
 
+    /// A narrow window moves an item that asks for more than its share into the overflow menu.
+    private var searchIdealWidth: CGFloat { isNarrow ? 240 : 480 }
+
     @ToolbarContentBuilder private var searchItem: some ToolbarContent {
         if #available(macOS 26, *) {
-            ToolbarItem(placement: .principal) { SearchField().frame(minWidth: 240, idealWidth: 480, maxWidth: 720) }
+            ToolbarItem(placement: .principal) { SearchField().frame(minWidth: 160, idealWidth: searchIdealWidth, maxWidth: 720) }
                 .sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: .principal) { SearchField().frame(minWidth: 240, idealWidth: 480, maxWidth: 720) }
+            ToolbarItem(placement: .principal) { SearchField().frame(minWidth: 160, idealWidth: searchIdealWidth, maxWidth: 720) }
         }
     }
 

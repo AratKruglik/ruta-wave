@@ -5,6 +5,7 @@ import PlayerEngine
 import Plugins
 import SwiftUI
 import SystemKit
+import TipKit
 import UserNotifications
 
 #if DEBUG
@@ -37,6 +38,7 @@ struct RutawaveApp: App {
         #if DEBUG
         guard !UITestFixtures.isEnabled else { return }
         #endif
+        try? Tips.configure()
         // SecItemDelete can block on a Keychain prompt for the old binary's item, so this must stay off the main actor.
         Task.detached(priority: .utility) { LegacyStores.remove() }
         Task.detached(priority: .utility) { await InnerTubeClient.sessionless().refreshClientVersion() }

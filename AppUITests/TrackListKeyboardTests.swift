@@ -95,6 +95,20 @@ final class TrackListKeyboardTests: XCTestCase {
         XCTAssertEqual(selectedRows.count, 0)
     }
 
+    func testClickSelectsAndDoubleClickPlays() {
+        launch("rutawave://playlist?list=PL1")
+        let playing = app.buttons["Track 2 With A Fairly Long Name"]
+        // On the title: the row's middle holds a link and its edges hold buttons.
+        let title = row(2).coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.25))
+        title.click()
+        assertSelected([2])
+        XCTAssertFalse(playing.waitForExistence(timeout: 2), "A single click must not play")
+        title.doubleClick()
+        XCTAssertTrue(playing.waitForExistence(timeout: 5))
+        press(.downArrow)
+        assertSelected([3])
+    }
+
     private var rows: XCUIElementQuery { app.buttons.matching(rowPredicate) }
     private var selectedRows: XCUIElementQuery { rows.matching(NSPredicate(format: "isSelected == true")) }
 
@@ -124,11 +138,21 @@ final class TrackListKeyboardTests: XCTestCase {
         for number in 1...8 {
             let row = row(number)
             if numbers.contains(number) {
-                XCTAssertTrue(row.waitForExistence(timeout: 5) && row.isSelected, "Track \(number) should be selected", file: file, line: line)
+                XCTAssertTrue(row.waitForExistence(timeout: 5) && becomes(row, selected: true), "Track \(number) should be selected", file: file, line: line)
             } else if row.exists {
-                XCTAssertFalse(row.isSelected, "Track \(number) should not be selected", file: file, line: line)
+                XCTAssertTrue(becomes(row, selected: false), "Track \(number) should not be selected", file: file, line: line)
             }
         }
+    }
+
+    /// A slow machine can still be handling the last key press.
+    private func becomes(_ row: XCUIElement, selected: Bool) -> Bool {
+        let deadline = Date.now.addingTimeInterval(5)
+        while row.isSelected != selected {
+            guard Date.now < deadline else { return false }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return true
     }
 
     /// Tab onto row 1, then ↓×3 ends on row 3 (the first ↓ selects row 1 when nothing is selected).

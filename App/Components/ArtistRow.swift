@@ -54,8 +54,9 @@ struct ArtistRow: View {
             Text("\(rank.position)").monospacedDigit()
             if let trend = rank.trend {
                 Image(systemName: trend.symbol)
-                    .font(.rwIcon(Metrics.iconPin))
+                    .font(.rwIcon(Metrics.iconTrend))
                     .foregroundStyle(trend.tint)
+                    .help(trend.label)
             }
         }
         .font(.rwTitle)
@@ -66,34 +67,8 @@ struct ArtistRow: View {
 
     private var accessibilityText: String {
         let rank = isRanked ? artist.rank : nil
-        return [rank.map { String($0.position) }, artist.name, artist.subtitle, rank?.trend?.spokenLabel]
+        return [rank.map { String($0.position) }, artist.name, artist.subtitle, rank?.trend?.label]
             .compactMap { $0 }.joined(separator: ", ")
-    }
-}
-
-// shortcut: duplicates TrackRow's fileprivate trend mapping, move to a shared file when TrackRow is free to edit
-extension ChartRank.Trend {
-    fileprivate var symbol: String {
-        switch self {
-        case .up: "arrowtriangle.up.fill"
-        case .down: "arrowtriangle.down.fill"
-        case .neutral: "minus"
-        }
-    }
-
-    fileprivate var tint: Color {
-        switch self {
-        case .up: .textPrimary
-        case .down, .neutral: .textTertiary
-        }
-    }
-
-    fileprivate var spokenLabel: String {
-        switch self {
-        case .up: String(localized: "Rising")
-        case .down: String(localized: "Falling")
-        case .neutral: String(localized: "No change")
-        }
     }
 }
 

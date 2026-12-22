@@ -5,7 +5,6 @@ struct ArtistHeader: View {
     let model: EntityModel
     let artist: ArtistPage
     let isSubscribed: Bool?
-    let width: CGFloat
     let inset: CGFloat
 
     @Environment(NowPlayingModel.self) private var nowPlaying
@@ -16,12 +15,24 @@ struct ArtistHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.space16) {
             hero
-            actions.padding(.horizontal, inset)
+            ViewThatFits(in: .horizontal) {
+                actions(showsTitles: true)
+                actions(showsTitles: false)
+            }
+            .padding(.horizontal, inset)
         }
     }
 
     private var hero: some View {
-        ArtworkImage(url: artist.thumbnailURL, width: width, height: Metrics.artistHeroHeight, cornerRadius: 0)
+        Color.clear
+            .frame(height: Metrics.artistHeroHeight)
+            .overlay {
+                GeometryReader { proxy in
+                    ArtworkImage(
+                        url: artist.thumbnailURL, width: proxy.size.width, height: proxy.size.height, cornerRadius: 0,
+                        decodeSide: Metrics.contentMaxWidth)
+                }
+            }
             .extendedUnderChrome()
             .overlay(alignment: .bottomLeading) {
                 Text(artist.name)
@@ -34,28 +45,36 @@ struct ArtistHeader: View {
             }
     }
 
-    private var actions: some View {
-        HStack(spacing: Metrics.space12) {
+    private func actions(showsTitles: Bool) -> some View {
+        let style = ActionLabelStyle(showsTitle: showsTitles)
+        return HStack(spacing: Metrics.space12) {
             if let shuffle = artist.shuffle {
-                Button("Shuffle") { nowPlaying.play(shuffle) }
+                Button { nowPlaying.play(shuffle) } label: { Label("Shuffle", systemImage: "shuffle").labelStyle(style) }
                     .buttonStyle(PillButtonStyle(isProminent: true))
+                    .help("Shuffle")
+                    .accessibilityLabel("Shuffle")
             }
             if let radio = artist.radio {
-                Button("Radio") { nowPlaying.play(radio) }
+                Button { nowPlaying.play(radio) } label: { Label("Radio", systemImage: "dot.radiowaves.left.and.right").labelStyle(style) }
                     .buttonStyle(PillButtonStyle())
+                    .help("Radio")
+                    .accessibilityLabel("Radio")
             }
             if let isSubscribed {
                 Button {
                     if nowPlaying.isSignedIn { model.toggleSubscribed() } else { isSubscribePromptShown = true }
                 } label: {
-                    Text(isSubscribed ? LocalizedStringKey("Subscribed") : LocalizedStringKey("Subscribe"))
+                    Label(isSubscribed ? "Subscribed" : "Subscribe", systemImage: isSubscribed ? "checkmark" : "person.badge.plus")
+                        .labelStyle(style)
                 }
                 .buttonStyle(PillButtonStyle())
+                .help(isSubscribed ? "Subscribed" : "Subscribe")
+                .accessibilityLabel(isSubscribed ? "Subscribed" : "Subscribe")
                 .accessibilityAddTraits(isSubscribed ? .isSelected : [])
                 .guestPrompt(isPresented: $isSubscribePromptShown, reason: "Sign in to subscribe", onSignIn: requestSignIn.perform)
             }
             if let count = artist.subscriberCountText {
-                Text(count).font(.rwCaption).foregroundStyle(.textSecondary)
+                Text(count).font(.rwCaption).foregroundStyle(.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             ShareButtons(url: model.shareURL)

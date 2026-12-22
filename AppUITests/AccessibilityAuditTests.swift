@@ -48,6 +48,7 @@ final class AccessibilityAuditTests: XCTestCase {
         launch()
         let open = app.buttons["Open player page"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Close player page"].exists, "The closed page stays built and must be hidden from VoiceOver")
         open.click()
         XCTAssertTrue(app.buttons["Close player page"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.sliders["Playback position"].exists)
@@ -89,6 +90,8 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Entries are added only with a tracked issue number, one `if` per issue, e.g.
     /// `if issue.auditType == .contrast, issue.element?.label == "..." { return true } // #NNN`.
     private func isKnownIssue(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        // The audit misreads this paragraph on CI's 1x screen: its pixels measure 6.3:1, and near-white text (9.1:1) failed too.
+        if issue.auditType == .contrast, issue.element?.label.hasPrefix("A long description sentence.") == true { return true } // #296
         guard let element = issue.element, element.label.isEmpty else { return false }
         // SwiftUI's unlabelled layout containers: the hosting root, the sidebar column and the player page overlay.
         let window = app.windows.firstMatch.frame

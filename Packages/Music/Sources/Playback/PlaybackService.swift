@@ -302,7 +302,8 @@ public final class PlaybackService {
 
     public func play(_ track: Track) {
         guard track.isAvailable else { return }
-        perform(.load(videoId: track.videoId, playlistId: track.playlistId))
+        // A load without a playlist leaves Up next with one row: the rest stays in the page's hidden autoplay tail.
+        perform(.load(videoId: track.videoId, playlistId: track.playlistId ?? Self.mix(of: track.videoId)))
     }
 
     /// Plays without a playlist, as the site's own episode row does.
@@ -361,10 +362,14 @@ public final class PlaybackService {
         }
     }
 
-    // shortcut: RDAMVM{videoId} is the community-known radio id, unverified against a fixture; parse watchEndpoint params if radio starts fail.
     public func startRadio(_ track: Track) {
         guard track.isAvailable else { return }
-        perform(.load(videoId: track.videoId, playlistId: track.playlistId ?? PlaylistID("RDAMVM" + track.videoId.rawValue)))
+        perform(.load(videoId: track.videoId, playlistId: Self.mix(of: track.videoId)))
+    }
+
+    // shortcut: RDAMVM{videoId} is the community-known mix id, seen working live but in no fixture; parse watchEndpoint params if it fails.
+    private static func mix(of videoId: VideoID) -> PlaylistID? {
+        PlaylistID("RDAMVM" + videoId.rawValue)
     }
 
     public func startRadio(_ item: MusicItem) {

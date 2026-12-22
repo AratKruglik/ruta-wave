@@ -4,10 +4,11 @@ import SharedKernel
 import SwiftUI
 
 struct SidebarView: View {
-    let selectedSection: SidebarSection
+    let selectedSection: SidebarSection?
     let selectedPlaylistId: String?
     let isSignedIn: Bool
     let model: SidebarModel
+    var playlistCovers: [String: URL] = [:]
     let onSelectSection: (SidebarSection) -> Void
     let onSelectPlaylist: (String) -> Void
     let onNewPlaylist: () -> Void
@@ -29,7 +30,7 @@ struct SidebarView: View {
     /// (the List only reports changes); the selection setter takes keyboard and VoiceOver changes.
     private var selection: Binding<SidebarItem?> {
         Binding(
-            get: { selectedPlaylistId.map(SidebarItem.playlist) ?? .section(selectedSection) },
+            get: { selectedPlaylistId.map(SidebarItem.playlist) ?? selectedSection.map(SidebarItem.section) },
             set: { item in
                 let mouseEvents: Set<NSEvent.EventType> = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp]
                 guard let item, !mouseEvents.contains(NSApp.currentEvent?.type ?? .applicationDefined) else { return }
@@ -57,7 +58,7 @@ struct SidebarView: View {
                 NewPlaylistButton(isSignedIn: isSignedIn, onNewPlaylist: onNewPlaylist, onSignIn: onSignIn)
                 if isSignedIn {
                     PlaylistList(
-                        model: model, onRetry: onRetry,
+                        model: model, covers: playlistCovers, onRetry: onRetry,
                         onRequestDelete: { pendingRemoval = Removal(playlist: $0, deletes: true) }, onRemove: removeFromLibrary,
                         onResolve: resolveAndAct, activate: { activate(.playlist($0)) })
                 } else {
@@ -180,6 +181,7 @@ private extension View {
 
 private struct PlaylistList: View {
     let model: SidebarModel
+    let covers: [String: URL]
     let onRetry: () -> Void
     let onRequestDelete: (Playlist) -> Void
     let onRemove: (Playlist) -> Void
@@ -204,10 +206,16 @@ private struct PlaylistList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Metrics.space12)
             }
+            let hasCovers = playlists.contains {
+                $0.browseId != Route.likedMusicBrowseId && ($0.thumbnailURL ?? covers[$0.browseId]) != nil
+            }
             ForEach(playlists, id: \.browseId) { playlist in
                 PlaylistRow(
                     title: playlist.browseId == Route.likedMusicBrowseId ? String(localized: "Liked music") : playlist.title,
                     subtitle: subtitle(for: playlist),
+                    thumbnailURL: playlist.thumbnailURL ?? covers[playlist.browseId],
+                    symbol: playlist.browseId == Route.likedMusicBrowseId ? "heart.fill" : nil,
+                    reservesSlot: hasCovers,
                     onPrefetch: playlist.browseId == Route.likedMusicBrowseId ? nil : { await model.resolveOwnership(playlist.browseId) }
                 )
                 .sidebarRow(.playlist(playlist.browseId)) { activate(playlist.browseId) }
@@ -267,23 +275,39 @@ private struct PlaylistRow: View {
 
     let title: String
     let subtitle: Subtitle
+    var thumbnailURL: URL?
+    /// Nil leaves the tile empty when there is no cover.
+    var symbol: String?
+    var reservesSlot = false
     /// Runs after the pointer rests on the row, so a later menu can already know the playlist's owner.
     var onPrefetch: (() async -> Void)?
 
     @State private var isHovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: title)
-                .font(.rwTitle)
-                .foregroundStyle(.textPrimary)
-                .lineLimit(1)
-            subtitleView
-                .font(.rwCaption)
-                .foregroundStyle(.textSecondary)
-                .lineLimit(1)
+        HStack(spacing: Metrics.space8) {
+            if thumbnailURL == nil, symbol == nil {
+                // Once covers exist, a row without one keeps the slot so the titles stay in line.
+                if reservesSlot { Color.clear.frame(width: Metrics.sidebarThumb, height: Metrics.sidebarThumb) }
+            } else {
+                ArtworkImage(
+                    url: thumbnailURL, width: Metrics.sidebarThumb, height: Metrics.sidebarThumb,
+                    cornerRadius: Metrics.radiusThumb, placeholderSymbol: symbol ?? "music.note")
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title)
+                    .font(.rwTitle)
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(2)
+                subtitleView
+                    .font(.rwCaption)
+                    .foregroundStyle(.textSecondary)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .help(title)
         .onHover { isHovering = $0 }
         .task(id: isHovering) {
             guard isHovering, let onPrefetch else { return }
@@ -316,6 +340,8 @@ private struct GuestCard: View {
             Text("Sign in to create and save playlists, and to see your library.")
                 .font(.rwCaption)
                 .foregroundStyle(.textSecondary)
+                // The sidebar list style limits rows to one line.
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onSignIn) { Text("Sign in").lineLimit(1) }
                 .buttonStyle(PillButtonStyle())

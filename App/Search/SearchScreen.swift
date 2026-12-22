@@ -19,8 +19,9 @@ struct SearchScreen: View {
     let model: SearchModel
 
     @Environment(NavigationModel.self) private var navigation
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
     @State private var selection = TrackSelection()
+    @State private var videoSelection = TrackSelection()
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
 
@@ -39,7 +40,6 @@ struct SearchScreen: View {
             results
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: model.loadKey) { await model.load() }
         .onReconnect { model.reloadIfFailed() }
     }
@@ -56,7 +56,11 @@ struct SearchScreen: View {
     private func select(_ chip: Chip) {
         let route = Route.search(query: model.query, filter: chip.isSelected ? nil : chip.searchParams)
         let path = navigation.path(for: navigation.selection)
-        if path.count >= 2, path[path.count - 2] == route { navigation.back() } else { navigation.replaceLast(route) }
+        if path.count >= 2, path[path.count - 2] == route {
+            navigation.setPath(Array(path.dropLast()), for: navigation.selection)
+        } else {
+            navigation.replaceLast(route)
+        }
     }
 
     @ViewBuilder
@@ -148,17 +152,17 @@ struct SearchScreen: View {
         switch section.kind {
         case .songs, .videos:
             let songs = section.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
-            let order = songs.map(\.rowKey)
+            let keys = TrackSelection.distinctKeys(songs.map(\.rowKey))
+            let list = section.kind == .songs ? $selection : $videoSelection
             VStack(spacing: 0) {
-                ForEach(Array(songs.enumerated()), id: \.offset) { _, song in
+                ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                     TrackRow(
                         song: song, density: .detailed,
-                        selection: section.kind == .songs ? $selection.row(for: song, order: order, songs: songs) : nil)
-                        .id(TrackRowID(key: song.rowKey))
+                        selection: list.row(for: song, key: keys[index], order: keys, songs: songs))
+                        .id(TrackRowID(key: keys[index]))
                 }
             }
-            .trackSelection(
-                $selection, songs: section.kind == .songs ? songs : [], scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
+            .trackSelection(list, songs: songs, keys: keys, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
         case .episodes:
             VStack(spacing: 0) {
                 ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in

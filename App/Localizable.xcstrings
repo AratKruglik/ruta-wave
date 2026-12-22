@@ -1,12 +1,102 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Click the time" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клік по часу"
+          }
+        }
+      }
+    },
+    "Show time left" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати залишок часу"
+          }
+        }
+      }
+    },
+    "⌥-click Play" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-клік по кнопці відтворення"
+          }
+        }
+      }
+    },
+    "Add tracks to a playlist" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати треки в плейлист"
+          }
+        }
+      }
+    },
+    "Drag onto the sidebar" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетягнути на бічну панель"
+          }
+        }
+      }
+    },
+    "Play a page shuffled" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відтворити сторінку впереміш"
+          }
+        }
+      }
+    },
+    "⌘-click or ⇧-click" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-клік або ⇧-клік"
+          }
+        }
+      }
+    },
+    "Double-click" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подвійний клік"
+          }
+        }
+      }
+    },
     "Exit Full Screen Player" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вийти з повноекранного програвача"
+          }
+        }
+      }
+    },
+    "Extras" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додатково"
           }
         }
       }
@@ -81,12 +171,32 @@
         }
       }
     },
+    "Mouse" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Миша"
+          }
+        }
+      }
+    },
     "Move in Playlist" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переміщення в плейлисті"
+          }
+        }
+      }
+    },
+    "Play a track" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відтворити трек"
           }
         }
       }
@@ -187,6 +297,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалення з черги"
+          }
+        }
+      }
+    },
+    "Select several tracks" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрати кілька треків"
+          }
+        }
+      }
+    },
+    "Select several tracks with ⌘ or ⇧ and drag them onto a playlist" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть кілька треків через ⌘ або ⇧ і перетягніть їх на плейлист"
+          }
+        }
+      }
+    },
+    "Subscriptions" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підписки"
           }
         }
       }
@@ -3105,7 +3245,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вийти"
+            "value" : "Вийти з облікового запису"
           }
         }
       }
@@ -3473,7 +3613,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Далі"
+            "value" : "Черга"
           }
         }
       }
@@ -3483,7 +3623,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Далі"
+            "value" : "Черга"
           }
         }
       }
@@ -3679,16 +3819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для цього треку немає схожого"
-          }
-        }
-      }
-    },
-    "Plugins" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Плагіни"
           }
         }
       }

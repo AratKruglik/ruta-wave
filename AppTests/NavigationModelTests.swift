@@ -148,6 +148,61 @@ struct NavigationModelTests {
         #expect(model.path(for: .explore) == [.explore(.charts)])
     }
 
+    @Test func backAndForwardCrossSections() {
+        let model = NavigationModel()
+        model.select(.library)
+        model.select(.explore)
+        model.select(.podcasts)
+        #expect(model.canGoBack)
+        model.back()
+        #expect(model.selection == .explore)
+        model.back()
+        #expect(model.selection == .library)
+        model.forward()
+        model.forward()
+        #expect(model.selection == .podcasts)
+        #expect(!model.canGoForward)
+    }
+
+    @Test func backReturnsToTheVisitedSectionRatherThanDownTheRememberedStack() {
+        let model = NavigationModel()
+        model.push(.history)
+        model.select(.explore)
+        model.select(.home)
+        model.back()
+        #expect(model.selection == .explore)
+        model.back()
+        #expect(model.selection == .home)
+        #expect(model.path(for: .home) == [.history])
+    }
+
+    @Test func aSearchFilterStepBackAfterASectionSwitchStaysInItsSection() {
+        let model = NavigationModel()
+        model.select(.explore)
+        let all = Route.search(query: "a", filter: nil)
+        model.push(all)
+        model.push(.search(query: "a", filter: "songs"))
+        #expect(model.isShowingSearch)
+        model.setPath([all], for: .explore)
+        #expect(model.selection == .explore)
+        #expect(model.path(for: .explore) == [all])
+        model.back()
+        #expect(model.path(for: .explore) == [])
+        model.back()
+        #expect(model.selection == .home)
+        #expect(!model.isShowingSearch)
+    }
+
+    @Test func signingOutDropsTheAccountScreensFromHistory() {
+        let model = NavigationModel()
+        model.select(.library)
+        model.select(.explore)
+        model.dropAccountRoutes()
+        model.back()
+        #expect(model.selection == .home)
+        #expect(!model.canGoBack)
+    }
+
     @Test func dropAccountRoutesTruncatesAndFallsBackFromLibrary() {
         let model = NavigationModel()
         model.push(.album(browseId: "a"))
@@ -292,6 +347,79 @@ struct NavigationModelTests {
         model.isPlayerPagePresented = true
         model.forward()
         #expect(!model.isPlayerPagePresented)
+    }
+
+    @Test func backFromPodcastsReturnsToHistoryAndANewVisitClearsForward() {
+        let model = NavigationModel()
+        model.select(.library)
+        model.push(.history)
+        model.select(.podcasts)
+        model.back()
+        #expect(model.selection == .library)
+        #expect(model.path(for: .library) == [.history])
+        model.forward()
+        #expect(model.selection == .podcasts)
+        model.back()
+        model.select(.explore)
+        #expect(!model.canGoForward)
+    }
+
+    @Test(arguments: SidebarSection.allCases)
+    func searchFromAnySectionCanBeLeftAndReturnedTo(section: SidebarSection) {
+        let model = NavigationModel()
+        model.select(section)
+        let search = Route.search(query: "q", filter: nil)
+        model.push(search)
+        #expect(model.isShowingSearch)
+        let other: SidebarSection = section == .explore ? .home : .explore
+        model.select(other)
+        #expect(!model.isShowingSearch)
+        model.back()
+        #expect(model.selection == section && model.isShowingSearch)
+        model.back()
+        #expect(model.selection == section && !model.isShowingSearch)
+        #expect(model.path(for: section).isEmpty)
+    }
+
+    @Test func aPageOpenedFromSearchStillHighlightsNoSidebarRow() {
+        let model = NavigationModel()
+        model.push(.search(query: "q", filter: nil))
+        model.push(.album(browseId: "a"))
+        #expect(model.isShowingSearch)
+    }
+
+    @Test func signingOutLeavesNoBackStepThatShowsTheSameScreen() {
+        let model = NavigationModel()
+        model.select(.explore)
+        model.select(.library)
+        model.select(.explore)
+        model.select(.home)
+        model.dropAccountRoutes()
+        model.back()
+        #expect(model.selection == .explore)
+        model.back()
+        #expect(model.selection == .home)
+    }
+
+    @Test func aSnapshotWithSeveralStacksFromTheOldFormatRestores() {
+        let json = #"{"version":1,"section":{"library":{}},"isSignedIn":true,"paths":[{"library":{}},[{"playlist":{"browseId":"VLp"}}],{"home":{}},[{"album":{"browseId":"a"}}]]}"#
+        let model = NavigationModel.restored(from: Data(json.utf8), isSignedIn: true, isLaunch: false)
+        #expect(model.selection == .library)
+        #expect(model.path(for: .library) == [.playlist(browseId: "VLp")])
+        #expect(model.path(for: .home) == [.album(browseId: "a")])
+        #expect(!model.canGoForward)
+    }
+
+    @Test func systemPopOnARestoredStackFeedsForward() throws {
+        let data = try saved { model in
+            model.push(.explore(.charts))
+            model.push(.album(browseId: "a"))
+        }
+        let model = NavigationModel.restored(from: data, isSignedIn: true)
+        model.setPath([.explore(.charts)], for: .home)
+        #expect(model.canGoForward)
+        model.back()
+        #expect(model.path(for: .home).isEmpty)
     }
 
     private func saved(signedIn: Bool = true, build: (NavigationModel) -> Void) throws -> Data {

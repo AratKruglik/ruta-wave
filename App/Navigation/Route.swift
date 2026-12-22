@@ -17,7 +17,7 @@ enum SidebarSection: CaseIterable, Hashable, Sendable, Codable {
         switch self {
         case .home: "house"
         case .explore: "safari"
-        case .library: "square.stack"
+        case .library: "books.vertical"
         case .podcasts: "mic"
         }
     }

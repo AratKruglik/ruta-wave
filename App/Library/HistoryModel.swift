@@ -4,6 +4,11 @@ import Library
 import Observation
 import SharedKernel
 
+extension [HistoryEntry] {
+    /// Keyed by token, so a refresh never moves a selection onto another play of the same song.
+    var selectionKeys: [String] { TrackSelection.distinctKeys(map { $0.feedbackToken ?? $0.song.rowKey }) }
+}
+
 @MainActor @Observable
 final class HistoryModel {
     enum State {
@@ -15,6 +20,10 @@ final class HistoryModel {
 
     private var loadState: State = .loading
     private var hidden: Set<String> = []
+    /// Removals the server has not answered yet.
+    @ObservationIgnored private var pending: Set<String> = []
+    @ObservationIgnored private var sending: Set<String> = []
+    @ObservationIgnored private var pendingEpoch = 0
 
     var state: State {
         guard case .loaded(let days) = loadState, !hidden.isEmpty else { return loadState }
@@ -31,9 +40,10 @@ final class HistoryModel {
     @ObservationIgnored private let pageId: String?
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
-    @ObservationIgnored private var loadedAttempt: Int?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var isRetired = false
+    /// Bumped by a removal, so a refresh that started before it cannot bring the row back.
+    @ObservationIgnored private var removals = 0
 
     init(loader: LibraryLoader, toasts: ToastCenter, pageId: String?) {
         self.loader = loader
@@ -44,19 +54,24 @@ final class HistoryModel {
     var loadKey: Int { attempt }
 
     func load() async {
-        guard !isRetired, loadedAttempt != attempt else { return }
+        // Every visit refreshes; a pending removal waits, because a new response can carry new tokens for its rows.
+        guard !isRetired else { return }
+        releaseDropped()
+        guard pending.isEmpty else { return }
         let captured = generation
-        let key = attempt
-        if case .loaded = loadState {} else { loadState = .loading }
+        let knownRemovals = removals
+        if case .failed = loadState { loadState = .loading }
         do {
             let days = try await loader.history().filter { !$0.entries.isEmpty }
-            guard !Task.isCancelled, !isRetired, generation == captured else { return }
+            guard !Task.isCancelled, !isRetired, generation == captured, removals == knownRemovals else { return }
             loadState = days.isEmpty ? .empty : .loaded(days)
-            loadedAttempt = key
             lastLoadFailed = false
         } catch {
             guard !Task.isCancelled, !isRetired, generation == captured else { return }
-            if case .loaded = loadState { lastLoadFailed = true } else { loadState = .failed }
+            switch loadState {
+            case .loaded, .empty: lastLoadFailed = true
+            case .loading, .failed: loadState = .failed
+            }
         }
     }
 
@@ -72,22 +87,37 @@ final class HistoryModel {
     /// Hides the rows at once and sends one request when the toast closes; Undo drops it. The client refuses the request when the session is no longer the channel this model was made for, and an account switch passes through signed-out, so the tokens never go out with another account or channel.
     func remove(_ entries: [HistoryEntry]) {
         guard !isRetired else { return }
+        releaseDropped()
         let tokens = entries.compactMap(\.feedbackToken).filter { !hidden.contains($0) }
         guard !tokens.isEmpty else { return }
         hidden.formUnion(tokens)
+        pending.formUnion(tokens)
+        removals += 1
         let captured = generation
         toasts.show(
             tokens.count == 1 ? "Removed from history" : "Removed \(tokens.count) from history",
             undoName: "Remove from History", owner: self,
             undo: UndoStep { [weak self] in
                 self?.hidden.subtract(tokens)
+                self?.pending.subtract(tokens)
                 return nil
             },
             commit: { await self.send(tokens, generation: captured) })
     }
 
+    /// `ToastCenter.reset()` drops a removal without sending it, so its rows come back.
+    private func releaseDropped() {
+        guard pendingEpoch != toasts.epoch else { return }
+        let dropped = pending.subtracting(sending)
+        hidden.subtract(dropped)
+        pending.subtract(dropped)
+        pendingEpoch = toasts.epoch
+    }
+
     private func send(_ tokens: [String], generation captured: Int) async {
         guard !isRetired, generation == captured else { return }
+        sending.formUnion(tokens)
+        defer { sending.subtract(tokens) }
         var failed = false
         do {
             try await loader.feedback(tokens, pageId)
@@ -96,7 +126,9 @@ final class HistoryModel {
         } catch {
             failed = true
         }
-        guard !isRetired, generation == captured, failed else { return }
+        guard !isRetired, generation == captured else { return }
+        pending.subtract(tokens)
+        guard failed else { return }
         hidden.subtract(tokens)
         toasts.show("Couldn't remove from history")
     }

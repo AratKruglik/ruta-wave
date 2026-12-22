@@ -30,11 +30,19 @@ final class NavigationModel {
     /// Set when "Show current track" opened the playback source; the page scrolls to the playing row once it lists it.
     private(set) var isRevealPending = false
     @ObservationIgnored private var reveal: (owner: UUID, scroll: @MainActor () -> Bool)?
-    private var paths: [SidebarSection: [Route]] = [:]
-    /// The first route is the next one forward.
-    private var forwardRoutes: [SidebarSection: [Route]] = [:]
+    private struct Location: Equatable {
+        var section: SidebarSection
+        var path: [Route]
+    }
 
-    /// What survives a relaunch: the section and each section's back stack. Forward stacks and the player page do not.
+    private var paths: [SidebarSection: [Route]] = [:]
+    /// Screens visited across sections, the newest last. Not restored after a relaunch.
+    private var backLocations: [Location] = []
+    /// The first location is the next one forward.
+    private var forwardLocations: [Location] = []
+    private var currentLocation: Location { Location(section: selection, path: path(for: selection)) }
+
+    /// What survives a relaunch: the section and each section's back stack. History and the player page do not.
     struct Snapshot: Codable, Equatable {
         var version = 1
         var section: SidebarSection
@@ -74,19 +82,35 @@ final class NavigationModel {
         return model
     }
 
-    var canGoBack: Bool { !path(for: selection).isEmpty }
-    var canGoForward: Bool { !(forwardRoutes[selection] ?? []).isEmpty }
+    var canGoBack: Bool { !backLocations.isEmpty || !path(for: selection).isEmpty }
+    var canGoForward: Bool { !forwardLocations.isEmpty }
+    /// A search page, or one opened from it, belongs to no sidebar row.
+    var isShowingSearch: Bool {
+        path(for: selection).contains { if case .search = $0 { true } else { false } }
+    }
 
     func path(for section: SidebarSection) -> [Route] {
         paths[section] ?? []
     }
 
+    /// The stack's own changes. A shorter path is the system Back, with or without a recorded visit to return to.
     func setPath(_ newPath: [Route], for section: SidebarSection) {
+        changePath(newPath, for: section, popsAsBack: true)
+    }
+
+    private func changePath(_ newPath: [Route], for section: SidebarSection, popsAsBack: Bool) {
         let old = path(for: section)
-        if newPath.count < old.count, old.starts(with: newPath) {
-            forwardRoutes[section] = Array(old[newPath.count...]) + (forwardRoutes[section] ?? [])
-        } else if newPath != old {
-            forwardRoutes[section] = []
+        guard newPath != old else { return }
+        if section == selection {
+            let isPop = newPath.count < old.count && old.starts(with: newPath)
+            if isPop, let index = earlierVisit(of: Location(section: section, path: newPath)) {
+                forwardLocations = Array(backLocations[(index + 1)...]) + [currentLocation] + forwardLocations
+                backLocations.removeSubrange(index...)
+            } else if isPop, popsAsBack {
+                forwardLocations.insert(currentLocation, at: 0)
+            } else {
+                record()
+            }
         }
         paths[section] = newPath
     }
@@ -96,6 +120,7 @@ final class NavigationModel {
         if section == selection {
             popToRoot(section)
         } else {
+            record()
             selection = section
         }
     }
@@ -103,8 +128,8 @@ final class NavigationModel {
     func push(_ route: Route) {
         isPlayerPagePresented = false
         isRevealPending = false
+        record()
         paths[selection, default: []].append(route)
-        forwardRoutes[selection] = []
     }
 
     /// A filter change swaps the page instead of stacking another one.
@@ -117,7 +142,7 @@ final class NavigationModel {
         }
         current[current.count - 1] = route
         paths[selection] = current
-        forwardRoutes[selection] = []
+        forwardLocations = []
     }
 
     /// The visible page's way to scroll to the playing row; `scroll` returns false when the page does not list it.
@@ -215,46 +240,78 @@ final class NavigationModel {
             isPlayerPagePresented = false
             return
         }
-        guard let route = paths[selection]?.popLast() else { return }
-        forwardRoutes[selection, default: []].insert(route, at: 0)
+        // A restored stack has no history, so Back walks the stack itself.
+        var target = currentLocation
+        if let visited = backLocations.popLast() {
+            target = visited
+        } else if target.path.popLast() == nil {
+            return
+        }
+        forwardLocations.insert(currentLocation, at: 0)
+        show(target)
     }
 
     func forward() {
         isPlayerPagePresented = false
-        guard var queued = forwardRoutes[selection], !queued.isEmpty else { return }
-        let route = queued.removeFirst()
-        forwardRoutes[selection] = queued
-        paths[selection, default: []].append(route)
+        guard !forwardLocations.isEmpty else { return }
+        let target = forwardLocations.removeFirst()
+        backLocations.append(currentLocation)
+        show(target)
     }
 
     func dropAccountRoutes() {
         for section in SidebarSection.allCases where section.requiresAccount {
             paths[section] = []
-            forwardRoutes[section] = []
         }
         dropRoutes(where: \.requiresAccount)
         if selection.requiresAccount { selection = .home }
+        dropLocations { $0.section.requiresAccount || $0.path.contains(where: \.requiresAccount) }
     }
 
     func dropIdentityRoutes() {
         dropRoutes(where: \.requiresAccount)
+        dropLocations { $0.path.contains(where: \.requiresAccount) }
     }
 
     /// Truncates each stack at the first match, because later pages were reached through it.
-    /// Forward entries follow the same rule: a truncated back path clears them, otherwise they are cut at the first match.
     private func dropRoutes(where isDropped: (Route) -> Bool) {
         for section in SidebarSection.allCases {
             if let index = path(for: section).firstIndex(where: isDropped) {
                 paths[section] = Array(path(for: section)[..<index])
-                forwardRoutes[section] = []
-            } else if let forward = forwardRoutes[section], let index = forward.firstIndex(where: isDropped) {
-                forwardRoutes[section] = Array(forward[..<index])
             }
         }
     }
 
+    private func dropLocations(where isDropped: (Location) -> Bool) {
+        backLocations.removeAll(where: isDropped)
+        forwardLocations.removeAll(where: isDropped)
+        backLocations = backLocations.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+        forwardLocations = forwardLocations.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+        while backLocations.last == currentLocation { backLocations.removeLast() }
+        while forwardLocations.first == currentLocation { forwardLocations.removeFirst() }
+    }
+
+    private func record() {
+        if backLocations.last != currentLocation { backLocations.append(currentLocation) }
+        forwardLocations = []
+    }
+
+    /// The latest visit to `target` with nothing but its own section in between.
+    private func earlierVisit(of target: Location) -> Int? {
+        for index in backLocations.indices.reversed() {
+            if backLocations[index].section != target.section { return nil }
+            if backLocations[index] == target { return index }
+        }
+        return nil
+    }
+
+    private func show(_ location: Location) {
+        selection = location.section
+        paths[location.section] = location.path
+    }
+
     private func popToRoot(_ section: SidebarSection) {
-        setPath([], for: section)
+        changePath([], for: section, popsAsBack: false)
         scrollToTopRequests[section, default: 0] += 1
     }
 }

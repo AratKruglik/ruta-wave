@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PlayerPage: View {
+    /// The page stays built while closed, so opening it only has to move it.
+    let isPresented: Bool
+    /// Also true while the page slides away. Lyrics and Related load per track, so a closed page has neither.
+    let isVisible: Bool
     let onClose: () -> Void
 
     @Environment(NowPlayingModel.self) private var nowPlaying
@@ -8,6 +12,10 @@ struct PlayerPage: View {
     @Environment(\.themeBase) private var themeBase
     /// Lives here so Esc can clear it before it closes the page.
     @State private var upNextSelection = TrackSelection()
+    @State private var showsArtwork = true
+    @State private var isHoveringArtwork = false
+
+    private nonisolated static let artworkMinPageWidth: CGFloat = 640
 
     private var currentDetails: TrackDetails? { nowPlaying.currentDetails }
 
@@ -21,15 +29,12 @@ struct PlayerPage: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             HStack(alignment: .top, spacing: Metrics.space32) {
-                VStack(spacing: Metrics.space16) {
-                    artwork
-                    titles
-                }
+                if showsArtwork { artwork }
                 VStack(alignment: .leading, spacing: Metrics.space16) {
                     tabs
                     tabContent
                 }
-                .frame(minWidth: Metrics.playerPanelMinWidth, maxWidth: Metrics.playerPanelMaxWidth)
+                .frame(minWidth: Metrics.playerPanelMinWidth, maxWidth: showsArtwork ? Metrics.playerPanelMaxWidth : .infinity)
                 .frame(maxHeight: .infinity)
                 .layoutPriority(1)
             }
@@ -56,17 +61,29 @@ struct PlayerPage: View {
                 .hidden()
         }
         .background(themeBase)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.artworkMinPageWidth } action: { showsArtwork = $0 }
         .onReconnect {
             if nowPlaying.detailsFailed, let song = nowPlaying.player.song { Task { await nowPlaying.loadDetails(for: song) } }
         }
         .onChange(of: navigation.playerPageTab) { upNextSelection.clear() }
+        .onChange(of: isPresented) { upNextSelection.clear() }
+    }
+
+    private var tabContent: some View {
+        let isUpNext = navigation.playerPageTab == .upNext
+        return ZStack(alignment: .topLeading) {
+            UpNextView(isPageVisible: isVisible, isSelectedTab: isUpNext, onClose: onClose, selection: $upNextSelection)
+                .opacity(isUpNext ? 1 : 0)
+                .disabled(!isUpNext)
+            if isVisible { detailsTab }
+        }
     }
 
     @ViewBuilder
-    private var tabContent: some View {
+    private var detailsTab: some View {
         switch navigation.playerPageTab {
         case .upNext:
-            UpNextView(onClose: onClose, selection: $upNextSelection)
+            EmptyView()
         case .lyrics:
             detailsGated(\.lyricsBrowseId, unavailable: "Lyrics aren't available") { LyricsView(browseId: $0) }
         case .related:
@@ -89,27 +106,6 @@ struct PlayerPage: View {
         }
     }
 
-    @ViewBuilder
-    private var titles: some View {
-        let player = nowPlaying.player
-        if player.isAd {
-            Text("Ad").font(.rwShelfTitle).foregroundStyle(.textPrimary)
-        } else if let song = player.song {
-            VStack(spacing: Metrics.space4) {
-                Text(verbatim: song.title).font(.rwShelfTitle).foregroundStyle(.textPrimary)
-                if let artists = nowPlaying.details.flatMap({ $0.videoId == song.videoId && !$0.artists.isEmpty ? $0.artists : nil }) {
-                    ItemLinks(refs: artists).font(.rwBody).foregroundStyle(.textSecondary)
-                } else {
-                    Text(verbatim: song.artist).font(.rwBody).foregroundStyle(.textSecondary)
-                }
-            }
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: Metrics.playerArtworkMax)
-            .accessibilityElement(children: .contain)
-        }
-    }
-
     private var artwork: some View {
         GeometryReader { proxy in
             let isVideo = currentDetails?.isVideo == true
@@ -118,10 +114,23 @@ struct PlayerPage: View {
                 ArtworkImage(
                     url: nowPlaying.player.song?.artworkURL, width: side, height: isVideo ? side * 9 / 16 : side,
                     cornerRadius: Metrics.radiusCover, decodeSide: Metrics.playerArtworkMax)
+                    .overlay {
+                        if isHoveringArtwork {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: Metrics.radiusCover).fill(.scrim)
+                                Image(systemName: nowPlaying.player.isPaused ? "play.fill" : "pause.fill")
+                                    .font(.rwIcon(Metrics.iconPlay))
+                                    .foregroundStyle(.white)
+                            }
+                            .accessibilityHidden(true)
+                        }
+                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .none))
             .modifier(LinkPointer())
+            .onHover { isHoveringArtwork = $0 }
+            .help(nowPlaying.player.isPaused ? "Play" : "Pause")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(nowPlaying.player.isPaused ? "Play" : "Pause")
         }
@@ -151,7 +160,7 @@ extension PlayerPageTab {
 
 #if DEBUG
 #Preview("Player page") {
-    PlayerPage(onClose: {})
+    PlayerPage(isPresented: true, isVisible: true, onClose: {})
         .frame(width: 1100, height: 700)
         .environment(NavigationModel())
         .environment(PreviewFixtures.nowPlaying())
@@ -161,7 +170,7 @@ extension PlayerPageTab {
 }
 
 #Preview("Player page, minimum window") {
-    PlayerPage(onClose: {})
+    PlayerPage(isPresented: true, isVisible: true, onClose: {})
         .frame(width: Metrics.minWindowWidth - Metrics.sidebarWidth, height: Metrics.minWindowHeight)
         .environment(NavigationModel())
         .environment(PreviewFixtures.nowPlaying())

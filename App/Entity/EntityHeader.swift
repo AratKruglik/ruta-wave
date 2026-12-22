@@ -32,6 +32,18 @@ private struct CircleIcon: View {
     }
 }
 
+/// A page action's pill label, which falls back to the icon alone where the row does not fit.
+struct ActionLabelStyle: LabelStyle {
+    let showsTitle: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Metrics.space8) {
+            configuration.icon
+            if showsTitle { configuration.title }
+        }
+    }
+}
+
 /// Copy link, and the system share menu behind ⋮. Hidden when the page has no public URL.
 struct ShareButtons: View {
     let url: URL?
@@ -40,7 +52,7 @@ struct ShareButtons: View {
 
     var body: some View {
         if let url {
-            CircleIconButton(symbol: "link", label: "Share") {
+            CircleIconButton(symbol: "link", label: "Copy link") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
                 toasts.show("Link copied")
@@ -100,13 +112,15 @@ struct EntityHeader: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.space24))
         layout {
             ArtworkImage(
-                url: header.thumbnailURL, width: Metrics.entityCover, height: Metrics.entityCover, cornerRadius: Metrics.radiusCover,
+                url: header.thumbnailURL, width: coverSide, height: coverSide, cornerRadius: Metrics.radiusCover,
                 placeholderSymbol: placeholderSymbol)
             VStack(alignment: .leading, spacing: Metrics.space12) {
                 HStack(spacing: Metrics.space8) {
                     Text(header.title)
                         .font(.rwDisplay)
                         .foregroundStyle(.textPrimary)
+                        .lineLimit(2)
+                        .help(header.title)
                         .accessibilityAddTraits(.isHeader)
                     if header.isExplicit { ExplicitBadge() }
                 }
@@ -122,6 +136,8 @@ struct EntityHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+
+    private var coverSide: CGFloat { isWide ? Metrics.entityCover : Metrics.entityCoverCompact }
 
     private var placeholderSymbol: String {
         if model.isPodcast { "mic" } else if model.playlistBrowseId == Route.likedMusicBrowseId { "heart.fill" } else { "music.note" }
@@ -144,44 +160,22 @@ struct EntityHeader: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Metrics.space12) {
-            Button(action: play) {
-                Image(systemName: showsPause ? "pause.fill" : "play.fill")
-                    .font(.rwIcon(Metrics.iconBar))
-                    .foregroundStyle(.textOnInverse)
-                    .frame(width: Metrics.playButton, height: Metrics.playButton)
-                    .background(.surfaceInverse, in: Circle())
-                    .contentShape(Circle())
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.space12) {
+                buttons(showsTitles: true)
+                trailingFilter
             }
-            .buttonStyle(IconButtonStyle())
-            .help(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play (⌥-click to shuffle)")
-            .accessibilityLabel(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play")
-            if !model.isPodcast {
-                // Mirrors the bar while this page plays; otherwise starts a shuffled play of the page (#233).
-                CircleIconButton(symbol: "shuffle", label: "Shuffle", isSelected: isCurrentPage && nowPlaying.player.isShuffled) {
-                    if isCurrentPage { nowPlaying.toggleShuffle() } else { nowPlaying.play(model.shuffleTarget) }
-                }
+            VStack(alignment: .leading, spacing: Metrics.space12) {
+                HStack(spacing: Metrics.space12) { buttons(showsTitles: true) }
+                if let filter { filter }
             }
-            if model.canSave {
-                CircleIconButton(
-                    symbol: isSaved ? "bookmark.fill" : "bookmark", label: isSaved ? "Remove from library" : "Save to library",
-                    isSelected: isSaved
-                ) {
-                    if nowPlaying.isSignedIn { model.toggleSaved() } else { isSavePromptShown = true }
-                }
-                .guestPrompt(isPresented: $isSavePromptShown, reason: model.isPodcast ? "Sign in to save podcasts" : "Sign in to save to your library", onSignIn: requestSignIn.perform)
+            HStack(spacing: Metrics.space12) {
+                buttons(showsTitles: false)
+                trailingFilter
             }
-            if let url = model.shareURL {
-                CircleIconButton(symbol: "link", label: "Share") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(url.absoluteString, forType: .string)
-                    toasts.show("Link copied")
-                }
-            }
-            moreMenu
-            if let filter {
-                Spacer(minLength: Metrics.space12)
-                filter
+            VStack(alignment: .leading, spacing: Metrics.space12) {
+                HStack(spacing: Metrics.space12) { buttons(showsTitles: false) }
+                if let filter { filter }
             }
         }
         .padding(.top, Metrics.space8)
@@ -198,6 +192,61 @@ struct EntityHeader: View {
                     }
                 })
         }
+    }
+
+    @ViewBuilder private var trailingFilter: some View {
+        if let filter {
+            Spacer(minLength: Metrics.space12)
+            filter
+        }
+    }
+
+    @ViewBuilder
+    private func buttons(showsTitles: Bool) -> some View {
+        Button(action: play) {
+            Image(systemName: showsPause ? "pause.fill" : "play.fill")
+                .font(.rwIcon(Metrics.iconBar))
+                .foregroundStyle(.textOnInverse)
+                .frame(width: Metrics.playButton, height: Metrics.playButton)
+                .background(.surfaceInverse, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(IconButtonStyle())
+        .help(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play (⌥-click to shuffle)")
+        .accessibilityLabel(showsPause ? "Pause" : model.isPodcast ? "Play latest" : "Play")
+        if !model.isPodcast {
+            // Mirrors the bar while this page plays; otherwise starts a shuffled play of the page (#233).
+            Button {
+                if isCurrentPage { nowPlaying.toggleShuffle() } else { nowPlaying.play(model.shuffleTarget) }
+            } label: {
+                Label("Shuffle", systemImage: "shuffle").labelStyle(ActionLabelStyle(showsTitle: showsTitles))
+            }
+            .buttonStyle(PillButtonStyle(isProminent: isCurrentPage && nowPlaying.player.isShuffled))
+            .help("Shuffle")
+            .accessibilityLabel("Shuffle")
+            .accessibilityAddTraits(isCurrentPage && nowPlaying.player.isShuffled ? .isSelected : [])
+        }
+        if model.canSave {
+            Button {
+                if nowPlaying.isSignedIn { model.toggleSaved() } else { isSavePromptShown = true }
+            } label: {
+                Label(isSaved ? "Remove from library" : "Save to library", systemImage: isSaved ? "bookmark.fill" : "bookmark")
+                    .labelStyle(ActionLabelStyle(showsTitle: showsTitles))
+            }
+            .buttonStyle(PillButtonStyle(isProminent: isSaved))
+            .help(isSaved ? "Remove from library" : "Save to library")
+            .accessibilityLabel(isSaved ? "Remove from library" : "Save to library")
+            .accessibilityAddTraits(isSaved ? .isSelected : [])
+            .guestPrompt(isPresented: $isSavePromptShown, reason: model.isPodcast ? "Sign in to save podcasts" : "Sign in to save to your library", onSignIn: requestSignIn.perform)
+        }
+        if let url = model.shareURL {
+            CircleIconButton(symbol: "link", label: "Copy link") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                toasts.show("Link copied")
+            }
+        }
+        moreMenu
     }
 
     private var pageItem: MusicItem? {
