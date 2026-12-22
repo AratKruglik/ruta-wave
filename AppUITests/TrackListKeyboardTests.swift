@@ -138,11 +138,21 @@ final class TrackListKeyboardTests: XCTestCase {
         for number in 1...8 {
             let row = row(number)
             if numbers.contains(number) {
-                XCTAssertTrue(row.waitForExistence(timeout: 5) && row.isSelected, "Track \(number) should be selected", file: file, line: line)
+                XCTAssertTrue(row.waitForExistence(timeout: 5) && becomes(row, selected: true), "Track \(number) should be selected", file: file, line: line)
             } else if row.exists {
-                XCTAssertFalse(row.isSelected, "Track \(number) should not be selected", file: file, line: line)
+                XCTAssertTrue(becomes(row, selected: false), "Track \(number) should not be selected", file: file, line: line)
             }
         }
+    }
+
+    /// A slow machine can still be handling the last key press.
+    private func becomes(_ row: XCUIElement, selected: Bool) -> Bool {
+        let deadline = Date.now.addingTimeInterval(5)
+        while row.isSelected != selected {
+            guard Date.now < deadline else { return false }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return true
     }
 
     /// Tab onto row 1, then ↓×3 ends on row 3 (the first ↓ selects row 1 when nothing is selected).

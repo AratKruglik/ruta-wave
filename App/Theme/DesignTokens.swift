@@ -160,6 +160,6 @@ enum Motion {
 extension EnvironmentValues {
     /// The window's base colour: neutral, or tinted by the playing artwork. Previews fall back to the neutral token.
     @Entry var themeBase: Color = .themeBase
-    /// The page's own width, seeded by the shell so the first frame already fits.
+    /// The page's own width, rounded down to a layout step and seeded by the shell so the first frame already fits.
     @Entry var pageWidth = Metrics.defaultWindowWidth
 }

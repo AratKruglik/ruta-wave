@@ -26,6 +26,11 @@ enum WindowLayout {
         return corrected
     }
 
+    /// Pages only compare their width with these, and telling them every point rebuilt each row on every frame of a resize.
+    nonisolated static func pageWidthStep(_ width: CGFloat) -> CGFloat {
+        [Metrics.widePageWidth, Metrics.headerRowWidth].first { width >= $0 } ?? 0
+    }
+
     /// nil for the sidebar growth about to be undone: it must not count as crossing the collapse threshold.
     static func widthForThreshold(_ width: CGFloat, heldFrom before: CGFloat?) -> CGFloat? {
         guard let before else { return width }

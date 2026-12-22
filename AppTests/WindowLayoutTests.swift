@@ -131,6 +131,11 @@ struct WindowLayoutTests {
         #expect(WindowLayout.frameUndoingSidebarGrowth(frame, from: before) == nil)
     }
 
+    @Test(arguments: [(480.0, 0.0), (639.0, 0.0), (640.0, 640.0), (1099.5, 640.0), (1100.0, 1100.0), (1600.0, 1100.0)])
+    func pagesHearOnlyTheLayoutSteps(width: CGFloat, step: CGFloat) {
+        #expect(WindowLayout.pageWidthStep(width) == step)
+    }
+
     @Test func theDividerPointIsUndoneWithTheSidebar() {
         let before = CGRect(x: 0, y: 60, width: 720, height: 674)
         #expect(WindowLayout.frameUndoingSidebarGrowth(CGRect(x: 0, y: 60, width: 961, height: 674), from: before) == before)

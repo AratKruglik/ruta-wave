@@ -109,9 +109,12 @@ struct TrackRow: View {
             .accessibilityAction { play() }
             .itemLinkSlots()
 
-            actions
-                .opacity(showsActions ? 1 : 0)
-                .padding(.trailing, Metrics.space8)
+            // Built only while shown: a menu and three buttons in every row slowed each page change.
+            if showsActions {
+                actions
+                    .padding(.trailing, Metrics.space8)
+                    .transition(.opacity)
+            }
         }
         .overlay(alignment: .leading) {
             if isHovering && song.isAvailable && !isCurrent && !isPending { hoverPlayButton }

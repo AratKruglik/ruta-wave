@@ -282,14 +282,14 @@ private struct PageWidth: ViewModifier {
     @State private var width: CGFloat
 
     init(initial: CGFloat) {
-        _width = State(initialValue: initial)
+        _width = State(initialValue: WindowLayout.pageWidthStep(initial))
     }
 
     func body(content: Content) -> some View {
         content
             .environment(\.pageWidth, width)
             .frame(minWidth: 0, maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+            .onGeometryChange(for: CGFloat.self) { WindowLayout.pageWidthStep($0.size.width) } action: { width = $0 }
     }
 }
 
