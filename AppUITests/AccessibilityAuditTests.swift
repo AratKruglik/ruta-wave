@@ -48,6 +48,7 @@ final class AccessibilityAuditTests: XCTestCase {
         launch()
         let open = app.buttons["Open player page"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Close player page"].exists, "The closed page stays built and must be hidden from VoiceOver")
         open.click()
         XCTAssertTrue(app.buttons["Close player page"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.sliders["Playback position"].exists)

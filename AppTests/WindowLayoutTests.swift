@@ -124,11 +124,16 @@ struct WindowLayoutTests {
         #expect((WindowLayout.frameUndoingSidebarGrowth(grown, from: before) != nil) == undone)
     }
 
-    @Test(arguments: [(239.0, 674.0), (241.0, 674.0), (240.0, 673.0), (240.0, 675.0), (-240.0, 674.0)])
+    @Test(arguments: [(239.0, 674.0), (242.0, 674.0), (240.0, 673.0), (240.0, 675.0), (-240.0, 674.0)])
     func anyOtherSizeChangeIsKept(growth: CGFloat, height: CGFloat) {
         let before = CGRect(x: 0, y: 60, width: 800, height: 674)
         let frame = CGRect(x: 0, y: 60, width: 800 + growth, height: height)
         #expect(WindowLayout.frameUndoingSidebarGrowth(frame, from: before) == nil)
+    }
+
+    @Test func theDividerPointIsUndoneWithTheSidebar() {
+        let before = CGRect(x: 0, y: 60, width: 720, height: 674)
+        #expect(WindowLayout.frameUndoingSidebarGrowth(CGRect(x: 0, y: 60, width: 961, height: 674), from: before) == before)
     }
 
     @Test(arguments: [860.0, 900.0, 959.0])
@@ -137,7 +142,7 @@ struct WindowLayoutTests {
         #expect(WindowLayout.widthForThreshold(before, heldFrom: before) == before)
     }
 
-    @Test(arguments: [(1140.0, nil), (1141.0, 900.0), (1100.0, 900.0), (1000.0, 1200.0)] as [(CGFloat, CGFloat?)])
+    @Test(arguments: [(1140.0, nil), (1142.0, 900.0), (1100.0, 900.0), (1000.0, 1200.0)] as [(CGFloat, CGFloat?)])
     func aRealResizeReachesTheCollapseThreshold(width: CGFloat, heldFrom: CGFloat?) {
         #expect(WindowLayout.widthForThreshold(width, heldFrom: heldFrom) == width)
     }

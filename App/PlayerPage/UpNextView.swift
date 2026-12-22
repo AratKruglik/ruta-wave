@@ -3,6 +3,7 @@ import SharedKernel
 import SwiftUI
 
 struct UpNextView: View {
+    let isPresented: Bool
     let onClose: () -> Void
     @Binding var selection: TrackSelection
 
@@ -148,6 +149,7 @@ struct UpNextView: View {
                 }
             }
             .onAppear { if let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
+            .onChange(of: isPresented) { if isPresented, let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
         }
     }
 

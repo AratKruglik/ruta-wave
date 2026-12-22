@@ -77,7 +77,7 @@ struct ExpandableText: View {
         VStack(alignment: .leading, spacing: Metrics.space4) {
             Text(text)
                 .font(.rwBody)
-                .foregroundStyle(.textSecondary)
+                .foregroundStyle(.textPrimary)
                 .lineLimit(isExpanded ? nil : 3)
             if text.count > 150 {
                 Button(isExpanded ? "Less" : "More") { isExpanded.toggle() }

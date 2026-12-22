@@ -142,6 +142,9 @@ enum Metrics {
 enum Motion {
     static let hover = 0.12
     static let panel = 0.2
+    static let page = 0.5
+    /// The page spring still creeps after its nominal duration.
+    static let pageSettled = 0.8
     static let toastDuration: Duration = .seconds(3)
     static let toastActionDuration: Duration = .seconds(6)
 
@@ -150,7 +153,7 @@ enum Motion {
     }
 
     static func pageAnimation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .smooth
+        reduceMotion ? nil : .smooth(duration: page)
     }
 }
 

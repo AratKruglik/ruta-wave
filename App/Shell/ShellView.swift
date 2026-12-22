@@ -31,6 +31,11 @@ struct ShellView<AccountPopover: View>: View {
     @State private var sidebarOverride: Bool?
     /// The window width before the sidebar was shown, while its growth is being undone.
     @State private var heldWidth: CGFloat?
+    @State private var playerPageHeight = Metrics.defaultWindowHeight
+    /// Follows `isPlayerPagePresented` once the slide is over: switching a whole page on or off mid-slide drops frames.
+    @State private var isPlayerPageSettled = false
+    private var coversContent: Bool { navigation.isPlayerPagePresented && isPlayerPageSettled }
+    private var showsPlayerPage: Bool { navigation.isPlayerPagePresented || isPlayerPageSettled }
     @State private var widthHold: Task<Void, Never>?
     @State private var detailFrame = CGRect(x: 0, y: 0, width: Metrics.defaultWindowWidth, height: 0)
     @State private var isSidebarCollapsedPreference = Preferences().sidebarCollapsed
@@ -103,15 +108,25 @@ struct ShellView<AccountPopover: View>: View {
             // so the player page sits over the whole split view, inset to the detail column's live leading edge (the sidebar is resizable).
             .overlay {
                 // The animation stays inside the overlay: an animated transaction over the split view re-shows the stack's root page.
+                // The page is built with the first track and then only slides: building its queue list mid-animation drops frames.
                 ZStack {
-                    if navigation.isPlayerPagePresented {
-                        PlayerPage { navigation.isPlayerPagePresented = false }
+                    if navigation.isPlayerPagePresented || nowPlaying.player.song != nil {
+                        PlayerPage(isPresented: navigation.isPlayerPagePresented, isVisible: showsPlayerPage) { navigation.isPlayerPagePresented = false }
                             .barClearance(.bottom, playerBarClearance)
                             .barClearance(.top, Metrics.topBarHeight)
                             .selectionScope()
                             .padding(.leading, isSidebarVisible ? max(detailFrame.minX, 0) : 0)
+                            .offset(y: navigation.isPlayerPagePresented ? 0 : playerPageHeight)
+                            .disabled(!showsPlayerPage)
+                            // Also hides it from VoiceOver; accessibilityHidden, even false, leaves the system bar host without a role.
+                            .opacity(showsPlayerPage ? 1 : 0)
                             .transition(.move(edge: .bottom))
                     }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { playerPageHeight = $0 }
+                .task(id: navigation.isPlayerPagePresented) {
+                    try? await Task.sleep(for: .seconds(Motion.pageSettled))
+                    if !Task.isCancelled { isPlayerPageSettled = navigation.isPlayerPagePresented }
                 }
                 .animation(Motion.pageAnimation(reduceMotion: reduceMotion), value: navigation.isPlayerPagePresented)
             }
@@ -175,7 +190,7 @@ struct ShellView<AccountPopover: View>: View {
                 }
         }
         .id(StackIdentity(section: navigation.selection, content: identity))
-        .disabled(navigation.isPlayerPagePresented)
+        .disabled(coversContent)
         .accessibilityHidden(navigation.isPlayerPagePresented)
     }
 

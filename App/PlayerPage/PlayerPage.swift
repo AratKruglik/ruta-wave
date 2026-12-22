@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PlayerPage: View {
+    /// The page stays built while closed, so opening it only has to move it.
+    let isPresented: Bool
+    /// Also true while the page slides away. Lyrics and Related load per track, so a closed page has neither.
+    let isVisible: Bool
     let onClose: () -> Void
 
     @Environment(NowPlayingModel.self) private var nowPlaying
@@ -62,13 +66,24 @@ struct PlayerPage: View {
             if nowPlaying.detailsFailed, let song = nowPlaying.player.song { Task { await nowPlaying.loadDetails(for: song) } }
         }
         .onChange(of: navigation.playerPageTab) { upNextSelection.clear() }
+        .onChange(of: isPresented) { upNextSelection.clear() }
+    }
+
+    private var tabContent: some View {
+        let isUpNext = navigation.playerPageTab == .upNext
+        return ZStack(alignment: .topLeading) {
+            UpNextView(isPresented: isPresented && isUpNext, onClose: onClose, selection: $upNextSelection)
+                .opacity(isUpNext ? 1 : 0)
+                .disabled(!isUpNext)
+            if isVisible { detailsTab }
+        }
     }
 
     @ViewBuilder
-    private var tabContent: some View {
+    private var detailsTab: some View {
         switch navigation.playerPageTab {
         case .upNext:
-            UpNextView(onClose: onClose, selection: $upNextSelection)
+            EmptyView()
         case .lyrics:
             detailsGated(\.lyricsBrowseId, unavailable: "Lyrics aren't available") { LyricsView(browseId: $0) }
         case .related:
@@ -145,7 +160,7 @@ extension PlayerPageTab {
 
 #if DEBUG
 #Preview("Player page") {
-    PlayerPage(onClose: {})
+    PlayerPage(isPresented: true, isVisible: true, onClose: {})
         .frame(width: 1100, height: 700)
         .environment(NavigationModel())
         .environment(PreviewFixtures.nowPlaying())
@@ -155,7 +170,7 @@ extension PlayerPageTab {
 }
 
 #Preview("Player page, minimum window") {
-    PlayerPage(onClose: {})
+    PlayerPage(isPresented: true, isVisible: true, onClose: {})
         .frame(width: Metrics.minWindowWidth - Metrics.sidebarWidth, height: Metrics.minWindowHeight)
         .environment(NavigationModel())
         .environment(PreviewFixtures.nowPlaying())
