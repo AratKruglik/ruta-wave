@@ -53,6 +53,7 @@ extension Font {
 enum Metrics {
     static let unavailableOpacity = 0.4
     static let pressedOpacity = 0.7
+    static let pausedGlyphOpacity = 0.7
     static let pressedScale = 0.97
     /// How much a hovered fill lightens (or a prominent one darkens).
     static let hoverTint = 0.08
@@ -73,7 +74,7 @@ enum Metrics {
     static let progressHoverHeight: CGFloat = 5
     static let sidebarWidth: CGFloat = 240
     static let sidebarAutoCollapseWidth: CGFloat = 1100
-    static let minWindowWidth: CGFloat = 960
+    static let minWindowWidth: CGFloat = 720
     static let minWindowHeight: CGFloat = 600
     static let defaultWindowWidth: CGFloat = 1280
     static let defaultWindowHeight: CGFloat = 800
@@ -85,6 +86,9 @@ enum Metrics {
     static let radiusCover: CGFloat = 12
 
     static let iconPin: CGFloat = 10
+    static let iconTrend: CGFloat = 12
+    static let sidebarThumb: CGFloat = 32
+    static let glassBackingOpacity: Double = 0.7
     static let iconRow: CGFloat = 16
     static let iconBar: CGFloat = 20
     static let iconSidebar: CGFloat = 24
@@ -116,6 +120,8 @@ enum Metrics {
     static let rowColumnWidth: CGFloat = 440
     static let artistColumnWidth: CGFloat = 280
     static let widePageWidth: CGFloat = 1100
+    static let headerRowWidth: CGFloat = 640
+    static let entityCoverCompact: CGFloat = 160
     static let playerArtworkMax: CGFloat = 560
     static let playerPanelMinWidth: CGFloat = 360
     static let playerPanelMaxWidth: CGFloat = 420
@@ -151,4 +157,6 @@ enum Motion {
 extension EnvironmentValues {
     /// The window's base colour: neutral, or tinted by the playing artwork. Previews fall back to the neutral token.
     @Entry var themeBase: Color = .themeBase
+    /// The page's own width, seeded by the shell so the first frame already fits.
+    @Entry var pageWidth = Metrics.defaultWindowWidth
 }

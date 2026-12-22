@@ -191,19 +191,14 @@ final class NowPlayingModel {
         switch item {
         case .track(let song):
             guard song.isAvailable else { return }
-            // A row is a plain button, so a double-click would send the load twice.
             let key = song.videoId.rawValue + (song.playlistId?.rawValue ?? "")
-            let instant = now()
-            if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
-            lastLoad = (key, instant)
+            guard !isRepeatedClick(key) else { return }
             markPending(item)
             playback.play(song)
         case .episode(let episode):
             guard episode.isAvailable else { return }
             let key = episode.videoId.rawValue
-            let instant = now()
-            if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return }
-            lastLoad = (key, instant)
+            guard !isRepeatedClick(key) else { return }
             markPending(item)
             playback.play(item)
         case .album, .playlist, .podcast:
@@ -214,8 +209,16 @@ final class NowPlayingModel {
         }
     }
 
+    /// A row is a plain button, so a double-click would send the same request twice.
+    private func isRepeatedClick(_ key: String) -> Bool {
+        let instant = now()
+        if let lastLoad, lastLoad.key == key, instant - lastLoad.at < .seconds(NSEvent.doubleClickInterval) { return true }
+        lastLoad = (key, instant)
+        return false
+    }
+
     func startRadio(_ song: Track) {
-        guard song.isAvailable else { return }
+        guard song.isAvailable, !isRepeatedClick("radio:" + song.videoId.rawValue) else { return }
         markPending(.track(song))
         playback.startRadio(song)
     }
@@ -322,7 +325,10 @@ final class NowPlayingModel {
 
     func removeQueueItems(at indexes: [Int]) { playback.removeQueueItems(at: indexes) }
     var canEditQueue: Bool { playback.session.canEdit }
-    func jump(to index: Int) { playback.jump(to: index) }
+    func jump(to index: Int) {
+        guard !isRepeatedClick("jump:\(index)") else { return }
+        playback.jump(to: index)
+    }
     func enqueue(_ videoIds: [VideoID], playNext: Bool) { playback.enqueue(videoIds, playNext: playNext) }
     func enqueue(_ item: MusicItem, playNext: Bool) { playback.enqueue(item, playNext: playNext) }
 

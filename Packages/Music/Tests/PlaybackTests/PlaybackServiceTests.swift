@@ -150,6 +150,22 @@ struct PlaybackServiceTests {
         #expect(player.sent == [.load(videoId: "abc", playlistId: "RDAMVMabc")])
     }
 
+    @Test(arguments: ["LM", "RDEM1"] as [PlaylistID])
+    func radioIsSeededFromTheTrackNotTheListItSitsIn(list: PlaylistID) {
+        service().startRadio(Track(videoId: "abc", playlistId: list, title: "T"))
+        #expect(player.sent == [.load(videoId: "abc", playlistId: "RDAMVMabc")])
+    }
+
+    @Test func aTrackWithoutAPlaylistPlaysItsOwnMix() {
+        service().play(Track(videoId: "abc", title: "T"))
+        #expect(player.sent == [.load(videoId: "abc", playlistId: "RDAMVMabc")])
+    }
+
+    @Test func aTrackKeepsThePlaylistItSitsIn() {
+        service().play(Track(videoId: "abc", playlistId: "PL1", title: "T"))
+        #expect(player.sent == [.load(videoId: "abc", playlistId: "PL1")])
+    }
+
     @Test func anUnavailableTrackIsNotPlayed() {
         service().play(Track(videoId: "abc", title: "T", isAvailable: false))
         #expect(player.sent.isEmpty)

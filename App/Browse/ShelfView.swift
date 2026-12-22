@@ -4,7 +4,6 @@ import SwiftUI
 struct ShelfView: View {
     let shelf: Shelf
     let onMore: (BrowseTarget) -> Void
-    var moreTitle: LocalizedStringKey = "More"
     var isPanel = false
     var pageMargin: CGFloat = 0
     var hiddenArtistId: String?
@@ -14,6 +13,7 @@ struct ShelfView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var firstVisible: Int?
     @State private var width: CGFloat = 0
+    @State private var selection = TrackSelection()
 
     private var isCarousel: Bool {
         guard !shelf.isExploreTiles, !shelf.isLinkGrid else { return false }
@@ -47,7 +47,7 @@ struct ShelfView: View {
     var body: some View {
         let content = VStack(alignment: .leading, spacing: Metrics.space16) {
             if shelf.title != nil || shelf.strapline != nil { header }
-            shelfBody
+            selectableBody
         }
         .accessibilityElement(children: .contain)
         if let label = shelf.title ?? shelf.strapline {
@@ -74,7 +74,7 @@ struct ShelfView: View {
             }
             Spacer(minLength: Metrics.space16)
             if let more = shelf.more {
-                Button(moreTitle) { onMore(more) }
+                Button("Show all") { onMore(more) }
                     .buttonStyle(PillButtonStyle())
             }
             if isCarousel, width > 0, carouselCount > visibleCount {
@@ -93,8 +93,26 @@ struct ShelfView: View {
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) { firstVisible = target }
     }
 
+    private var tracks: [(index: Int, song: Track)] {
+        shelf.items.enumerated().compactMap { if case .track(let song) = $0.element { ($0.offset, song) } else { nil } }
+    }
+
     @ViewBuilder
-    private var shelfBody: some View {
+    private var selectableBody: some View {
+        let songs = tracks.map(\.song)
+        if songs.isEmpty {
+            shelfBody(keys: [:], order: [])
+        } else {
+            let keys = TrackSelection.distinctKeys(songs.map(\.rowKey))
+            shelfBody(keys: Dictionary(uniqueKeysWithValues: zip(tracks.map(\.index), keys)), order: keys)
+                .trackSelection(
+                    $selection, songs: songs, keys: keys,
+                    onPlay: shelf.layout == .rows ? { nowPlaying.startRadio(songs[$0]) } : nil)
+        }
+    }
+
+    @ViewBuilder
+    private func shelfBody(keys: [Int: String], order: [String]) -> some View {
         if shelf.isExploreTiles {
             ExploreTiles(links: links)
         } else if shelf.isLinkGrid {
@@ -109,9 +127,11 @@ struct ShelfView: View {
                 }
             case .rows where isPanel:
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(shelf.items.enumerated()), id: \.offset) { _, item in listRow(item, startsRadio: true) }
+                    ForEach(Array(shelf.items.enumerated()), id: \.offset) { index, item in
+                        listRow(item, key: keys[index], order: order, startsRadio: true)
+                    }
                 }
-            case .rows: carousel { index in rowColumn(columns[index]) }
+            case .rows: carousel { index in rowColumn(column: index, keys: keys, order: order) }
             case .grid:
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: cardMinimum), spacing: Metrics.space16, alignment: .top)],
@@ -121,7 +141,7 @@ struct ShelfView: View {
                 }
             case .list:
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(shelf.items.enumerated()), id: \.offset) { _, item in listRow(item) }
+                    ForEach(Array(shelf.items.enumerated()), id: \.offset) { index, item in listRow(item, key: keys[index], order: order) }
                 }
             }
         }
@@ -146,18 +166,23 @@ struct ShelfView: View {
         .padding(.horizontal, -pageMargin)
     }
 
-    private func rowColumn(_ items: [MusicItem]) -> some View {
+    private func rowColumn(column: Int, keys: [Int: String], order: [String]) -> some View {
         VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in listRow(item, startsRadio: true) }
+            ForEach(Array(columns[column].enumerated()), id: \.offset) { row, item in
+                listRow(item, key: keys[column * Metrics.quickPickRows + row], order: order, startsRadio: true)
+            }
         }
         .containerRelativeFrame(.horizontal, count: rowFit.count, spacing: Metrics.space16)
     }
 
     @ViewBuilder
-    private func listRow(_ item: MusicItem, startsRadio: Bool = false) -> some View {
+    private func listRow(_ item: MusicItem, key: String?, order: [String], startsRadio: Bool = false) -> some View {
         if case .track(let song) = item {
             let density: TrackRow.Density = song.rank != nil ? .numbered : (shelf.layout == .list ? .detailed : .compact)
-            TrackRow(song: song, density: density, onPlay: startsRadio ? { nowPlaying.startRadio(song) } : nil, hiddenArtistId: hiddenArtistId)
+            TrackRow(
+                song: song, density: density,
+                selection: $selection.row(for: song, key: key, order: order, songs: tracks.map(\.song)),
+                onPlay: startsRadio ? { nowPlaying.startRadio(song) } : nil, hiddenArtistId: hiddenArtistId)
         } else if case .artist(let artist) = item, artist.rank != nil {
             ArtistRow(artist: artist, isRanked: true)
         } else {

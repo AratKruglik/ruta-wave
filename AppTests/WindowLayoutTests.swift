@@ -37,16 +37,16 @@ struct WindowLayoutTests {
     }
 
     @Test func narrowFrameGrowsKeepingOrigin() throws {
-        let frame = CGRect(x: 100, y: 100, width: 800, height: 700)
+        let frame = CGRect(x: 100, y: 100, width: 600, height: 700)
         let corrected = try #require(WindowLayout.correctedFrame(frame, minSize: minSize, visible: screen))
-        #expect(corrected == CGRect(x: 100, y: 100, width: 960, height: 700))
+        #expect(corrected == CGRect(x: 100, y: 100, width: minSize.width, height: 700))
     }
 
     @Test func growthShiftsLeftToStayVisible() throws {
-        let frame = CGRect(x: 1200, y: 100, width: 700, height: 700)
+        let frame = CGRect(x: 1500, y: 100, width: 500, height: 700)
         let corrected = try #require(WindowLayout.correctedFrame(frame, minSize: minSize, visible: screen))
         #expect(corrected.maxX == screen.maxX)
-        #expect(corrected.width == 960)
+        #expect(corrected.width == minSize.width)
     }
 
     @Test func shortFrameGrowsKeepingTopEdge() throws {
@@ -76,11 +76,11 @@ struct WindowLayoutTests {
     @Test func growthWithoutVisibleAreaKeepsTopLeft() throws {
         let frame = CGRect(x: -50, y: 300, width: 500, height: 300)
         let corrected = try #require(WindowLayout.correctedFrame(frame, minSize: minSize, visible: nil))
-        #expect(corrected == CGRect(x: -50, y: 0, width: 960, height: 600))
+        #expect(corrected == CGRect(x: -50, y: 0, width: minSize.width, height: 600))
     }
 
     @Test func offscreenLeftFrameIsPulledIn() throws {
-        let frame = CGRect(x: -300, y: 100, width: 800, height: 700)
+        let frame = CGRect(x: -300, y: 100, width: 600, height: 700)
         let corrected = try #require(WindowLayout.correctedFrame(frame, minSize: minSize, visible: screen))
         #expect(corrected.minX == screen.minX)
     }
@@ -94,7 +94,51 @@ struct WindowLayoutTests {
 
     @Test func tooSmallScreenIsLeftAlone() {
         let frame = CGRect(x: 0, y: 0, width: 800, height: 500)
-        let tiny = CGRect(x: 0, y: 0, width: 900, height: 500)
+        let tiny = CGRect(x: 0, y: 0, width: 700, height: 500)
         #expect(WindowLayout.correctedFrame(frame, minSize: minSize, visible: tiny) == nil)
+    }
+
+    @Test(arguments: [CGFloat(720), 800])
+    func sidebarGrowthIsUndoneWhereTheWindowNowIs(width: CGFloat) {
+        let before = CGRect(x: 0, y: 60, width: width, height: 674)
+        let grownAndMoved = CGRect(x: 300, y: 90, width: width + Metrics.sidebarWidth, height: 674)
+        #expect(WindowLayout.frameUndoingSidebarGrowth(grownAndMoved, from: before)
+            == CGRect(x: 300, y: 90, width: width, height: 674))
+    }
+
+    @Test(arguments: [(CGRect, CGFloat)]([
+        (CGRect(x: 300, y: 60, width: 720, height: 674), CGFloat(720)),
+        (CGRect(x: 0, y: 60, width: 900, height: 674), 720),
+        (CGRect(x: 0, y: 0, width: 960, height: 900), 720),
+        (CGRect(x: 0, y: 60, width: 1440, height: 674), 1200),
+    ]))
+    func moveResizeZoomAndTileAreLeftAlone(frame: CGRect, widthBefore: CGFloat) {
+        let before = CGRect(x: 0, y: 60, width: widthBefore, height: 674)
+        #expect(WindowLayout.frameUndoingSidebarGrowth(frame, from: before) == nil)
+    }
+
+    @Test(arguments: [(959.0, true), (959.5, true), (960.0, false), (961.0, false)])
+    func growthIsUndoneOnlyBelowTheWidthThatFitsTheSidebar(width: CGFloat, undone: Bool) {
+        let before = CGRect(x: 0, y: 60, width: width, height: 674)
+        let grown = CGRect(x: 0, y: 60, width: width + Metrics.sidebarWidth, height: 674)
+        #expect((WindowLayout.frameUndoingSidebarGrowth(grown, from: before) != nil) == undone)
+    }
+
+    @Test(arguments: [(239.0, 674.0), (241.0, 674.0), (240.0, 673.0), (240.0, 675.0), (-240.0, 674.0)])
+    func anyOtherSizeChangeIsKept(growth: CGFloat, height: CGFloat) {
+        let before = CGRect(x: 0, y: 60, width: 800, height: 674)
+        let frame = CGRect(x: 0, y: 60, width: 800 + growth, height: height)
+        #expect(WindowLayout.frameUndoingSidebarGrowth(frame, from: before) == nil)
+    }
+
+    @Test(arguments: [860.0, 900.0, 959.0])
+    func sidebarGrowthDoesNotReachTheCollapseThreshold(before: CGFloat) {
+        #expect(WindowLayout.widthForThreshold(before + Metrics.sidebarWidth, heldFrom: before) == nil)
+        #expect(WindowLayout.widthForThreshold(before, heldFrom: before) == before)
+    }
+
+    @Test(arguments: [(1140.0, nil), (1141.0, 900.0), (1100.0, 900.0), (1000.0, 1200.0)] as [(CGFloat, CGFloat?)])
+    func aRealResizeReachesTheCollapseThreshold(width: CGFloat, heldFrom: CGFloat?) {
+        #expect(WindowLayout.widthForThreshold(width, heldFrom: heldFrom) == width)
     }
 }

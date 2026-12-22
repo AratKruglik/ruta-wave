@@ -1,9 +1,10 @@
 import AppKit
 import Catalog
 import SwiftUI
+import TipKit
 
 extension Binding where Value == TrackSelection {
-    /// The row's selection state. ⇧ extends from the anchor over `order`; anything else toggles.
+    /// The row's selection state. ⇧ extends from the anchor over `order`.
     /// `key` overrides `song.rowKey` where the same song can sit in the list twice (History).
     func row(for song: Track, key: String? = nil, order: [String], songs: [Track] = []) -> RowSelection {
         let selection = wrappedValue
@@ -11,14 +12,16 @@ extension Binding where Value == TrackSelection {
         return RowSelection(
             isSelected: selection.contains(key),
             key: key,
-            onSelect: { flags in
-                if flags.contains(.shift) {
-                    wrappedValue.extend(to: key, in: order)
-                } else {
-                    wrappedValue.toggle(key)
+            onSelect: { click in
+                switch click {
+                case .selectOnly: wrappedValue.selectOnly(key)
+                case .extend: wrappedValue.extend(to: key, in: order)
+                case .toggle: wrappedValue.toggle(key)
+                case .play, .ignore: break
                 }
             },
-            selectedSongs: { songs.filter { selection.contains($0.rowKey) } })
+            onClick: { wrappedValue.requestFocus() },
+            selectedSongs: { zip(songs, order).filter { selection.contains($0.1) }.map(\.0) })
     }
 }
 
@@ -34,7 +37,16 @@ extension FocusedValues {
     @Entry var focusedTrackRow: String?
 }
 
+private struct SelectionScopeModifier: ViewModifier {
+    @State private var scope = SelectionScope()
+
+    func body(content: Content) -> some View { content.environment(scope) }
+}
+
 extension View {
+    /// The track lists inside share one highlighted selection.
+    func selectionScope() -> some View { modifier(SelectionScopeModifier()) }
+
     /// Makes a track list selectable from the keyboard (↑/↓, ⇧↑/↓, Return, ⌘A, ⌫, Esc) and pins the selection bar above it.
     /// `keys` replaces the rows' own keys where they can repeat; `onRemove` is set only where the rows belong to an own playlist, Up Next or History (`removeHelp` names the action, `canRemove` disables it);
     /// `onMove(from, to)` only where they can be reordered; `onPlay(index)` where Return must not play the song directly;
@@ -64,7 +76,10 @@ private struct TrackSelectionModifier: ViewModifier {
 
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(NavigationModel.self) private var navigation
+    @Environment(SelectionScope.self) private var scope: SelectionScope?
+    @State private var listId = UUID()
     @State private var popover: ItemPopover?
+    @State private var showsBar = false
     @State private var availableWidth: CGFloat = 0
     @State private var fullWidth: CGFloat = 0
     @FocusState private var isListFocused: Bool
@@ -119,8 +134,32 @@ private struct TrackSelectionModifier: ViewModifier {
                 return .handled
             }
             .onChange(of: order) { selection.retain(keys: order) }
+            .onChange(of: selection.keys) {
+                guard !selection.isEmpty else { return }
+                let selection = $selection
+                scope?.claim(listId) { selection.wrappedValue.clear() }
+            }
+            .onChange(of: selection.focusRequests) { isListFocused = true }
+            // From two rows, and it outlives a narrowing: rows must not move between the clicks of a double click.
             .safeAreaInset(edge: .top, spacing: 0) {
-                if !selection.isEmpty { bar }
+                if showsBar {
+                    bar.opacity(selection.isEmpty ? 0 : 1)
+                        .disabled(selection.isEmpty)
+                        .accessibilityHidden(selection.isEmpty)
+                }
+            }
+            .task(id: selection.count) {
+                if selection.count < 2, showsBar {
+                    try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                }
+                if !Task.isCancelled { showsBar = selection.count > 1 }
+            }
+            .background {
+                if selection.count == 1 {
+                    Button("Clear") { selection.clear() }
+                        .cancelShortcut(if: !navigation.isEditingText)
+                        .hidden()
+                }
             }
     }
 
@@ -226,6 +265,11 @@ private struct TrackSelectionModifier: ViewModifier {
             .help(help)
             .accessibilityLabel(help)
     }
+}
+
+/// Shown once above lists whose rows can be selected and dragged; closing it is remembered.
+struct SelectionTip: Tip {
+    var title: Text { Text("Select several tracks with ⌘ or ⇧ and drag them onto a playlist") }
 }
 
 private struct BarLabel {

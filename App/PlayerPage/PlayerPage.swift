@@ -8,6 +8,10 @@ struct PlayerPage: View {
     @Environment(\.themeBase) private var themeBase
     /// Lives here so Esc can clear it before it closes the page.
     @State private var upNextSelection = TrackSelection()
+    @State private var showsArtwork = true
+    @State private var isHoveringArtwork = false
+
+    private nonisolated static let artworkMinPageWidth: CGFloat = 640
 
     private var currentDetails: TrackDetails? { nowPlaying.currentDetails }
 
@@ -21,15 +25,12 @@ struct PlayerPage: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             HStack(alignment: .top, spacing: Metrics.space32) {
-                VStack(spacing: Metrics.space16) {
-                    artwork
-                    titles
-                }
+                if showsArtwork { artwork }
                 VStack(alignment: .leading, spacing: Metrics.space16) {
                     tabs
                     tabContent
                 }
-                .frame(minWidth: Metrics.playerPanelMinWidth, maxWidth: Metrics.playerPanelMaxWidth)
+                .frame(minWidth: Metrics.playerPanelMinWidth, maxWidth: showsArtwork ? Metrics.playerPanelMaxWidth : .infinity)
                 .frame(maxHeight: .infinity)
                 .layoutPriority(1)
             }
@@ -56,6 +57,7 @@ struct PlayerPage: View {
                 .hidden()
         }
         .background(themeBase)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.artworkMinPageWidth } action: { showsArtwork = $0 }
         .onReconnect {
             if nowPlaying.detailsFailed, let song = nowPlaying.player.song { Task { await nowPlaying.loadDetails(for: song) } }
         }
@@ -89,27 +91,6 @@ struct PlayerPage: View {
         }
     }
 
-    @ViewBuilder
-    private var titles: some View {
-        let player = nowPlaying.player
-        if player.isAd {
-            Text("Ad").font(.rwShelfTitle).foregroundStyle(.textPrimary)
-        } else if let song = player.song {
-            VStack(spacing: Metrics.space4) {
-                Text(verbatim: song.title).font(.rwShelfTitle).foregroundStyle(.textPrimary)
-                if let artists = nowPlaying.details.flatMap({ $0.videoId == song.videoId && !$0.artists.isEmpty ? $0.artists : nil }) {
-                    ItemLinks(refs: artists).font(.rwBody).foregroundStyle(.textSecondary)
-                } else {
-                    Text(verbatim: song.artist).font(.rwBody).foregroundStyle(.textSecondary)
-                }
-            }
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: Metrics.playerArtworkMax)
-            .accessibilityElement(children: .contain)
-        }
-    }
-
     private var artwork: some View {
         GeometryReader { proxy in
             let isVideo = currentDetails?.isVideo == true
@@ -118,10 +99,23 @@ struct PlayerPage: View {
                 ArtworkImage(
                     url: nowPlaying.player.song?.artworkURL, width: side, height: isVideo ? side * 9 / 16 : side,
                     cornerRadius: Metrics.radiusCover, decodeSide: Metrics.playerArtworkMax)
+                    .overlay {
+                        if isHoveringArtwork {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: Metrics.radiusCover).fill(.scrim)
+                                Image(systemName: nowPlaying.player.isPaused ? "play.fill" : "pause.fill")
+                                    .font(.rwIcon(Metrics.iconPlay))
+                                    .foregroundStyle(.white)
+                            }
+                            .accessibilityHidden(true)
+                        }
+                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .none))
             .modifier(LinkPointer())
+            .onHover { isHoveringArtwork = $0 }
+            .help(nowPlaying.player.isPaused ? "Play" : "Pause")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(nowPlaying.player.isPaused ? "Play" : "Pause")
         }

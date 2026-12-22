@@ -52,6 +52,39 @@ private final class Gate {
     func close() { isOpen = true }
 }
 
+private actor Latch {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private(set) var arrivals = 0
+
+    func wait() async {
+        arrivals += 1
+        if !isOpen { await withCheckedContinuation { waiters.append($0) } }
+    }
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}
+
+private let twoRows = [HistoryDay(title: "Today", entries: [entry("a"), entry("b")])]
+
+@MainActor
+private func rows(_ model: HistoryModel) -> [String] {
+    days(model).flatMap(\.entries).map(\.song.videoId.rawValue)
+}
+
+@MainActor
+private func waitForArrival(_ latch: Latch) async -> Bool {
+    for _ in 0..<200 {
+        if await latch.arrivals > 0 { return true }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    return false
+}
+
 @MainActor
 struct HistoryModelTests {
     private func loaded(
@@ -84,6 +117,28 @@ struct HistoryModelTests {
         let before = model.loadKey
         model.reloadIfFailed()
         #expect(model.loadKey != before)
+    }
+
+    @Test func aRevisitRefreshesUnlessARemovalIsPending() async {
+        var loader = LibraryLoader.stub
+        let calls = BatchLog()
+        loader.history = {
+            calls.record([])
+            return [HistoryDay(title: "Today", entries: [entry("a"), entry("b")])]
+        }
+        let gate = Gate()
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        await model.load()
+        #expect(calls.all.count == 2)
+        model.remove([entry("a")])
+        await model.load()
+        #expect(calls.all.count == 2)
+        gate.close()
+        #expect(await waitUntil { gate.toasts.toast == nil })
+        try? await Task.sleep(for: .milliseconds(30))
+        await model.load()
+        #expect(calls.all.count == 3)
     }
 
     @Test func daysWithoutEntriesAreDropped() async {
@@ -292,5 +347,180 @@ struct HistoryModelTests {
         model.cancelInFlight()
         await model.load()
         guard case .loading = model.state else { Issue.record("a retired model must not load"); return }
+    }
+
+    @Test func aRevisitWhileTheServerHasNotAnsweredADeletionDoesNotReload() async {
+        let calls = CallLog()
+        let server = Latch()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            return twoRows
+        }
+        loader.feedback = { _, _ in await server.wait() }
+        let model = makeModel(loader, toasts: ToastCenter { _ in })
+        await model.load()
+        model.remove([entry("a")])
+        #expect(await waitForArrival(server))
+        await model.load()
+        #expect(calls.all.count == 1)
+        #expect(rows(model) == ["b"])
+        await server.open()
+        for _ in 0..<200 where calls.all.count < 2 {
+            await model.load()
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(calls.all.count == 2)
+    }
+
+    @Test func aRefreshStartedBeforeARemovalCannotBringTheRowBack() async {
+        let calls = CallLog()
+        let response = Latch()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            if calls.all.count == 1 { return twoRows }
+            await response.wait()
+            return [HistoryDay(title: "Today", entries: [entry("a", token: "new"), entry("b", token: "new")])]
+        }
+        let gate = Gate()
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        let refresh = Task { await model.load() }
+        #expect(await waitForArrival(response))
+        model.remove([entry("a")])
+        await response.open()
+        await refresh.value
+        #expect(rows(model) == ["b"])
+    }
+
+    @Test func aFailedRefreshKeepsTheRowsAndReconnectReloads() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            if calls.all.count == 2 { throw Failure() }
+            return twoRows
+        }
+        let model = makeModel(loader)
+        await model.load()
+        await model.load()
+        #expect(rows(model) == ["a", "b"])
+        let before = model.loadKey
+        model.reloadIfFailed()
+        #expect(model.loadKey != before)
+    }
+
+    @Test(arguments: [true, false])
+    func anUndoneOrRefusedRemovalDoesNotBlockLaterRefreshes(undone: Bool) async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            return twoRows
+        }
+        loader.feedback = { _, _ in throw Failure() }
+        let toasts = undone ? Gate().toasts! : ToastCenter { duration in
+            if duration != Motion.toastActionDuration { try? await Task.sleep(for: .seconds(60)) }
+        }
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        model.remove([entry("a")])
+        if undone { toasts.undo() }
+        #expect(await waitUntil { rows(model) == ["a", "b"] })
+        await model.load()
+        #expect(calls.all.count == 2)
+    }
+
+    /// The reload after a reconnect skips the pending guard, and its rows may carry new tokens.
+    @Test func aReconnectReloadWhileARemovalIsPendingKeepsTheRowHidden() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            if calls.all.count == 2 { throw Failure() }
+            let token = "v\(calls.all.count)"
+            return [HistoryDay(title: "Today", entries: [entry("a", token: token), entry("b", token: token)])]
+        }
+        let gate = Gate()
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        await model.load()
+        model.remove([entry("a", token: "v1")])
+        model.reloadIfFailed()
+        await model.load()
+        #expect(rows(model) == ["b"])
+    }
+
+    @Test func aRemovalDroppedByAToastResetShowsTheRowAndLetsHistoryRefresh() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            return twoRows
+        }
+        let gate = Gate()
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        model.remove([entry("a")])
+        gate.toasts.reset()
+        await model.load()
+        #expect(calls.all.count == 2)
+        #expect(rows(model) == ["a", "b"])
+    }
+
+    @Test func aToastResetDoesNotReleaseARemovalAlreadyBeingSent() async {
+        let calls = CallLog()
+        let response = Latch()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            calls.record("history")
+            return twoRows
+        }
+        loader.feedback = { _, _ in await response.wait() }
+        let gate = Gate()
+        let model = makeModel(loader, toasts: gate.toasts)
+        await model.load()
+        model.remove([entry("a")])
+        gate.close()
+        #expect(await waitForArrival(response))
+        gate.toasts.reset()
+        await model.load()
+        #expect(calls.all.count == 1)
+        #expect(rows(model) == ["b"])
+        await response.open()
+    }
+
+    @Test func aResponseThatArrivesAfterAnAccountSwitchIsIgnored() async {
+        let response = Latch()
+        var loader = LibraryLoader.stub
+        loader.history = {
+            await response.wait()
+            return twoRows
+        }
+        let model = makeModel(loader)
+        let load = Task { await model.load() }
+        #expect(await waitForArrival(response))
+        model.cancelInFlight()
+        await response.open()
+        await load.value
+        #expect(rows(model).isEmpty)
+    }
+
+    @Test func aRefreshNeverMovesTheSelectionToAnotherPlayOfTheSameSong() {
+        let old = entry("a", token: "yesterday")
+        var selection = TrackSelection()
+        selection.selectOnly([old].selectionKeys[0])
+
+        let kept = [entry("a", token: "today"), old]
+        selection.retain(keys: kept.selectionKeys)
+        #expect(zip(kept, kept.selectionKeys).filter { selection.contains($0.1) }.map(\.0) == [old])
+
+        selection.retain(keys: [entry("a", token: "new1"), entry("a", token: "new2")].selectionKeys)
+        #expect(selection.isEmpty)
+    }
+
+    @Test func repeatedRowsWithoutATokenKeepUniqueKeys() {
+        #expect([entry("a", token: nil), entry("a", token: nil)].selectionKeys == ["a", "a#2"])
     }
 }

@@ -6,6 +6,11 @@ import Testing
 
 private struct Failure: Error {}
 
+private actor Gate {
+    private(set) var isOpen = false
+    func open() { isOpen = true }
+}
+
 private let sectionChips = [
     Chip(title: "Playlists", target: .likedPlaylists, isSelected: true),
     Chip(title: "Songs", target: .likedSongs),
@@ -59,6 +64,114 @@ private func titles(_ model: LibraryModel) -> [String] {
 
 @MainActor
 struct LibraryModelTests {
+    @Test func aRevisitedSectionShowsItsCacheAndThenRefreshes() async {
+        var loader = LibraryLoader.stub
+        let gate = Gate()
+        loader.page = { target in
+            if target == .likedAlbums { return page([album("x")]) }
+            return await gate.isOpen ? page([playlist("new")]) : page([playlist("a")], next: "t")
+        }
+        loader.more = { _ in
+            try? await Task.sleep(for: .seconds(5))
+            return Page(items: [], continuation: nil)
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.loadMore()
+        model.selectSection(sectionChips[2])
+        await model.load()
+        await gate.open()
+        model.selectSection(sectionChips[0])
+        #expect(titles(model) == ["a"])
+        #expect(content(model)?.paging == .idle)
+        await model.load()
+        #expect(titles(model) == ["new"])
+    }
+
+    @Test func aRemovedPlaylistDoesNotComeBackFromTheCache() async {
+        var loader = LibraryLoader.stub
+        loader.page = { target in target == .likedAlbums ? page([album("x")]) : page([playlist("a"), playlist("b")]) }
+        let model = makeModel(loader)
+        await model.load()
+        model.selectSection(sectionChips[2])
+        model.remove(browseId: "VLa")
+        model.selectSection(sectionChips[0])
+        #expect(titles(model) == ["b"])
+    }
+
+    @Test func playlistCoversOutliveASectionSwitch() async throws {
+        let cover = try #require(URL(string: "https://example.invalid/a.jpg"))
+        var loader = LibraryLoader.stub
+        loader.page = { target in
+            target == .likedAlbums
+                ? page([album("x")])
+                : page([.playlist(Playlist(browseId: "VLa", title: "a", thumbnailURL: cover)), playlist("b")], sorts: serverSorts())
+        }
+        let model = makeModel(loader)
+        #expect(model.playlistCovers.isEmpty)
+        await model.load()
+        #expect(model.playlistCovers == ["VLa": cover])
+        model.selectSort(model.sortOptions[1])
+        #expect(model.playlistCovers == ["VLa": cover])
+        model.selectSection(sectionChips[2])
+        await model.load()
+        #expect(model.playlistCovers == ["VLa": cover])
+    }
+
+    @Test func aFailedRefreshOfARevisitedSectionKeepsItsCacheUntilReconnect() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { target in
+            if target == .libraryLanding { return page([]) }
+            if target == .likedAlbums { return page([album("x")]) }
+            calls.record("playlists")
+            if calls.all.count == 2 { throw Failure() }
+            return page([playlist("v\(calls.all.count)")])
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.selectSection(sectionChips[2])
+        await model.load()
+        model.selectSection(sectionChips[0])
+        await model.load()
+        #expect(titles(model) == ["v1"])
+        model.reloadIfFailed()
+        await model.load()
+        #expect(titles(model) == ["v3"])
+    }
+
+    @Test func aPlaylistCreatedOnAnotherTabAppearsOnReturn() async {
+        let calls = CallLog()
+        var loader = LibraryLoader.stub
+        loader.page = { target in
+            if target == .likedAlbums { return page([album("x")]) }
+            return page(calls.all.isEmpty ? [playlist("a")] : [playlist("new"), playlist("a")])
+        }
+        let model = makeModel(loader)
+        await model.load()
+        model.selectSection(sectionChips[2])
+        await model.load()
+        calls.record("created")
+        model.invalidate()
+        model.selectSection(sectionChips[0])
+        await model.load()
+        #expect(titles(model) == ["new", "a"])
+    }
+
+    @Test func knownSectionsAreNamedByTheAppAndOthersByTheServer() {
+        let playlists = Chip(title: "Server wording", target: .likedPlaylists)
+        #expect(LibraryModel.title(of: playlists) == String(localized: "Playlists"))
+        #expect(LibraryModel.title(of: Chip(title: "Profiles", target: BrowseTarget(browseId: "FEother"))) == "Profiles")
+    }
+
+    @Test func subscriptionsAreListedFromTheFirstLoad() async {
+        var loader = LibraryLoader.stub
+        loader.page = { _ in page([playlist("a")]) }
+        let model = makeModel(loader)
+        await model.load()
+        #expect(model.sections.last?.target == .librarySubscriptions)
+    }
+
     @Test func playlistsAreTheDefaultAndLikedMusicIsSynthesized() async {
         var loader = LibraryLoader.stub
         loader.page = { _ in page([playlist("a")]) }
@@ -68,7 +181,7 @@ struct LibraryModelTests {
         #expect(loaded?.kind == .playlists)
         #expect(loaded?.likedMusic?.browseId == Route.likedMusicBrowseId)
         #expect(titles(model) == ["a"])
-        #expect(model.sections.map(\.isSelected) == [true, false, false, false])
+        #expect(model.sections.map(\.isSelected) == [true, false, false, false, false])
     }
 
     @Test func podcastsChipIsNotOffered() async {
@@ -78,7 +191,7 @@ struct LibraryModelTests {
         let model = makeModel(loader)
         await model.load()
         #expect(!model.sections.contains { $0.target == .libraryPodcasts })
-        #expect(model.sections.count == sectionChips.count)
+        #expect(model.sections.count == sectionChips.count + 1)
     }
 
     @Test func stalePodcastsPreferenceFallsBackToPlaylists() async {
@@ -151,12 +264,12 @@ struct LibraryModelTests {
         await model.load()
         #expect(calls.all == ["FEmusic_liked_albums", landing])
         #expect(content(model)?.kind == .albums)
-        #expect(model.sections.map(\.isSelected) == [false, false, true, false])
+        #expect(model.sections.map(\.isSelected) == [false, false, true, false, false])
     }
 
     @Test func rememberedSectionThatIsNotOfferedFallsBackToPlaylists() async {
         let preferences = makePreferences()
-        preferences.librarySection = "FEmusic_library_corpus_artists"
+        preferences.librarySection = "FEmusic_library_retired"
         let calls = CallLog()
         var loader = LibraryLoader.stub
         loader.page = { target in
@@ -165,7 +278,7 @@ struct LibraryModelTests {
         }
         let model = makeModel(loader, preferences: preferences)
         await model.load()
-        #expect(calls.all == ["FEmusic_library_corpus_artists", landing, "FEmusic_liked_playlists"])
+        #expect(calls.all == ["FEmusic_library_retired", landing, "FEmusic_liked_playlists"])
         #expect(content(model)?.kind == .playlists)
     }
 
@@ -231,7 +344,7 @@ struct LibraryModelTests {
         await model.load()
         #expect(model.sortOptions.map(\.title) == ["Recent activity", "A to Z", "Z to A"])
         #expect(model.sortOptions.map(\.isSelected) == [false, false, true])
-        #expect(model.sections.count == sectionChips.count)
+        #expect(model.sections.count == sectionChips.count + 1)
     }
 
     @Test func rememberedServerSortIsRequestedOnFirstLoad() async {

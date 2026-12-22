@@ -25,4 +25,18 @@ enum WindowLayout {
         }
         return corrected
     }
+
+    /// nil for the sidebar growth about to be undone: it must not count as crossing the collapse threshold.
+    static func widthForThreshold(_ width: CGFloat, heldFrom before: CGFloat?) -> CGFloat? {
+        guard let before else { return width }
+        let grown = CGRect(x: 0, y: 0, width: width, height: 0)
+        return frameUndoingSidebarGrowth(grown, from: CGRect(x: 0, y: 0, width: before, height: 0)) == nil ? width : nil
+    }
+
+    /// The split view widens a narrow window by exactly the sidebar; the origin stays current so a move is never undone.
+    static func frameUndoingSidebarGrowth(_ frame: CGRect, from before: CGRect) -> CGRect? {
+        guard before.width < Metrics.minWindowWidth + Metrics.sidebarWidth,
+              frame.width == before.width + Metrics.sidebarWidth, frame.height == before.height else { return nil }
+        return CGRect(x: frame.minX, y: frame.minY, width: before.width, height: frame.height)
+    }
 }

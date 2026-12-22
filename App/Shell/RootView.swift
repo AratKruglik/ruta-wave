@@ -201,7 +201,7 @@ struct RootView: View {
     private var shell: some View {
         ShellView(
             identity: session.identity, avatarURL: avatarURL,
-            sidebar: sidebar, guestFailed: !session.state.isSignedIn && guest.state == .failed, isOffline: !network.isOnline,
+            sidebar: sidebar, playlistCovers: browse.library.playlistCovers, guestFailed: !session.state.isSignedIn && guest.state == .failed, isOffline: !network.isOnline,
             isAccountPresented: $isAccountPresented, onRetrySidebar: { sidebarAttempt += 1 },
             onNewPlaylist: { navigation.requestNewPlaylist() },
             onPlaylistRemoved: { browse.playlistRemoved($0, deleted: $1) },

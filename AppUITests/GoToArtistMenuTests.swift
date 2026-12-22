@@ -27,9 +27,12 @@ final class GoToArtistMenuTests: XCTestCase {
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Video'")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         card.hover()
-        let more = app.menuButtons["More actions"].firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
-        more.click()
+        // The player bar's menu has the same label, so take the one on the card.
+        let menus = app.menuButtons.matching(identifier: "More actions")
+        XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 5))
+        let more = menus.allElementsBoundByIndex.first { card.frame.intersects($0.frame) }
+        XCTAssertNotNil(more, "The hovered card should offer its menu")
+        more?.click()
         app.menuItems["Go to artist"].click()
         app.menuItems["Second Artist"].click()
         XCTAssertTrue(app.staticTexts["34K subscribers"].waitForExistence(timeout: 10), "The second artist's page should open")

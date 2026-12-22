@@ -8,14 +8,13 @@ struct BrowseScreen<Header: View>: View {
     @ViewBuilder let header: (BrowseModel.Content) -> Header
 
     @Environment(NavigationModel.self) private var navigation
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .task(id: model.loadKey) { await model.load() }
             .onReconnect { model.reloadIfFailed() }
             .onChange(of: navigation.scrollToTopRequests[navigation.selection]) { model.scrollAnchor = topAnchor }

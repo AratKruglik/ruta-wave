@@ -1,7 +1,7 @@
 import Catalog
 import SwiftUI
 
-/// A podcast episode: plays on click, offers only Play, Copy link and Share. No drag, selection or ratings.
+/// A podcast episode: plays on a single click, offers only Play, Copy link and Share. No drag, selection or ratings.
 struct EpisodeRow: View {
     let episode: Episode
 
@@ -75,6 +75,12 @@ struct EpisodeRow: View {
                         } else {
                             NowPlayingGlyph().font(.rwIcon(Metrics.iconRow))
                         }
+                    }
+                    .accessibilityHidden(true)
+                } else if isHovering && episode.isAvailable {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(.scrim)
+                        Image(systemName: "play.fill").font(.rwIcon(Metrics.iconRow)).foregroundStyle(.white)
                     }
                     .accessibilityHidden(true)
                 }

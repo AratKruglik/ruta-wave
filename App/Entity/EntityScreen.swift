@@ -1,5 +1,6 @@
 import Catalog
 import SwiftUI
+import TipKit
 
 struct EntityScreen: View {
     let model: EntityModel
@@ -8,7 +9,7 @@ struct EntityScreen: View {
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
     @State private var selection = TrackSelection()
     @State private var revealOwner = UUID()
     @State private var filter = ""
@@ -26,7 +27,6 @@ struct EntityScreen: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .task(id: model.loadKey) { await model.load() }
             .onReconnect { model.reloadIfFailed() }
             .onAppear { model.isOnScreen = true }
@@ -158,10 +158,10 @@ struct EntityScreen: View {
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: Metrics.space24) {
             if case .artist = model.kind {
-                ArtistHeader(model: model, artist: .placeholder, isSubscribed: nil, width: width, inset: padding)
+                ArtistHeader(model: model, artist: .placeholder, isSubscribed: nil, inset: padding)
                 ShelfView(shelf: .placeholder(layout: .list, count: 5), onMore: { _ in }).padding(.horizontal, padding)
             } else {
-                EntityHeader(model: model, header: .placeholder, isSaved: false, isWide: isWide).padding(.horizontal, padding)
+                EntityHeader(model: model, header: .placeholder, isSaved: false, isWide: width >= Metrics.headerRowWidth).padding(.horizontal, padding)
                 VStack(spacing: 0) {
                     ForEach(0..<8, id: \.self) { _ in
                         if model.isPodcast {
@@ -197,7 +197,7 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func albumBody(_ album: AlbumPage, _ content: EntityModel.Content) -> some View {
-        EntityHeader(model: model, header: album.header, isSaved: content.isSaved, isWide: isWide, filter: filterField(content), isFiltered: rule.isActive)
+        EntityHeader(model: model, header: album.header, isSaved: content.isSaved, isWide: width >= Metrics.headerRowWidth, filter: filterField(content), isFiltered: rule.isActive)
             .padding(.horizontal, padding)
         let rule = rule
         let indices = album.tracks.indices.filter { rule.matches(album.tracks[$0].track) }
@@ -226,9 +226,9 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func artistBody(_ artist: ArtistPage, _ content: EntityModel.Content) -> some View {
-        ArtistHeader(model: model, artist: artist, isSubscribed: content.isSubscribed, width: width, inset: padding)
+        ArtistHeader(model: model, artist: artist, isSubscribed: content.isSubscribed, inset: padding)
         if artist.shelves.isEmpty { emptyNote("Nothing from this artist yet") }
-        shelves(artist.shelves.map(\.hidingUncapturedMore), moreTitle: "Show all", hiddenArtistId: artistBrowseId)
+        shelves(artist.shelves.map(\.hidingUncapturedMore), hiddenArtistId: artistBrowseId)
         ArtistAbout(artist: artist).padding(.horizontal, padding)
     }
 
@@ -236,13 +236,16 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func playlistBody(_ playlist: PlaylistPage, _ content: EntityModel.Content) -> some View {
-        EntityHeader(model: model, header: playlist.header, isSaved: content.isSaved, isWide: isWide, filter: filterField(content), isFiltered: rule.isActive)
+        EntityHeader(model: model, header: playlist.header, isSaved: content.isSaved, isWide: width >= Metrics.headerRowWidth, filter: filterField(content), isFiltered: rule.isActive)
             .padding(.horizontal, padding)
         let rule = rule
         let rows = content.tracks.enumerated().filter { rule.matches($0.element) }
         let visible = rows.map(\.element)
         let order = visible.map(\.rowKey)
         let currentRow = nowPlaying.currentRow(in: content.tracks)
+        if nowPlaying.isSignedIn, !content.tracks.isEmpty {
+            TipView(SelectionTip()).padding(.horizontal, padding)
+        }
         LazyVStack(spacing: 0) {
             ForEach(rows, id: \.element.rowKey) { index, song in
                 TrackRow(
@@ -280,7 +283,7 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private func podcastBody(_ podcast: PodcastPage, _ content: EntityModel.Content) -> some View {
-        EntityHeader(model: model, header: podcast.header, isSaved: content.isSaved, isWide: isWide)
+        EntityHeader(model: model, header: podcast.header, isSaved: content.isSaved, isWide: width >= Metrics.headerRowWidth)
             .padding(.horizontal, padding)
         LazyVStack(spacing: 0) {
             ForEach(content.episodes.indices, id: \.self) { index in
@@ -366,10 +369,10 @@ struct EntityScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func shelves(_ shelves: [Shelf], moreTitle: LocalizedStringKey = "More", hiddenArtistId: String? = nil) -> some View {
+    private func shelves(_ shelves: [Shelf], hiddenArtistId: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Metrics.space48) {
             ForEach(shelves.indices, id: \.self) { index in
-                ShelfView(shelf: shelves[index], onMore: { navigation.push(Route(target: $0)) }, moreTitle: moreTitle, pageMargin: padding,
+                ShelfView(shelf: shelves[index], onMore: { navigation.push(Route(target: $0)) }, pageMargin: padding,
                     hiddenArtistId: hiddenArtistId)
             }
         }
@@ -381,24 +384,29 @@ private struct SuggestionsShelf: View {
     let shelf: Shelf
     let onAdd: (Track) -> Void
 
+    @State private var selection = TrackSelection()
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.space16) {
+        let songs = shelf.items.compactMap { if case .track(let song) = $0 { song } else { nil } }
+        let keys = TrackSelection.distinctKeys(songs.map(\.rowKey))
+        return VStack(alignment: .leading, spacing: Metrics.space16) {
             Text("Suggestions")
                 .font(.rwShelfTitle)
                 .foregroundStyle(.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(Array(shelf.items.enumerated()), id: \.offset) { _, item in
-                    if case .track(let song) = item {
-                        HStack(spacing: Metrics.space12) {
-                            TrackRow(song: song, density: .detailed)
-                            Button("Add") { onAdd(song) }
-                                .buttonStyle(PillButtonStyle())
-                                .accessibilityLabel("Add \(song.title)")
-                        }
+                ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
+                    HStack(spacing: Metrics.space12) {
+                        TrackRow(
+                            song: song, density: .detailed,
+                            selection: $selection.row(for: song, key: keys[index], order: keys, songs: songs))
+                        Button("Add") { onAdd(song) }
+                            .buttonStyle(PillButtonStyle())
+                            .accessibilityLabel("Add \(song.title)")
                     }
                 }
             }
+            .trackSelection($selection, songs: songs, keys: keys)
         }
     }
 }

@@ -41,7 +41,9 @@ final class LibraryModel {
     static let localAscending = "local.az"
     static let localDescending = "local.za"
 
-    private(set) var state: State = .loading
+    private(set) var state: State = .loading { didSet { collectCovers() } }
+    /// Kept apart from `state`, which empties during a re-sort; a new account gets a new model.
+    private(set) var playlistCovers: [String: URL] = [:]
     private(set) var sortOptions: [SortOption] = []
     @ObservationIgnored private var sectionChips: [Chip] = []
     private(set) var section = LibraryModel.defaultSection
@@ -71,6 +73,19 @@ final class LibraryModel {
     @ObservationIgnored private var serverSorts: [LibrarySort] = []
     @ObservationIgnored private var moreTask: Task<Void, Never>?
 
+    /// A section already loaded this session, shown while it refreshes. A new account or channel gets a new model.
+    private struct CachedSection {
+        var content: Content
+        let sortOptions: [SortOption]
+        let serverSorts: [LibrarySort]
+        let appliedSort: String?
+        var rawItems: [MusicItem]
+        let seen: Set<String>
+        let continuation: String?
+    }
+
+    @ObservationIgnored private var cache: [String: CachedSection] = [:]
+
     init(loader: LibraryLoader, preferences: Preferences = Preferences()) {
         self.loader = loader
         self.preferences = preferences
@@ -83,6 +98,18 @@ final class LibraryModel {
         sectionChips.map { Chip(title: $0.title, target: $0.target, isSelected: $0.target?.browseId == section) }
     }
 
+    /// Known sections carry the app's own wording, which matches the sidebar; others keep the server's.
+    static func title(of chip: Chip) -> String {
+        switch chip.target?.browseId {
+        case BrowseTarget.likedPlaylists.browseId: String(localized: "Playlists")
+        case BrowseTarget.likedSongs.browseId: String(localized: "Songs")
+        case BrowseTarget.likedAlbums.browseId: String(localized: "Albums")
+        case BrowseTarget.libraryArtists.browseId: String(localized: "Artists")
+        case BrowseTarget.librarySubscriptions.browseId: String(localized: "Subscriptions")
+        default: chip.title
+        }
+    }
+
     static func kind(of browseId: String) -> SectionKind {
         switch browseId {
         case BrowseTarget.likedSongs.browseId: .songs
@@ -90,6 +117,13 @@ final class LibraryModel {
         case BrowseTarget.libraryArtists.browseId, BrowseTarget.librarySubscriptions.browseId: .artists
         default: .playlists
         }
+    }
+
+    private func collectCovers() {
+        guard case .loaded(let content) = state, content.kind == .playlists else { return }
+        var covers = playlistCovers
+        for case .playlist(let playlist) in content.items { covers[playlist.browseId] = playlist.thumbnailURL ?? covers[playlist.browseId] }
+        if covers != playlistCovers { playlistCovers = covers }
     }
 
     // MARK: Loading
@@ -124,7 +158,9 @@ final class LibraryModel {
 
     func selectSection(_ chip: Chip) {
         guard let browseId = chip.target?.browseId, browseId != section else { return }
+        stash()
         restart()
+        restore(browseId)
         requestedSection = browseId
         requestedSort = nil
         section = browseId
@@ -169,6 +205,7 @@ final class LibraryModel {
 
     /// A playlist deleted or removed elsewhere.
     func remove(browseId: String) {
+        for key in cache.keys { cache[key]?.rawItems.removeAll { $0.dedupeKey == browseId } }
         rawItems.removeAll { $0.dedupeKey == browseId }
         rebuildItems()
     }
@@ -201,6 +238,27 @@ final class LibraryModel {
         let sections: [Chip]
     }
 
+    private func stash() {
+        guard case .loaded(var content) = state else { return }
+        // Its request dies with the tab switch, so a kept `.loading` would never page again.
+        if content.paging == .loading { content.paging = .idle }
+        cache[section] = CachedSection(
+            content: content, sortOptions: sortOptions, serverSorts: serverSorts, appliedSort: appliedSort,
+            rawItems: rawItems, seen: seen, continuation: continuation)
+    }
+
+    private func restore(_ browseId: String) {
+        guard let cached = cache[browseId] else { return }
+        sortOptions = cached.sortOptions
+        serverSorts = cached.serverSorts
+        appliedSort = cached.appliedSort
+        rawItems = cached.rawItems
+        seen = cached.seen
+        continuation = cached.continuation
+        state = .loaded(cached.content)
+        rebuildItems()
+    }
+
     private func restart() {
         generation += 1
         moreTask?.cancel()
@@ -225,6 +283,13 @@ final class LibraryModel {
         }
         sections = Self.merge(sections, page.sections)
         sections.removeAll { $0.target?.browseId == BrowseTarget.libraryPodcasts.browseId }
+        // Only the Artists page lists it; adding it up front keeps the tab row from changing under the pointer.
+        if sections.contains(where: { $0.target?.browseId == BrowseTarget.libraryArtists.browseId }) {
+            sections = Self.merge(sections, [
+                Chip(title: String(localized: "Artists"), target: .libraryArtists),
+                Chip(title: String(localized: "Subscriptions"), target: .librarySubscriptions),
+            ])
+        }
         if !isExplicit, !sections.isEmpty, !sections.contains(where: { $0.target?.browseId == section }) {
             section = Self.defaultSection
             page = try await loader.page(BrowseTarget(browseId: section))

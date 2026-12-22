@@ -1,12 +1,13 @@
 import Catalog
 import SwiftUI
+import TipKit
 
 struct LibraryScreen: View {
     let model: LibraryModel
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
     @State private var selection = TrackSelection()
     @State private var filter = ""
     @State private var loadsAllOwner = UUID()
@@ -37,7 +38,6 @@ struct LibraryScreen: View {
         }
         .padding([.horizontal, .top], padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: model.loadKey) { await model.load() }
         .onAppear { model.setLoadsAll(rule.isActive, owner: loadsAllOwner) }
         .onChange(of: rule.isActive) { _, isActive in model.setLoadsAll(isActive, owner: loadsAllOwner) }
@@ -46,19 +46,38 @@ struct LibraryScreen: View {
     }
 
     private var header: some View {
-        HStack(spacing: Metrics.space12) {
-            Text("Library")
-                .font(.rwShelfTitle)
-                .foregroundStyle(.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Metrics.space16)
-            FilterField(text: $filter, isLoading: isFilterLoading)
-            if !model.sortOptions.isEmpty { sortMenu }
-            Button { navigation.push(.history) } label: { Label("History", systemImage: "clock") }
-                .buttonStyle(PillButtonStyle())
-                .help("History")
-                .accessibilityLabel("History")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.space12) {
+                title
+                Spacer(minLength: Metrics.space16)
+                FilterField(text: $filter, isLoading: isFilterLoading)
+                headerButtons
+            }
+            VStack(alignment: .leading, spacing: Metrics.space12) {
+                HStack(spacing: Metrics.space12) {
+                    title
+                    Spacer(minLength: Metrics.space16)
+                    headerButtons
+                }
+                FilterField(text: $filter, isLoading: isFilterLoading)
+            }
         }
+    }
+
+    private var title: some View {
+        Text("Library")
+            .font(.rwShelfTitle)
+            .foregroundStyle(.textPrimary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var headerButtons: some View {
+        if !model.sortOptions.isEmpty { sortMenu }
+        Button { navigation.push(.history) } label: { Label("History", systemImage: "clock") }
+            .buttonStyle(PillButtonStyle())
+            .help("History")
+            .accessibilityLabel("History")
     }
 
     private var sectionPicker: some View {
@@ -66,14 +85,17 @@ struct LibraryScreen: View {
             get: { model.section },
             set: { id in if let chip = model.sections.first(where: { $0.target?.browseId == id }) { model.selectSection(chip) } }
         )
-        return Picker("Library", selection: selection) {
+        let picker = Picker("Library", selection: selection) {
             ForEach(model.sections, id: \.title) { chip in
-                Text(chip.title).tag(chip.target?.browseId ?? chip.title)
+                Text(LibraryModel.title(of: chip)).tag(chip.target?.browseId ?? chip.title)
             }
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            picker.pickerStyle(.segmented)
+            picker.pickerStyle(.menu)
+        }
     }
 
     private var sortMenu: some View {
@@ -176,6 +198,7 @@ struct LibraryScreen: View {
                     }
                 }
                 .trackSelection($selection, songs: songs, scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
+                .safeAreaInset(edge: .top) { if !songs.isEmpty { TipView(SelectionTip()) } }
                 if content.items.isEmpty { hint("Songs you like appear here") }
             case .artists:
                 LazyVStack(spacing: 0) {

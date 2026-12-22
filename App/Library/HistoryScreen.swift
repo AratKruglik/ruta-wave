@@ -3,7 +3,7 @@ import SwiftUI
 struct HistoryScreen: View {
     let model: HistoryModel
 
-    @State private var width = Metrics.defaultWindowWidth
+    @Environment(\.pageWidth) private var width
     @State private var selection = TrackSelection()
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
@@ -11,7 +11,6 @@ struct HistoryScreen: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .task(id: model.loadKey) { await model.load() }
             .onReconnect { model.reloadIfFailed() }
     }
@@ -46,7 +45,9 @@ struct HistoryScreen: View {
         case .loaded(let days):
             let entries = days.flatMap(\.entries)
             let songs = entries.map(\.song)
-            let order = TrackSelection.distinctKeys(songs.map(\.rowKey))
+            let order = entries.selectionKeys
+            // Scroll ids stay song-based: a refresh with new tokens must not recreate every row.
+            let rowIds = TrackSelection.distinctKeys(songs.map(\.rowKey)).map(TrackRowID.init)
             let firstIndices = days.reduce(into: [0]) { $0.append($0.last! + $1.entries.count) }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -59,12 +60,13 @@ struct HistoryScreen: View {
                                     .foregroundStyle(.textSecondary)
                                     .accessibilityAddTraits(.isHeader)
                                 ForEach(Array(day.entries.enumerated()), id: \.offset) { entryIndex, entry in
-                                    let key = order[firstIndices[dayIndex] + entryIndex]
+                                    let index = firstIndices[dayIndex] + entryIndex
+                                    let key = order[index]
                                     TrackRow(
                                         song: entry.song, density: .detailed, selection: $selection.row(for: entry.song, key: key, order: order),
                                         place: entry.feedbackToken == nil ? .plain : .historyRow,
                                         onAction: { if $0 == .removeFromHistory { model.remove([entry]) } })
-                                        .id(TrackRowID(key: key))
+                                        .id(rowIds[index])
                                 }
                             }
                         }
@@ -76,7 +78,7 @@ struct HistoryScreen: View {
                     onRemove: { keys in model.remove(keys.compactMap { order.firstIndex(of: $0) }.map { entries[$0] }) },
                     removeHelp: "Remove from history",
                     canRemove: zip(order, entries).contains { selection.contains($0.0) && $0.1.feedbackToken != nil },
-                    scrollTo: { proxy.scrollTo(TrackRowID(key: $0)) })
+                    scrollTo: { key in order.firstIndex(of: key).map { proxy.scrollTo(rowIds[$0]) } })
             }
         }
     }

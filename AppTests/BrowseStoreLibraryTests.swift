@@ -91,4 +91,29 @@ struct BrowseStoreLibraryTests {
         await store.setSaved(album, true)
         #expect(sent.all.isEmpty)
     }
+
+    @Test func anAccountSwitchShowsNothingFromTheOldLibraryEvenIfItsResponseLandsLate() async {
+        let (requested, didRequest) = AsyncStream.makeStream(of: Void.self)
+        let (release, doRelease) = AsyncStream.makeStream(of: Void.self)
+        var library = LibraryLoader.stub
+        library.page = { _ in
+            didRequest.yield()
+            for await _ in release {}
+            return LibraryPage(sections: [], sortOptions: [], items: Page(items: [.playlist(playlist)], continuation: nil))
+        }
+        let store = BrowseStore(
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: .stub, libraryLoader: library, toasts: ToastCenter(),
+            isSignedIn: { true }, pageId: { nil })
+        let old = store.library
+        let load = Task { await old.load() }
+        for await _ in requested { break }
+        store.reset()
+        doRelease.finish()
+        await load.value
+        #expect(store.library !== old)
+        for model in [old, store.library] {
+            guard case .loading = model.state else { Issue.record("old account data is visible"); return }
+        }
+    }
 }

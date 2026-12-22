@@ -25,7 +25,6 @@ struct AppCommands: Commands {
                 .disabled(navigation == nil)
         }
         CommandGroup(replacing: .printItem) {}
-        CommandGroup(replacing: .saveItem) {}
         CommandGroup(after: .sidebar) {
             Button(navigation?.isFullScreenPlayer == true ? "Exit Full Screen Player" : "Full Screen Player") {
                 navigation?.toggleFullScreenPlayer()

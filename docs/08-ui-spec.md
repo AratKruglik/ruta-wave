@@ -58,7 +58,9 @@ sidebar playlist list (replaced by the sign-in card) and the avatar menu.
 - One `NavigationStack` per sidebar section; switching sections keeps each
   stack, re-selecting the active section pops it to the root. **[decision]**
 - Back / forward in the top bar, ⌘[ / ⌘], mouse buttons 4/5 and the trackpad
-  swipe walk the stack of the current section.
+  swipe walk every visited screen across sections, like a browser. History is
+  not restored after a relaunch; Back then walks the current section's stack.
+- While a search page is in the stack, no sidebar row is highlighted.
 - `music.youtube.com/...` links (drop on the Dock icon, "Open with", custom
   scheme) map to these routes; `watch?v=` starts playback (stage 5.4).
 - Restoration: last section, its stack and scroll positions survive a relaunch;
@@ -81,6 +83,10 @@ on a user action: click, typing, ⌘F / ⌘L, ↑ / ↓.
 
 **Actions**
 - Sidebar toggle (⌃⌘S): collapses / expands the sidebar; state is remembered.
+  The window keeps its size.
+- The minimum window width is 720. Below 900 the player bar drops the time,
+  repeat and shuffle (the last two move to ⋯); a player page narrower than 640
+  hides the artwork.
 - Back / forward: see 1.3; disabled when there is nowhere to go.
 - Avatar: opens the account popover (§13).
 - **Sign in** (guest): opens the sign-in window; on success the app switches to
@@ -302,12 +308,18 @@ The action row ends with a "Filter" field (same rules as Library, §7); Play and
 - **Play**: plays from the first track; ⌥-click shuffles.
 - Save to library (bookmark): `like/like` with the playlist id; filled when
   saved; toggles **[known]**.
-- Share: copies `https://music.youtube.com/playlist?list=<id>` and shows a
-  toast; also the system share menu in ⋮.
+- Copy link: copies `https://music.youtube.com/playlist?list=<id>` and shows a
+  toast; the system share menu is in ⋮.
+- Shuffle and Save carry titles, which drop to icons when the row does not fit.
+  The cover sits beside the text from a page width of 640.
 - ⋮: Shuffle play, Start radio, Play next, Add to queue, Save to playlist
   (copy into another), Like all / Dislike all (`album-actions`), Edit
   (own), Delete (own), Share.
-- Row click plays the playlist from that row. Double-click is the same.
+- Every track row, on every screen: a click selects it; a double click, Return,
+  VoiceOver activation or the Play button shown over the cover on hover plays
+  it (here, the playlist from that row). ⌘-click and ⇧-click extend the
+  selection; the selection bar appears from two rows. Episodes and cards keep
+  their single click.
 - Hover actions on a row: 👍, 👎, ⋮, checkbox.
 - Multi-select: the checkbox, ⌘-click, ⇧-click; a selection bar replaces the
   action row: "N selected", then icon + short label buttons: Next, Queue, Playlist,
@@ -427,7 +439,9 @@ tracks **[observed]**.
 the chips and source come from `next` **[known]**.
 
 **Actions**
-- Row click: jump to it.
+- Double click or Return on a row: jump to it.
+- The player page's artwork toggles play/pause and shows that on hover. The
+  title and artist are in the player bar only.
 - Drag rows to reorder; drag out or ⌫ removes the selected row (current track
   cannot be removed).
 - Context menu: Play next, Remove from queue, Add to playlist, Go to album, Go to
@@ -452,7 +466,7 @@ If the track changes to one without lyrics while the tab is open, the page
 falls back to Up next.
 
 **Karaoke (timed lyrics).** An experimental mode, switched on in Settings →
-Plugins ("Karaoke lyrics", default off, with a note that it may add load on the
+Extras ("Karaoke lyrics", default off, with a note that it may add load on the
 system while the Lyrics tab is open). With it on,
 each word is one of three states: sung (primary colour), current (filled
 progressively, or switched at once under Reduce Motion) and upcoming (secondary
