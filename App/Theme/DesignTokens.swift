@@ -145,6 +145,8 @@ enum Motion {
     static let page = 0.5
     /// The page spring still creeps after its nominal duration.
     static let pageSettled = 0.8
+    /// The system push animation, measured from the new page's first body.
+    static let push = 0.5
     static let toastDuration: Duration = .seconds(3)
     static let toastActionDuration: Duration = .seconds(6)
 
@@ -162,4 +164,6 @@ extension EnvironmentValues {
     @Entry var themeBase: Color = .themeBase
     /// The page's own width, rounded down to a layout step and seeded by the shell so the first frame already fits.
     @Entry var pageWidth = Metrics.defaultWindowWidth
+    /// When a pushed page stops moving. Section roots appear in place and have none.
+    @Entry var pushEnd: ContinuousClock.Instant?
 }

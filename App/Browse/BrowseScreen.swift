@@ -9,13 +9,14 @@ struct BrowseScreen<Header: View>: View {
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(\.pageWidth) private var width
+    @Environment(\.pushEnd) private var pushEnd
 
     private var padding: CGFloat { width >= Metrics.widePageWidth ? Metrics.space32 : Metrics.space24 }
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .task(id: model.loadKey) { await model.load() }
+            .task(id: model.loadKey) { await model.load(notBefore: pushEnd) }
             .onReconnect { model.reloadIfFailed() }
             .onChange(of: navigation.scrollToTopRequests[navigation.selection]) { model.scrollAnchor = topAnchor }
     }

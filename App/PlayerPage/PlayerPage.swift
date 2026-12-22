@@ -72,7 +72,7 @@ struct PlayerPage: View {
     private var tabContent: some View {
         let isUpNext = navigation.playerPageTab == .upNext
         return ZStack(alignment: .topLeading) {
-            UpNextView(isPresented: isPresented && isUpNext, onClose: onClose, selection: $upNextSelection)
+            UpNextView(isPageVisible: isVisible, isSelectedTab: isUpNext, onClose: onClose, selection: $upNextSelection)
                 .opacity(isUpNext ? 1 : 0)
                 .disabled(!isUpNext)
             if isVisible { detailsTab }

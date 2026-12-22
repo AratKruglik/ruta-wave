@@ -108,7 +108,7 @@ struct ShellView<AccountPopover: View>: View {
             // so the player page sits over the whole split view, inset to the detail column's live leading edge (the sidebar is resizable).
             .overlay {
                 // The animation stays inside the overlay: an animated transaction over the split view re-shows the stack's root page.
-                // The page is built with the first track and then only slides: building its queue list mid-animation drops frames.
+                // The page is built with the first track and then only slides: building it mid-animation drops frames.
                 ZStack {
                     if navigation.isPlayerPagePresented || nowPlaying.player.song != nil {
                         PlayerPage(isPresented: navigation.isPlayerPagePresented, isVisible: showsPlayerPage) { navigation.isPlayerPagePresented = false }
@@ -116,10 +116,8 @@ struct ShellView<AccountPopover: View>: View {
                             .barClearance(.top, Metrics.topBarHeight)
                             .selectionScope()
                             .padding(.leading, isSidebarVisible ? max(detailFrame.minX, 0) : 0)
-                            .offset(y: navigation.isPlayerPagePresented ? 0 : playerPageHeight)
                             .disabled(!showsPlayerPage)
-                            // Also hides it from VoiceOver; accessibilityHidden, even false, leaves the system bar host without a role.
-                            .opacity(showsPlayerPage ? 1 : 0)
+                            .modifier(PlayerPageSlide(progress: navigation.isPlayerPagePresented ? 1 : 0, height: playerPageHeight, isVisible: showsPlayerPage))
                             .transition(.move(edge: .bottom))
                     }
                 }
@@ -273,6 +271,50 @@ private extension View {
     func cappedContentWidth(measuredFrom columnWidth: CGFloat) -> some View {
         modifier(PageWidth(initial: min(columnWidth, Metrics.contentMaxWidth)))
             .frame(maxWidth: Metrics.contentMaxWidth).frame(maxWidth: .infinity)
+    }
+}
+
+/// A list below the window builds its rows only as they slide in, so a closed page stands invisible in its place
+/// for a moment after it closes and after its queue changes. It must not stay there: a hidden list still catches drags over the page under it.
+private struct PlayerPageSlide: ViewModifier, Animatable {
+    var progress: CGFloat
+    let height: CGFloat
+    let isVisible: Bool
+
+    @Environment(NowPlayingModel.self) private var nowPlaying
+    @State private var isPreparingRows = true
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    private struct VisibleRows: Hashable {
+        let count: Int
+        let current: Int?
+        let isPageVisible: Bool
+    }
+
+    private var visibleRows: VisibleRows {
+        let queue = nowPlaying.player.queue
+        return VisibleRows(
+            count: min(queue.count, Int(height / Metrics.rowHeightCompact) + 1), current: queue.firstIndex(where: \.isCurrent),
+            isPageVisible: isVisible)
+    }
+
+    private var isClosed: Bool { progress <= 0 }
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: isClosed && isPreparingRows ? 0 : (1 - progress) * height)
+            .allowsHitTesting(!isClosed)
+            // Also hides it from VoiceOver; accessibilityHidden, even false, leaves the system bar host without a role.
+            .opacity(isClosed ? 0 : 1)
+            .task(id: visibleRows) {
+                isPreparingRows = true
+                try? await Task.sleep(for: .seconds(Motion.page))
+                if !Task.isCancelled { isPreparingRows = false }
+            }
     }
 }
 

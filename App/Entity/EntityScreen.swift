@@ -10,6 +10,7 @@ struct EntityScreen: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageWidth) private var width
+    @Environment(\.pushEnd) private var pushEnd
     @State private var selection = TrackSelection()
     @State private var revealOwner = UUID()
     @State private var filter = ""
@@ -27,7 +28,7 @@ struct EntityScreen: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .task(id: model.loadKey) { await model.load() }
+            .task(id: model.loadKey) { await model.load(notBefore: pushEnd) }
             .onReconnect { model.reloadIfFailed() }
             .onAppear { model.isOnScreen = true }
             .onDisappear {

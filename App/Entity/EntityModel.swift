@@ -94,13 +94,15 @@ final class EntityModel {
 
     var loadKey: LoadKey { LoadKey(kind: kind, attempt: attempt, isReady: isReady) }
 
-    func load() async {
+    /// `notBefore` holds the answer back until the push animation is over: building the page mid-slide drops frames.
+    func load(notBefore: ContinuousClock.Instant? = nil) async {
         let key = loadKey
         guard !isRetired, key.isReady, loadedKey != key else { return }
         let captured = generation
         if case .loaded = state {} else { state = .loading }
         do {
             let content = try await fetch()
+            if let notBefore { try? await Task.sleep(until: notBefore, clock: .continuous) }
             guard !Task.isCancelled, !isRetired, generation == captured else { return }
             moreTask?.cancel()
             sectionsTask?.cancel()

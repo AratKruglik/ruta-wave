@@ -3,7 +3,8 @@ import SharedKernel
 import SwiftUI
 
 struct UpNextView: View {
-    let isPresented: Bool
+    let isPageVisible: Bool
+    let isSelectedTab: Bool
     let onClose: () -> Void
     @Binding var selection: TrackSelection
 
@@ -142,14 +143,16 @@ struct UpNextView: View {
             })
             .onChange(of: currentIndex) { _, index in
                 guard let index else { return }
-                if reduceMotion {
+                if reduceMotion || !isPageVisible || !isSelectedTab {
                     proxy.scrollTo(index, anchor: .center)
                 } else {
                     withAnimation(.easeInOut(duration: Motion.panel)) { proxy.scrollTo(index, anchor: .center) }
                 }
             }
             .onAppear { if let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
-            .onChange(of: isPresented) { if isPresented, let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
+            .onChange(of: isSelectedTab) { if isSelectedTab, let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
+            // Ready for the next opening: scrolling at that moment rebuilds the rows while the page slides in.
+            .onChange(of: isPageVisible) { if !isPageVisible, let currentIndex { proxy.scrollTo(currentIndex, anchor: .center) } }
         }
     }
 
