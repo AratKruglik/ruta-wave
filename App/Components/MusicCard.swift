@@ -65,8 +65,7 @@ struct MusicCard: View {
     @State private var popover: ItemPopover?
     @FocusState private var focus: Field?
 
-    private var cardWidth: CGFloat { width ?? (item.isVideoCard ? Metrics.videoCardWidth : Metrics.cardSize) }
-    private var height: CGFloat { item.isVideoCard ? cardWidth * 9 / 16 : cardWidth }
+    private var cardWidth: CGFloat { width ?? Metrics.cardSize }
     private var showsControls: Bool { isHovering || focus != nil }
 
     var body: some View {
@@ -92,7 +91,9 @@ struct MusicCard: View {
         ZStack {
             Button { activate(item, navigation: navigation, nowPlaying: nowPlaying) } label: {
                 ArtworkImage(
-                    url: item.thumbnailURL, width: cardWidth, height: height, isCircle: item.isArtist, placeholderSymbol: item.artworkSymbol)
+                    url: item.thumbnailURL, width: cardWidth, height: cardWidth, isCircle: item.isArtist, placeholderSymbol: item.artworkSymbol,
+                    // The decode size caps the longer side, so a 16:9 cover needs more to fill the square sharply.
+                    decodeSide: item.isVideoCard ? cardWidth * 16 / 9 : nil)
                     .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle())
@@ -147,7 +148,7 @@ struct MusicCard: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(width: cardWidth, height: height)
+        .frame(width: cardWidth, height: cardWidth)
         .draggable(dragPayload)
         .contextMenu { ItemMenu(item: item, popover: $popover) }
         .itemPopover($popover)

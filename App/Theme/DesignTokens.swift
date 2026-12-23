@@ -106,7 +106,6 @@ enum Metrics {
     static let chipHeight: CGFloat = 36
     static let shelfControl: CGFloat = 36
     static let cardSize: CGFloat = 180
-    static let videoCardWidth: CGFloat = 320
     static let videoCardHeight: CGFloat = 180
     static let cardPlayButton: CGFloat = 40
     static let tileHeight: CGFloat = 108
