@@ -201,9 +201,6 @@ struct TrackRow: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: Metrics.space4) {
-                if isCurrent && (showsArtwork || density != .numbered) {
-                    nowPlayingGlyph.font(.rwIcon(Metrics.iconPin)).accessibilityHidden(true)
-                }
                 Text(song.title)
                     .help(song.title)
                     .font(.rwTitle)
