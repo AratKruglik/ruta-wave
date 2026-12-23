@@ -43,6 +43,11 @@ final class ToastCenter {
         present(Toast(message: message))
     }
 
+    /// Silent when the session ended: the sign-in sheet explains the failure.
+    func showFailure(_ message: LocalizedStringResource, _ error: (any Error)?) {
+        if error?.remoteFailure != .sessionEnded { show(message) }
+    }
+
     /// A newer toast hides the older one's Undo button, but the older entry stays on the stack.
     /// With no manager attached the toast button alone can undo, once.
     /// With `commit`, the change is only pending while the toast shows: once committed it leaves the undo stack, so

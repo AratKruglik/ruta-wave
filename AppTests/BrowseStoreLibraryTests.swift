@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import InnerTube
 import Library
 import Testing
 
@@ -33,6 +34,51 @@ private func makeStore(
 
 @MainActor
 struct BrowseStoreLibraryTests {
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedSaveSpeaksOnlyWhenTheSessionSurvived(error: InnerTubeError) async {
+        let message: LocalizedStringResource? = error == .sessionEnded ? nil : "Couldn't update your library"
+        let toasts = ToastCenter()
+        var entities = EntityLoader.stub
+        entities.save = { _, _ in
+            await toasts.reset()
+            throw error
+        }
+        let store = BrowseStore(
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: entities, libraryLoader: .stub, toasts: toasts, isSignedIn: { true }, pageId: { nil })
+        await store.setSaved(album, true)
+        #expect(toasts.message == message)
+        #expect(store.albumOverrides["MPREb1"] == nil)
+    }
+
+    @Test(arguments: [false, true], [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedUndoOrRedoSpeaksOnlyWhenTheSessionSurvived(redo: Bool, error: InnerTubeError) async {
+        let sent = Sent()
+        var entities = EntityLoader.stub
+        entities.save = { id, saved in
+            sent.record("\(id):\(saved)")
+            if sent.all.count == (redo ? 3 : 2) { throw error }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let store = BrowseStore(
+            loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+            searchLoader: .stub, entityLoader: entities, libraryLoader: .stub, toasts: toasts, isSignedIn: { true }, pageId: { nil })
+        await store.setSaved(album, true)
+        manager.undo()
+        if redo {
+            for _ in 0..<200 where sent.all.count < 2 { try? await Task.sleep(for: .milliseconds(10)) }
+            manager.redo()
+        }
+        for _ in 0..<200 where sent.all.count < (redo ? 3 : 2) { try? await Task.sleep(for: .milliseconds(10)) }
+        try? await Task.sleep(for: .milliseconds(100))
+        let failure: LocalizedStringResource = redo ? "Couldn't redo" : "Couldn't undo"
+        if error == .sessionEnded { #expect(toasts.message != failure) } else { #expect(toasts.message == failure) }
+        #expect(store.albumOverrides["MPREb1"] == !redo)
+    }
+
     @Test func savingAnAlbumSendsItsAudioPlaylistAndOffersUndo() async {
         let sent = Sent()
         let toasts = ToastCenter()

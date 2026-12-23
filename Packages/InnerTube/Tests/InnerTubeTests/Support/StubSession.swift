@@ -1,3 +1,4 @@
+import Foundation
 import os
 import SharedKernel
 
@@ -14,4 +15,5 @@ final class StubSession: SessionProvider, Sendable {
     }
 
     func currentCredentials() async -> Credentials? { credentials }
+    func expireSession(cookies: [HTTPCookie]) async -> Bool { false }
 }

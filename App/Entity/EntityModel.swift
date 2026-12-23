@@ -143,7 +143,7 @@ final class EntityModel {
                     append(page, requestedWith: token)
                 }
             } catch {
-                guard !Task.isCancelled, generation == captured else { return }
+                guard !Task.isCancelled, generation == captured, continuation == token else { return }
                 update { $0.paging = .failed }
             }
         }
@@ -200,7 +200,7 @@ final class EntityModel {
             } catch {
                 guard generation == captured, saveIntent == intent else { return }
                 update { $0.isSaved = !saved }
-                toasts.show("Couldn't update your library")
+                toasts.showFailure("Couldn't update your library", error)
             }
         }
     }
@@ -230,7 +230,7 @@ final class EntityModel {
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 update { $0.isSubscribed = subscribed }
-                toasts.show("Couldn't update the subscription")
+                toasts.showFailure("Couldn't update the subscription", error)
             }
         }
     }
@@ -259,7 +259,7 @@ final class EntityModel {
                 if needsReload { retry() }
             } catch {
                 guard generation == captured else { return }
-                toasts.show("Couldn't add to the playlist")
+                toasts.showFailure("Couldn't add to the playlist", error)
             }
         }
     }
@@ -296,7 +296,7 @@ final class EntityModel {
             return true
         } catch {
             guard generation == captured else { return false }
-            toasts.show("Couldn't update the playlist")
+            toasts.showFailure("Couldn't update the playlist", error)
             return false
         }
     }
@@ -327,7 +327,7 @@ final class EntityModel {
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: before)
-                toasts.show("Couldn't update the playlist")
+                toasts.showFailure("Couldn't update the playlist", error)
             }
         }
     }
@@ -366,7 +366,7 @@ final class EntityModel {
             let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
             guard generation == captured else { return nil }
             guard let moves = PlaylistUndo.restoreMoves(added: added, placements: placements) else {
-                fail("Couldn't undo")
+                fail("Couldn't undo", nil)
                 return nil
             }
             if !moves.isEmpty { _ = try await loader.edit(browseId, moves) }
@@ -375,7 +375,7 @@ final class EntityModel {
             return added
         } catch {
             guard generation == captured else { return nil }
-            fail("Couldn't undo")
+            fail("Couldn't undo", error)
             return nil
         }
     }
@@ -390,16 +390,17 @@ final class EntityModel {
             return true
         } catch {
             guard generation == captured else { return false }
-            fail("Couldn't redo")
+            fail("Couldn't redo", error)
             return false
         }
     }
 
     /// The page reloads, so older entries would point at rows that may have changed: they go too.
-    private func fail(_ message: LocalizedStringResource) {
+    /// An ended session is not reloaded: the identity change does that.
+    private func fail(_ message: LocalizedStringResource, _ error: (any Error)?) {
         toasts.dropUndo(owner: self)
-        toasts.show(message)
-        retry()
+        toasts.showFailure(message, error)
+        if error?.remoteFailure != .sessionEnded { retry() }
     }
 
     private func showUndoable(_ message: LocalizedStringResource, name: LocalizedStringResource, step: @autoclosure () -> UndoStep) {
@@ -421,7 +422,7 @@ final class EntityModel {
             } catch {
                 guard generation == captured else { return }
                 rollBack(to: move.previous)
-                toasts.show("Couldn't update the playlist")
+                toasts.showFailure("Couldn't update the playlist", error)
             }
         }
     }
@@ -490,26 +491,39 @@ final class EntityModel {
                 retry()
             } catch {
                 guard generation == captured else { return }
-                fail(isUndo ? "Couldn't undo" : "Couldn't redo")
+                fail(isUndo ? "Couldn't undo" : "Couldn't redo", error)
             }
         }
         return true
     }
 
-    /// Every track id for Like all: an album has them all, a playlist is paged to the end first.
-    func allTrackIds() async -> [VideoID] {
-        guard !isRetired else { return [] }
+    /// Every track id for Like all: an album has them all, a playlist is paged to the end first. A page that fails
+    /// leaves the loaded ones; a rejected session throws, since no rating could go through.
+    func allTrackIds() async throws -> RateAllList {
+        guard !isRetired else { return RateAllList(ids: []) }
         let captured = generation
+        var isComplete = true
         while let token = continuation {
-            guard let page = try? await loader.moreTracks(token), generation == captured, !Task.isCancelled else { break }
-            append(page, requestedWith: token)
+            do {
+                let page = try await loader.moreTracks(token)
+                guard generation == captured, !Task.isCancelled else { break }
+                append(page, requestedWith: token)
+            } catch {
+                guard generation == captured, !Task.isCancelled else { break }
+                if error.remoteFailure == .sessionEnded || error.remoteFailure == .unauthorized { throw error }
+                // The scroll's own request may have brought this page in meanwhile.
+                if continuation != token { continue }
+                isComplete = false
+                break
+            }
         }
-        guard !isRetired, generation == captured, case .loaded(let content) = state else { return [] }
-        var ids: [VideoID]
-        if case .album(let album) = content.entity { ids = album.tracks.map(\.track.videoId) } else { ids = content.tracks.map(\.videoId) }
-        var seenIds = Set<VideoID>()
-        ids = ids.filter { seenIds.insert($0).inserted }
-        return ids
+        guard !isRetired, generation == captured, !Task.isCancelled, case .loaded(let content) = state else {
+            return RateAllList(ids: [])
+        }
+        if case .album(let album) = content.entity {
+            return RateAllList(ids: album.tracks.map(\.track.videoId), isComplete: isComplete)
+        }
+        return RateAllList(ids: content.tracks.map(\.videoId), isComplete: isComplete)
     }
 
     // MARK: Derived
@@ -638,6 +652,8 @@ final class EntityModel {
     // The `seen` set also catches the guest continuation that silently returns page 1 again.
 
     private func append(_ page: Page<Track>, requestedWith token: String) {
+        // `loadMore` and `allTrackIds` can ask for the same page; the late copy would read as the end of the list.
+        guard continuation == token else { return }
         var fresh: [Track] = []
         for song in page.items where seen.insert(song.rowKey).inserted { fresh.append(song) }
         let finished = fresh.isEmpty || page.continuation == nil || page.continuation == token

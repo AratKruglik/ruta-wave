@@ -197,7 +197,7 @@ final class SearchModel {
             } catch {
                 guard generation == captured, subscribeIntent == intent else { return }
                 setSubscribed(subscribed)
-                toasts.show("Couldn't update the subscription")
+                toasts.showFailure("Couldn't update the subscription", error)
             }
         }
     }

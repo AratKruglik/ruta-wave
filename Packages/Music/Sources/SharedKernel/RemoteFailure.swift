@@ -4,6 +4,9 @@ public enum RemoteFailure: Sendable, Equatable {
     case notAvailable
     /// The session was rejected.
     case unauthorized
+    /// The session was rejected and is over or ending: the sign-in sheet explains it.
+    case sessionEnded
+    case rateLimited
     /// The server answered with something the adapter could not read.
     case unreadableResponse
     /// No answer, or a server error: worth retrying a read later.

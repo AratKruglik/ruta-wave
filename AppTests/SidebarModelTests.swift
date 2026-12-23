@@ -2,6 +2,7 @@ import Foundation
 import Catalog
 import InnerTube
 import Library
+import os
 import Testing
 
 private struct Failure: Error {}
@@ -33,6 +34,20 @@ private func ids(_ model: SidebarModel) -> [String] {
 
 @MainActor
 struct SidebarModelTests {
+    @Test func anEndedSessionDiscardsACreateAndRollsBackARemovalWithoutAToast() async {
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VLPL1")] }
+        loader.create = { _ in throw InnerTubeError.sessionEnded }
+        loader.delete = { _ in throw InnerTubeError.sessionEnded }
+        let toasts = ToastCenter()
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        #expect(await model.create(NewPlaylistDraft()) == .discarded)
+        #expect(await model.delete("VLPL1") == false)
+        #expect(ids(model).contains("VLPL1"))
+        #expect(toasts.message == nil)
+    }
+
     @Test func guestLoadsEmptyList() async {
         let model = makeModel(.stub, signedIn: false)
         await model.load()
@@ -419,5 +434,121 @@ struct SidebarModelTests {
         await model.add(videoIds: ["a"], to: "VL1")
         #expect(toasts.toast != nil && toasts.toast?.undo == nil)
         #expect(model.ownership(of: "VL1") == nil)
+    }
+
+    enum RejectedAction: CaseIterable {
+        case delete, removeFromLibrary, add, undoAdd, redoAdd
+
+        var failingEdit: Int { self == .redoAdd ? 3 : self == .undoAdd ? 2 : 1 }
+        var failure: LocalizedStringResource {
+            switch self {
+            case .delete, .removeFromLibrary: "Couldn't update your library"
+            case .add: "Couldn't add to \("T")"
+            case .undoAdd: "Couldn't undo"
+            case .redoAdd: "Couldn't redo"
+            }
+        }
+    }
+
+    @Test(arguments: RejectedAction.allCases, [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedChangeSpeaksOnlyWhenTheSessionSurvived(action: RejectedAction, error: InnerTubeError) async {
+        let edits = OSAllocatedUnfairLock(initialState: 0)
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VLPL1")] }
+        loader.delete = { _ in throw error }
+        loader.removeFromLibrary = { _ in throw error }
+        loader.edit = { _, batch in
+            if edits.withLock({ $0 += 1; return $0 }) == action.failingEdit { throw error }
+            return batch.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id.rawValue) } else { nil } }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+
+        switch action {
+        case .delete: #expect(await model.delete("VLPL1") == false)
+        case .removeFromLibrary: #expect(await model.removeFromLibrary("VLPL1") == false)
+        case .add: await model.add(videoIds: ["a"], to: "VLPL1")
+        case .undoAdd, .redoAdd:
+            await model.add(videoIds: ["a"], to: "VLPL1")
+            manager.undo()
+            if action == .redoAdd {
+                for _ in 0..<200 where edits.withLock({ $0 }) < 2 { try? await Task.sleep(for: .milliseconds(10)) }
+                manager.redo()
+            }
+        }
+        if action == .add || action == .undoAdd || action == .redoAdd {
+            for _ in 0..<200 where edits.withLock({ $0 }) < action.failingEdit { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        // Silence has nothing to wait on: give the failure path time to run.
+        try? await Task.sleep(for: .milliseconds(100))
+
+        #expect(ids(model).contains("VLPL1"))
+        if error != .sessionEnded {
+            #expect(toasts.message == action.failure)
+        } else if action.failingEdit == 1 {
+            #expect(toasts.message == nil)
+        } else {
+            #expect(toasts.message != action.failure)
+        }
+    }
+
+    @Test(arguments: [
+        (InnerTubeError.sessionEnded, SidebarModel.CreateResult.discarded), (.unauthorized, .failed), (.httpStatus(429), .failed),
+    ])
+    func aRefusedCreateIsNeverReportedAsPossiblyDone(error: InnerTubeError, result: SidebarModel.CreateResult) async {
+        var loader = SidebarLoader.stub
+        loader.create = { _ in throw error }
+        #expect(await makeModel(loader).create(NewPlaylistDraft()) == result)
+    }
+
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aFailedOwnershipLookupHandsBackItsError(error: InnerTubeError) async {
+        var loader = SidebarLoader.stub
+        loader.isOwned = { _ in throw error }
+        let model = makeModel(loader)
+        #expect(await model.resolveOwnership("VLPL1") as? InnerTubeError == error)
+        #expect(model.ownership(of: "VLPL1") == nil)
+    }
+
+    @Test func aLookupForTheOldAccountDoesNotReportItsFailure() async {
+        let gate = RemovalGate()
+        let entered = OSAllocatedUnfairLock(initialState: false)
+        var loader = SidebarLoader.stub
+        loader.isOwned = { _ in
+            entered.withLock { $0 = true }
+            await gate.wait()
+            throw Failure()
+        }
+        let model = makeModel(loader)
+        let lookup = Task { await model.resolveOwnership("VLPL1") }
+        for _ in 0..<200 where !entered.withLock({ $0 }) { try? await Task.sleep(for: .milliseconds(10)) }
+        model.reset()
+        await gate.open()
+        #expect(await lookup.value is CancellationError)
+    }
+
+    /// AC-12: a click while the hover lookup is in flight must learn how that lookup ended, or it shows the generic toast.
+    @Test func aLookupThatJoinsOneInFlightLearnsThatTheSessionEnded() async {
+        let gate = RemovalGate()
+        let entered = OSAllocatedUnfairLock(initialState: false)
+        var loader = SidebarLoader.stub
+        loader.isOwned = { _ in
+            entered.withLock { $0 = true }
+            await gate.wait()
+            throw InnerTubeError.sessionEnded
+        }
+        let model = makeModel(loader)
+        let hover = Task { await model.resolveOwnership("VLPL1") }
+        for _ in 0..<200 where !entered.withLock({ $0 }) { try? await Task.sleep(for: .milliseconds(10)) }
+        let click = Task { await model.resolveOwnership("VLPL1") }
+        // Lets the click reach the in-flight lookup before it is answered.
+        try? await Task.sleep(for: .milliseconds(100))
+        await gate.open()
+        _ = await hover.value
+        #expect(await click.value as? InnerTubeError == .sessionEnded)
     }
 }

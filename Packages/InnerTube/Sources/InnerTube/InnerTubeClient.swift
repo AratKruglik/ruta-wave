@@ -9,6 +9,8 @@ import Auth
 public enum InnerTubeError: Error, Sendable, Equatable {
     case missingSAPISID
     case unauthorized
+    /// A 401 that ended the session it was sent with.
+    case sessionEnded
     case network(URLError.Code)
     case httpStatus(Int)
     case unexpectedResponse
@@ -37,6 +39,8 @@ extension InnerTubeError: ClassifiedFailure {
         switch self {
         case .notAvailable: .notAvailable
         case .unauthorized: .unauthorized
+        case .sessionEnded: .sessionEnded
+        case .httpStatus(429): .rateLimited
         case .unexpectedResponse: .unreadableResponse
         case .network: .transient
         case .httpStatus(let status) where status >= 500: .transient
@@ -47,6 +51,7 @@ extension InnerTubeError: ClassifiedFailure {
 
 private struct NoSession: SessionProvider {
     func currentCredentials() async -> Credentials? { nil }
+    func expireSession(cookies: [HTTPCookie]) async -> Bool { false }
 }
 
 private final class RejectRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -282,6 +287,12 @@ public actor InnerTubeClient {
         _ = try await mutate(rating.endpoint, body: ["target": ["videoId": videoId.rawValue]])
     }
 
+    /// Throws `identityChanged` without sending when the session acts as another channel than `pageId`.
+    public func rate(videoId: VideoID, _ rating: Rating, pageId: String?) async throws {
+        _ = try await mutate(
+            rating.endpoint, body: ["target": ["videoId": videoId.rawValue]], accepting: { $0.pageId == pageId })
+    }
+
     /// Save to library is `.like`, remove from library is `.indifferent`. An album passes `AlbumPage.audioPlaylistId`.
     public func rate(playlistId: String, _ rating: Rating) async throws {
         let id = try Self.editableId(playlistId)
@@ -374,7 +385,15 @@ public actor InnerTubeClient {
         let request = try InnerTubeRequest.make(
             endpoint: endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId,
             now: Date(), locale: .current)
-        return try await attemptOnce(request)
+        do {
+            return try await attemptOnce(request)
+        } catch InnerTubeError.unauthorized {
+            throw await rejection(of: credentials)
+        }
+    }
+
+    private func rejection(of credentials: Credentials) async -> InnerTubeError {
+        await session.expireSession(cookies: credentials.cookies) ? .sessionEnded : .unauthorized
     }
 
     /// Drops `VL`. Liked music (`LM`) cannot be saved, deleted or edited.
@@ -392,7 +411,11 @@ public actor InnerTubeClient {
 
     private func fetch(_ endpoint: String, body: [String: any Sendable], credentials: Credentials?) async throws -> JSONValue {
         guard let credentials else { return try await postGuest(endpoint, body: body) }
-        return try await post(endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId)
+        do {
+            return try await post(endpoint, body: body, cookies: credentials.cookies, pageId: credentials.pageId)
+        } catch InnerTubeError.unauthorized {
+            throw await rejection(of: credentials)
+        }
     }
 
     private func send(_ request: URLRequest) async throws -> JSONValue {

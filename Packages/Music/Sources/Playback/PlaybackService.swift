@@ -7,7 +7,8 @@ import SharedKernel
 public enum PlaybackNotice {
     case cannotPlay
     case cannotEnqueue
-    case enqueued(playNext: Bool, undo: UndoStep)
+    /// `added` is smaller than `total` when the batch was over the request limit.
+    case enqueued(playNext: Bool, added: Int, total: Int, undo: UndoStep)
     case removed(count: Int)
     case removedOne(undo: UndoStep)
     case moved(undo: UndoStep)
@@ -435,11 +436,17 @@ public final class PlaybackService {
     }
 
     public func enqueue(_ videoIds: [VideoID], playNext: Bool) {
-        guard let videoIds = session.enqueueable(videoIds) else { return }
+        guard !videoIds.isEmpty else { return }
+        let total = videoIds.count
+        guard let videoIds = session.enqueueable(videoIds) else {
+            onNotice?(.cannotEnqueue)
+            return
+        }
         let before = player.queue.count
         expectQueueChange(isApplied: { $0.count == before + videoIds.count }) { [weak self] _ in
             guard let self else { return }
-            onNotice?(.enqueued(playNext: playNext, undo: enqueueStep(videoIds, playNext: playNext)))
+            onNotice?(.enqueued(
+                playNext: playNext, added: videoIds.count, total: total, undo: enqueueStep(videoIds, playNext: playNext)))
         }
         perform(.enqueue(videoIds: videoIds, playNext: playNext))
     }
@@ -459,22 +466,37 @@ public final class PlaybackService {
     }
 
     // shortcut: only the first `next` page (about 25-50 ids) is queued; fetch every page to queue a whole playlist.
-    public func enqueueCollection(_ target: WatchTarget?, playNext: Bool) {
+    /// Queues `ids` and then each collection's songs as one batch, so there is one notice and one Undo.
+    public func enqueueCollection(_ targets: [WatchTarget], after ids: [VideoID] = [], playNext: Bool) {
+        Task { [weak self] in
+            guard let self else { return }
+            let captured = generation
+            var batch = ids
+            do {
+                for target in targets {
+                    let resolved = try await upNextIds(of: target)
+                    guard generation == captured else { return }
+                    batch += resolved
+                }
+            } catch {
+                guard generation == captured, error.remoteFailure != .sessionEnded else { return }
+                onNotice?(.cannotEnqueue)
+                return
+            }
+            guard !batch.isEmpty else {
+                onNotice?(.cannotEnqueue)
+                return
+            }
+            enqueue(batch, playNext: playNext)
+        }
+    }
+
+    private func enqueueCollection(_ target: WatchTarget?, playNext: Bool) {
         guard let target else {
             onNotice?(.cannotEnqueue)
             return
         }
-        Task { [weak self] in
-            guard let self else { return }
-            let captured = generation
-            let ids = try? await upNextIds(of: target)
-            guard generation == captured else { return }
-            guard let ids, !ids.isEmpty else {
-                onNotice?(.cannotEnqueue)
-                return
-            }
-            enqueue(Array(ids.prefix(PlaybackRules.maxEnqueueBatch)), playNext: playNext)
-        }
+        enqueueCollection([target], playNext: playNext)
     }
 
     public func removeQueueItems(at indexes: [Int]) {

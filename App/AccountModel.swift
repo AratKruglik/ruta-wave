@@ -45,8 +45,7 @@ final class AccountModel {
             return true
         }
         await load(cookies: cookies, channel: channel, onChannelLost: dropLost) { cookies in
-            await session.expireSession(cookies: cookies)
-            return session.state.isSignedIn
+            !(await session.expireSession(cookies: cookies))
         }
     }
 

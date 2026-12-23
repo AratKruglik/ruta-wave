@@ -2,6 +2,7 @@ import Catalog
 import Foundation
 import InnerTube
 import Library
+import os
 import SharedKernel
 import Testing
 
@@ -694,6 +695,176 @@ struct EntityModelTests {
         store.playlistRemoved("VLPL1", deleted: true)
         guard case .notAvailable = model?.state else { Issue.record("expected notAvailable"); return }
     }
+
+    enum RejectedAction: CaseIterable {
+        case subscribe, addSuggestion, editDetails, removeRows, moveRows, undoRemove, redoRemove, undoMove, undoDetails
+
+        var failingEdit: Int {
+            switch self {
+            case .redoRemove: 4
+            case .undoRemove, .undoMove, .undoDetails: 2
+            default: 1
+            }
+        }
+
+        var failure: LocalizedStringResource {
+            switch self {
+            case .subscribe: "Couldn't update the subscription"
+            case .addSuggestion: "Couldn't add to the playlist"
+            case .editDetails, .removeRows, .moveRows: "Couldn't update the playlist"
+            case .undoRemove, .undoMove, .undoDetails: "Couldn't undo"
+            case .redoRemove: "Couldn't redo"
+            }
+        }
+    }
+
+    @Test(arguments: RejectedAction.allCases, [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedChangeSpeaksOnlyWhenTheSessionSurvived(action: RejectedAction, error: InnerTubeError) async {
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b", "c"]) }
+        loader.artist = { _ in artistPage() }
+        loader.subscribe = { _, _ in
+            calls.record("subscribe")
+            throw error
+        }
+        loader.edit = { _, edits in
+            calls.record("edit")
+            if calls.all.count == action.failingEdit { throw error }
+            return edits.compactMap { if case .add(let id) = $0 { AddedPlaylistRow(videoId: id, setVideoId: "n" + id.rawValue) } else { nil } }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let toasts = ToastCenter()
+        toasts.attach(manager)
+        let model = makeModel(
+            action == .subscribe ? .artist(browseId: "UC1") : .playlist(browseId: "VLPL1"), loader: loader, toasts: toasts)
+        await model.load()
+        var draft = model.editDraft ?? NewPlaylistDraft()
+        draft.title = "Renamed"
+
+        switch action {
+        case .subscribe: model.toggleSubscribed()
+        case .addSuggestion: model.add(song("x"))
+        case .editDetails: _ = await model.editDetails(draft)
+        case .removeRows: model.removeRows(["sb"])
+        case .moveRows: model.moveRows(["sc"], before: "sa")
+        case .undoRemove, .redoRemove:
+            model.removeRows(["sb"])
+            #expect(await waitUntil { toasts.toast?.undo != nil })
+            manager.undo()
+            if action == .redoRemove {
+                #expect(await waitUntil { calls.all.count == 3 && manager.canRedo })
+                manager.redo()
+            }
+        case .undoMove:
+            model.moveRows(["sc"], before: "sa")
+            #expect(await waitUntil { toasts.toast?.undo != nil })
+            manager.undo()
+        case .undoDetails:
+            _ = await model.editDetails(draft)
+            manager.undo()
+        }
+
+        #expect(await waitUntil { calls.all.count >= action.failingEdit })
+        if error == .sessionEnded {
+            // Nothing to wait on for silence: give the failure path time to run.
+            try? await Task.sleep(for: .milliseconds(100))
+            if action.failingEdit == 1 { #expect(toasts.message == nil) } else { #expect(toasts.message != action.failure) }
+        } else {
+            #expect(await waitUntil { toasts.message == action.failure })
+        }
+        if action == .removeRows || action == .moveRows { #expect(await waitUntil { trackIds(model) == ["a", "b", "c"] }) }
+        if action == .subscribe { #expect(content(model)?.isSubscribed == false) }
+    }
+
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aFailedUndoReloadsThePageOnlyWhenTheSessionSurvived(error: InnerTubeError) async {
+        let edits = Calls()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in ownPage(["a", "b"]) }
+        loader.edit = { _, _ in
+            edits.record("edit")
+            if edits.all.count == 2 { throw error }
+            return []
+        }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.removeRows(["sb"])
+        #expect(await waitUntil { toasts.toast?.undo != nil })
+        let key = model.loadKey
+        toasts.undo()
+        #expect(await waitUntil { edits.all.count == 2 })
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect((model.loadKey == key) == (error == .sessionEnded))
+    }
+
+    enum PagingRace: CaseIterable { case allTrackIdsAnswersLate, allTrackIdsFailsLate, scrollAnswersLate, scrollFailsLate }
+
+    @Test(arguments: PagingRace.allCases)
+    func aPageAskedForTwiceIsAppliedOnce(race: PagingRace) async throws {
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let (scroll, answerScroll) = AsyncStream<Void>.makeStream()
+        let (whole, answerWhole) = AsyncStream<Void>.makeStream()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { token in
+            guard token == "t1" else { return Page(items: [song("c")], continuation: nil) }
+            let call = calls.withLock { $0 += 1; return $0 }
+            for await _ in call == 1 ? scroll : whole {}
+            if race == .scrollFailsLate && call == 1 || race == .allTrackIdsFailsLate && call == 2 { throw URLError(.timedOut) }
+            return Page(items: [song("b")], continuation: "t2")
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.loadMore()
+        while calls.withLock({ $0 }) < 1 { await Task.yield() }
+        let all = Task { try await model.allTrackIds() }
+        while calls.withLock({ $0 }) < 2 { await Task.yield() }
+        let scrollFirst = race == .allTrackIdsAnswersLate || race == .allTrackIdsFailsLate
+        if scrollFirst {
+            answerScroll.finish()
+            #expect(await waitUntil { trackIds(model).count == 2 })
+            answerWhole.finish()
+        } else {
+            answerWhole.finish()
+        }
+        #expect(try await all.value == RateAllList(ids: ["a", "b", "c"]))
+        if !scrollFirst {
+            answerScroll.finish()
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(trackIds(model) == ["a", "b", "c"])
+        #expect(content(model)?.paging == .done)
+    }
+
+    @Test func dislikeAllReplacingLikeAllMidPageStillRatesTheWholeList() async {
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let (first, answerFirst) = AsyncStream<Void>.makeStream()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { _ in
+            if calls.withLock({ $0 += 1; return $0 }) == 1 {
+                for await _ in first {}
+                try Task.checkCancellation()
+            }
+            return Page(items: [song("b")], continuation: nil)
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        var rated: [String] = []
+        var notices: [LibraryNotice] = []
+        let library = LibraryService(isSignedIn: { true }, rate: { id, rating in rated.append("\(id.rawValue) \(rating)") })
+        library.onNotice = { notices.append($0) }
+        library.rateAll(.like) { try await model.allTrackIds() }
+        #expect(await waitUntil { calls.withLock { $0 } == 1 })
+        library.rateAll(.dislike) { try await model.allTrackIds() }
+        #expect(await waitUntil { !notices.isEmpty })
+        answerFirst.finish()
+        #expect(rated == ["a dislike", "b dislike"])
+        #expect(notices == [.ratedAll(.dislike, done: 2, total: 2, shortfall: nil)])
+    }
 }
 
 @MainActor
@@ -900,16 +1071,16 @@ private final class Changes {
         #expect(trackIds(model) == ["a", "b"])
     }
 
-    @Test func allTrackIdsPagesToTheEnd() async {
+    @Test func allTrackIdsPagesToTheEnd() async throws {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
         loader.moreTracks = { _ in Page(items: [song("c"), song("a")], continuation: nil) }
         let model = makeModel(loader: loader)
         await model.load()
-        #expect(await model.allTrackIds() == ["a", "b", "c"])
+        #expect(try await model.allTrackIds() == RateAllList(ids: ["a", "b", "c"]))
     }
 
-    @Test func allTrackIdsIsEmptyWhenRetiredWhilePaging() async {
+    @Test func allTrackIdsIsEmptyWhenRetiredWhilePaging() async throws {
         var loader = EntityLoader.stub
         loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
         var model: EntityModel!
@@ -919,7 +1090,63 @@ private final class Changes {
         }
         model = makeModel(loader: loader)
         await model.load()
-        #expect(await model.allTrackIds().isEmpty)
+        #expect(try await model.allTrackIds().ids.isEmpty)
+    }
+
+    @Test func allTrackIdsKeepsTheLoadedSongsWhenAPageIsRateLimited() async throws {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
+        loader.moreTracks = { _ in throw InnerTubeError.httpStatus(429) }
+        let model = makeModel(loader: loader)
+        await model.load()
+        #expect(try await model.allTrackIds() == RateAllList(ids: ["a", "b"], isComplete: false))
+    }
+
+    @Test func allTrackIdsThrowsWhenTheSessionWasRejected() async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a", "b"], next: "t1") }
+        loader.moreTracks = { _ in throw InnerTubeError.unauthorized }
+        let model = makeModel(loader: loader)
+        await model.load()
+        await #expect(throws: InnerTubeError.unauthorized) { try await model.allTrackIds() }
+    }
+
+    @Test func allTrackIdsSurvivesAScrollLoadOfTheSamePage() async throws {
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let (scroll, answerScroll) = AsyncStream<Void>.makeStream()
+        let (whole, answerWhole) = AsyncStream<Void>.makeStream()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage(["a"], next: "t1") }
+        loader.moreTracks = { token in
+            guard token == "t1" else { return Page(items: [song("c")], continuation: nil) }
+            let call = calls.withLock { $0 += 1; return $0 }
+            for await _ in call == 1 ? scroll : whole {}
+            return Page(items: [song("b")], continuation: "t2")
+        }
+        let model = makeModel(loader: loader)
+        await model.load()
+        model.loadMore()
+        while calls.withLock({ $0 }) < 1 { await Task.yield() }
+        let all = Task { try await model.allTrackIds() }
+        while calls.withLock({ $0 }) < 2 { await Task.yield() }
+        answerScroll.finish()
+        while trackIds(model).count < 2 { await Task.yield() }
+        answerWhole.finish()
+        #expect(try await all.value == RateAllList(ids: ["a", "b", "c"]))
+    }
+
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedSaveSpeaksOnlyWhenTheSessionSurvived(error: InnerTubeError) async {
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage() }
+        loader.save = { _, _ in throw error }
+        let toasts = ToastCenter()
+        let model = makeModel(loader: loader, toasts: toasts)
+        await model.load()
+        model.toggleSaved()
+        for _ in 0..<200 where content(model)?.isSaved == true { await Task.yield() }
+        #expect(content(model)?.isSaved == false)
+        #expect((toasts.message == nil) == (error == .sessionEnded))
     }
 
     // MARK: Podcast

@@ -93,7 +93,7 @@ final class BrowseStore {
         }
     }
 
-    /// `nil` when the account changed while the request was in flight.
+    /// `nil` when there is nothing to say: the account changed while the request was in flight, or the session ended.
     private func send(_ item: MusicItem, _ saved: Bool, generation captured: Int, epoch: Int) async -> Bool? {
         guard let id = saveId(of: item) else { return false }
         let albumId = albumBrowseId(of: item)
@@ -105,9 +105,12 @@ final class BrowseStore {
             propagate(item, id: id, saved)
             return true
         } catch {
-            guard generation == captured, toasts.epoch == epoch else { return nil }
+            // A sign-out that failed has already bumped the epoch, and this error must still show.
+            let failure = error.remoteFailure
+            let rejected = failure == .unauthorized || failure == .sessionEnded
+            guard generation == captured, toasts.epoch == epoch || rejected else { return nil }
             if let albumId { albumOverrides[albumId] = previous }
-            return false
+            return failure == .sessionEnded ? nil : false
         }
     }
 

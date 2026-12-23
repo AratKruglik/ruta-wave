@@ -315,6 +315,9 @@ The action row ends with a "Filter" field (same rules as Library, §7); Play and
 - ⋮: Shuffle play, Start radio, Play next, Add to queue, Save to playlist
   (copy into another), Like all / Dislike all (`album-actions`), Edit
   (own), Delete (own), Share.
+- Like all / Dislike all rate at most 500 songs, one at a time, and end with a
+  toast that counts them ("Liked 500 of 3,000 songs"). Dislike all asks first
+  ("Dislike all songs?"); Like all does not. A new run stops the one running.
 - Every track row, on every screen: a click selects it; a double click, Return,
   VoiceOver activation or the Play button shown over the cover on hover plays
   it (here, the playlist from that row). ⌘-click and ⇧-click extend the
@@ -541,7 +544,9 @@ type and mode **[decision]**:
 
 A track with several artists that have a page shows "Go to artist" as a submenu with one entry per artist, in the order the track lists them. With one artist it stays a plain item.
 
-"Play next" and "Add to queue" show a toast with **Undo**. A toast with Undo stays 6 s and pauses while the pointer or keyboard focus is on it. **Stage:** 4.6, 2.4.
+"Play next" and "Add to queue" show a toast with **Undo**. They take the first 200 songs; a longer list gets "Added the first 200 of 350 songs to the queue" (or "Playing the first 200 of 350 songs next"), and Undo removes those 200. A toast with Undo stays 6 s and pauses while the pointer or keyboard focus is on it. **Stage:** 4.6, 2.4.
+
+While the queue is locked (an ad is playing or the player is not ready), Play next, Add to queue, Remove from queue, reordering, jumping to a queue row and the radio chips are disabled, and drops on the queue are refused. Play, Start radio and Shuffle stay available.
 
 ## 12. Selection and drag and drop
 - Any track list supports multi-select (checkbox, ⌘-click, ⇧-click, ⌘A when
@@ -550,6 +555,9 @@ A track with several artists that have a page shows "Go to artist" as a submenu 
 - Dragging rows or cards carries their video / playlist ids. Targets: a
   sidebar playlist (add), the Up next list (insert at the drop point), the
   player bar (play next). Dragging out of the app gives the share URL.
+- A drop on Liked music likes the songs without asking, at most 500 (8.1). A
+  drop on the queue is one batch of at most 200 (§11), refused while the queue
+  is locked (§11).
 - **Stage:** 4.6.
 
 ## 13. Account popover

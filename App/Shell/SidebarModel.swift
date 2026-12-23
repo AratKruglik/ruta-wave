@@ -32,7 +32,7 @@ final class SidebarModel {
     /// Newest first. Kept until the server list contains the id, so a lagging `guide` cannot drop a row that was just added.
     @ObservationIgnored private var pendingInserts: [Playlist] = []
     @ObservationIgnored private var pendingRemovals: Set<String> = []
-    @ObservationIgnored private var resolving: Set<String> = []
+    @ObservationIgnored private var resolving: [String: Task<(any Error)?, Never>] = [:]
 
     init(loader: SidebarLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter) {
         self.loader = loader
@@ -69,7 +69,7 @@ final class SidebarModel {
         serverList = []
         pendingInserts = []
         pendingRemovals = []
-        resolving = []
+        resolving = [:]
         ownership = [:]
         state = .loading
     }
@@ -101,7 +101,7 @@ final class SidebarModel {
             publishIfLoaded()
             return .created(browseId)
         } catch {
-            guard generation == captured else { return .discarded }
+            guard generation == captured, error.remoteFailure != .sessionEnded else { return .discarded }
             return error.remoteFailure.isOutcomeUnknown ? .mayExist : .failed
         }
     }
@@ -125,8 +125,9 @@ final class SidebarModel {
                 "Added to \(title)", undoName: "Add to Playlist", owner: self,
                 undo: addStep(rows: Task { added }, videoIds: videoIds, to: browseId, generation: captured))
         } catch {
-            guard generation == captured, toasts.epoch == epoch else { return }
-            toasts.show("Couldn't add to \(title)")
+            // A sign-out that failed has already bumped the epoch, and this error must still show.
+            guard generation == captured, toasts.epoch == epoch || error.remoteFailure == .unauthorized else { return }
+            toasts.showFailure("Couldn't add to \(title)", error)
         }
     }
 
@@ -163,7 +164,7 @@ final class SidebarModel {
         } catch {
             if generation == captured {
                 toasts.dropUndo(owner: self)
-                toasts.show(failure)
+                toasts.showFailure(failure, error)
             }
             return nil
         }
@@ -193,14 +194,27 @@ final class SidebarModel {
         if case .loaded(let playlists) = state { playlists.contains { $0.browseId == browseId } } else { false }
     }
 
-    func resolveOwnership(_ browseId: String) async {
-        guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, !resolving.contains(browseId),
-              isSignedIn() else { return }
+    /// Returns why the lookup failed, so the caller can tell whether to say anything.
+    /// A call made while the same lookup is in flight waits for it and gets its answer.
+    /// `CancellationError` means the account changed meanwhile: there is nothing to report.
+    @discardableResult
+    func resolveOwnership(_ browseId: String) async -> (any Error)? {
+        guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, isSignedIn() else { return nil }
+        if let running = resolving[browseId] { return await running.value }
         let captured = generation
-        resolving.insert(browseId)
-        defer { if generation == captured { resolving.remove(browseId) } }
-        guard let owned = try? await loader.isOwned(browseId), generation == captured else { return }
-        ownership[browseId] = owned
+        let lookup = Task { () -> (any Error)? in
+            defer { if generation == captured { resolving[browseId] = nil } }
+            do {
+                let owned = try await loader.isOwned(browseId)
+                guard generation == captured else { return CancellationError() }
+                ownership[browseId] = owned
+                return nil
+            } catch {
+                return generation == captured ? error : CancellationError()
+            }
+        }
+        resolving[browseId] = lookup
+        return await lookup.value
     }
 
     static func pinningLikedMusic(_ playlists: [Playlist]) -> [Playlist] {
@@ -226,7 +240,7 @@ final class SidebarModel {
             pendingRemovals.remove(browseId)
             if let previous { pendingInserts.insert(previous, at: 0) }
             publishIfLoaded()
-            toasts.show("Couldn't update your library")
+            toasts.showFailure("Couldn't update your library", error)
             return false
         }
     }

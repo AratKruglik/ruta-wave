@@ -24,7 +24,9 @@ public protocol LibraryRepository: Sendable {
 /// Changes to the user's library. Every call needs a signed-in session and is never retried.
 /// A playlist is named by its browse id (`VL…`) or its bare id.
 public protocol LibraryEditing: Sendable {
-    func rate(videoId: VideoID, _ rating: Rating) async throws
+    /// `pageId` is the channel the rating was made on, `nil` the personal profile.
+    /// Nothing is sent when the session acts as another one.
+    func rate(videoId: VideoID, _ rating: Rating, pageId: String?) async throws
     /// Save to library is `.like`, remove from library is `.indifferent`.
     func rate(playlistId: String, _ rating: Rating) async throws
     func createPlaylist(title: String, description: String, privacy: PlaylistPrivacy, videoIds: [VideoID]) async throws -> PlaylistID

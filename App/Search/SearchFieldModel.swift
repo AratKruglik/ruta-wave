@@ -152,21 +152,21 @@ final class SearchFieldModel {
         let identity = identityGeneration
         let pageId = pageId()
         Task {
-            var failed = false
+            var failure: (any Error)?
             do {
                 try await loader.feedback(token, pageId)
             } catch InnerTubeError.identityChanged {
                 return
             } catch {
-                failed = true
+                failure = error
             }
             guard identityGeneration == identity else { return }
             pendingRemovals.remove(token)
             history.removeAll { $0.feedbackToken == token }
-            if failed { history.insert(entry, at: min(index, history.count)) }
+            if failure != nil { history.insert(entry, at: min(index, history.count)) }
             rebuildRows()
-            guard failed else { return }
-            toasts.show("Couldn't remove the search")
+            guard failure != nil else { return }
+            toasts.showFailure("Couldn't remove the search", failure)
         }
     }
 

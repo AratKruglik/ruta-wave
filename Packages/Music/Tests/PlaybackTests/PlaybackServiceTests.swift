@@ -182,7 +182,7 @@ struct PlaybackServiceTests {
     @Test func anEnqueueIsAnnouncedOnlyOnceThePlayerConfirmsIt() {
         var notices: [String] = []
         let playback = service()
-        playback.onNotice = { if case .enqueued(let next, _) = $0 { notices.append(next ? "next" : "end") } }
+        playback.onNotice = { if case .enqueued(let next, _, _, _) = $0 { notices.append(next ? "next" : "end") } }
         player.queue = [QueueEntry(videoId: "a", title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: true)]
         playback.enqueue(["b"], playNext: true)
         #expect(player.sent == [.enqueue(videoIds: ["b"], playNext: true)] && notices.isEmpty)
@@ -457,5 +457,52 @@ struct PlaybackServiceTests {
 
     private func waitUntil(_ condition: () -> Bool) async {
         for _ in 0..<200 where !condition() { await Task.yield() }
+    }
+
+    private struct Rejected: ClassifiedFailure { let remoteFailure: RemoteFailure }
+
+    @Test(arguments: [(RemoteFailure.sessionEnded, 0), (.unauthorized, 1), (.transient, 1)])
+    func aBatchWithAFailedCollectionSendsNothing(failure: RemoteFailure, notices: Int) async {
+        var resolved = 0
+        var said = 0
+        let playback = service(upNext: { _ in
+            resolved += 1
+            if resolved == 2 { throw Rejected(remoteFailure: failure) }
+            return ["x"]
+        })
+        playback.onNotice = { if case .cannotEnqueue = $0 { said += 1 } else { Issue.record("unexpected notice") } }
+        let targets = [WatchTarget(playlistId: "PL1"), WatchTarget(playlistId: "PL2"), WatchTarget(playlistId: "PL3")]
+        playback.enqueueCollection(targets, after: ["a"], playNext: false)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(resolved == 2 && said == notices)
+        #expect(player.sent.isEmpty)
+    }
+
+    @Test func aBatchKeepsTheSongsThenEachCollectionInOrder() async {
+        let playback = service(upNext: { $0.playlistId == "PL1" ? ["b", "c"] : ["d"] })
+        playback.enqueueCollection(
+            [WatchTarget(playlistId: "PL1"), WatchTarget(playlistId: "PL2")], after: ["a"], playNext: true)
+        await waitUntil { !player.sent.isEmpty }
+        #expect(player.sent == [.enqueue(videoIds: ["a", "b", "c", "d"], playNext: true)])
+    }
+
+    @Test func aCollectionThatResolvesToNothingSaysSo() async {
+        var said = 0
+        let playback = service(upNext: { _ in [] })
+        playback.onNotice = { if case .cannotEnqueue = $0 { said += 1 } }
+        playback.enqueueCollection([WatchTarget(playlistId: "PL1")], playNext: false)
+        await waitUntil { said > 0 }
+        #expect(said == 1 && player.sent.isEmpty)
+    }
+
+    @Test func queueingWhileTheQueueIsLockedSaysSoAndAnEmptyBatchIsSilent() {
+        var said = 0
+        let playback = service()
+        playback.onNotice = { if case .cannotEnqueue = $0 { said += 1 } }
+        player.isAd = true
+        playback.enqueue([], playNext: false)
+        #expect(said == 0)
+        playback.enqueue(["a"], playNext: false)
+        #expect(said == 1 && player.sent.isEmpty)
     }
 }

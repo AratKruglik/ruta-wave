@@ -118,19 +118,19 @@ final class HistoryModel {
         guard !isRetired, generation == captured else { return }
         sending.formUnion(tokens)
         defer { sending.subtract(tokens) }
-        var failed = false
+        var failure: (any Error)?
         do {
             try await loader.feedback(tokens, pageId)
         } catch InnerTubeError.identityChanged {
             return
         } catch {
-            failed = true
+            failure = error
         }
         guard !isRetired, generation == captured else { return }
         pending.subtract(tokens)
-        guard failed else { return }
+        guard failure != nil else { return }
         hidden.subtract(tokens)
-        toasts.show("Couldn't remove from history")
+        toasts.showFailure("Couldn't remove from history", failure)
     }
 
     func cancelInFlight() {

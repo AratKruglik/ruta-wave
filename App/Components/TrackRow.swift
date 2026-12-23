@@ -25,6 +25,8 @@ struct TrackRow: View {
     /// Replaces the chart rank in the leading column (an album's track number).
     var number: Int?
     var onPlay: (() -> Void)?
+    /// False while the queue is locked: the row can still be selected.
+    var canPlay = true
     /// Queue rows decide for themselves: the same video can appear twice.
     var isCurrentRow: Bool?
     /// Off for an album whose tracks have no covers, so the title does not sit behind a dead gap.
@@ -116,7 +118,7 @@ struct TrackRow: View {
             }
         }
         .overlay(alignment: .leading) {
-            if isHovering && song.isAvailable && !isCurrent && !isPending { hoverPlayButton }
+            if isHovering && canPlay && song.isAvailable && !isCurrent && !isPending { hoverPlayButton }
         }
         .opacity(song.isAvailable ? 1 : Metrics.unavailableOpacity)
         .onHover { isHovering = $0 }
@@ -172,6 +174,7 @@ struct TrackRow: View {
     }
 
     private func play() {
+        guard canPlay else { return }
         nowPlaying.noteStartingRating(rating, for: song.videoId)
         if let onPlay { onPlay() } else { nowPlaying.play(item) }
     }

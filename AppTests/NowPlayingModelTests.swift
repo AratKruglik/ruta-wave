@@ -653,9 +653,100 @@ struct NowPlayingModelTests {
 
     @Test func rateAllReportsPartialFailure() async {
         let h = Harness(signedIn: true, rateVideo: { id, _ in if id == "bad" { throw URLError(.badServerResponse) } })
-        h.model.rateAll(.like) { ["a", "bad", "c"] }
+        h.model.rateAll(.like) { RateAllList(ids: ["a", "bad", "c"]) }
         #expect(await waitUntil { h.toasts.toast != nil })
         #expect(h.model.rowRatings["a"] == .like && h.model.rowRatings["bad"] == nil)
+    }
+
+    @Test(arguments: [true, false])
+    func rateAllNeverGivesTheLoadedCountAsTheSize(succeeds: Bool) async {
+        let h = Harness(signedIn: true, rateVideo: { _, _ in if !succeeds { throw InnerTubeError.httpStatus(429) } })
+        h.model.rateAll(.like) { RateAllList(ids: ["a", "b"], isComplete: false) }
+        #expect(await waitUntil { h.toasts.toast != nil })
+        let message: LocalizedStringResource = succeeds
+            ? "Liked \(2) songs. The rest couldn't be loaded"
+            : "Liked \(0) songs. YouTube Music is limiting requests, try again later"
+        #expect(h.toasts.message == message)
+    }
+
+    struct BulkToast: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        var rating = Rating.like
+        var songs = 600
+        var isComplete = true
+        var rateLimitedAt: Int?
+        var failingAt: Int?
+        let expected: @Sendable () -> LocalizedStringResource
+    }
+
+    @Test(arguments: [
+        BulkToast(testDescription: "cut", expected: { "Liked \(500) of \(600) songs" }),
+        BulkToast(testDescription: "cut dislike", rating: .dislike, expected: { "Disliked \(500) of \(600) songs" }),
+        BulkToast(testDescription: "cut, one failed", failingAt: 3, expected: { "Liked \(499) of \(600) songs" }),
+        BulkToast(testDescription: "exactly 500", songs: 500, expected: { "Liked \(500) songs" }),
+        BulkToast(testDescription: "cut, incomplete", isComplete: false, expected: { "Liked \(500) songs. The rest couldn't be loaded" }),
+        BulkToast(
+            testDescription: "cut, incomplete dislike", rating: .dislike, isComplete: false,
+            expected: { "Disliked \(500) songs. The rest couldn't be loaded" }),
+        BulkToast(
+            testDescription: "cut, rate limited", rateLimitedAt: 121,
+            expected: { "Liked \(120) of \(600) songs. YouTube Music is limiting requests, try again later" }),
+        BulkToast(
+            testDescription: "rate limited at once", rating: .dislike, rateLimitedAt: 1,
+            expected: { "Disliked \(0) of \(600) songs. YouTube Music is limiting requests, try again later" }),
+        BulkToast(
+            testDescription: "cut, incomplete, rate limited", rating: .dislike, isComplete: false, rateLimitedAt: 121,
+            expected: { "Disliked \(120) songs. YouTube Music is limiting requests, try again later" }),
+    ])
+    func aBulkRatingToastNamesEveryReason(example: BulkToast) async {
+        var attempts = 0
+        let h = Harness(signedIn: true, rateVideo: { _, _ in
+            attempts += 1
+            if attempts == example.rateLimitedAt { throw InnerTubeError.httpStatus(429) }
+            if attempts == example.failingAt { throw InnerTubeError.httpStatus(400) }
+        })
+        h.model.rateAll(example.rating) { RateAllList(ids: acceptanceIds(example.songs), isComplete: example.isComplete) }
+        #expect(await waitUntil { h.toasts.toast != nil })
+        #expect(h.toasts.message == example.expected())
+    }
+
+    @Test(arguments: [200, 201])
+    func theCutIsMentionedOnlyPast200(count: Int) async {
+        let player = AcceptancePlayer()
+        let toasts = ToastCenter()
+        let model = await acceptanceModel(player: player, toasts: toasts)
+        model.enqueue(acceptanceIds(count), playNext: false)
+        player.apply(acceptanceIds(200))
+        #expect(await acceptanceWait { toasts.message != nil })
+        let expected: LocalizedStringResource = count == 200 ? "Added to queue" : "Added the first \(200) of \(201) songs to the queue"
+        #expect(toasts.message == expected)
+    }
+
+    @Test func aDropWithNothingToQueueIsRefused() async {
+        let player = AcceptancePlayer()
+        let model = await acceptanceModel(player: player, toasts: ToastCenter())
+        #expect(!model.enqueue([TrackDrag](), playNext: false))
+        #expect(!model.enqueue([TrackDrag(videoIds: [])], playNext: false))
+        #expect(player.enqueued.isEmpty)
+    }
+
+    @Test func aDropOfSongsAndAPlaylistIsOneBatch() async {
+        let player = AcceptancePlayer()
+        let model = await acceptanceModel(player: player, toasts: ToastCenter(), resolve: { _ in ["p1", "p2"] })
+        #expect(model.enqueue([TrackDrag(videoIds: ["a"]), TrackDrag(videoIds: [], playlistId: "PL1")], playNext: true))
+        #expect(await acceptanceWait { !player.enqueued.isEmpty })
+        #expect(player.enqueued == [["a", "p1", "p2"]])
+    }
+
+    @Test func anAlbumOver200SaysHowManyWereLeftOut() async {
+        let player = AcceptancePlayer()
+        let toasts = ToastCenter()
+        let model = await acceptanceModel(player: player, toasts: toasts, resolve: { _ in acceptanceIds(250) })
+        model.enqueue(.album(Album(browseId: "MPREb1", title: "A", playTarget: WatchTarget(playlistId: "OLAK1"))), playNext: true)
+        #expect(await acceptanceWait { !player.enqueued.isEmpty })
+        player.apply(acceptanceIds(200))
+        #expect(await acceptanceWait { toasts.message != nil })
+        #expect(toasts.message == "Playing the first \(200) of \(250) songs next")
     }
 
     @Test func queueRowsKeyRepeatedVideosByIndex() {
@@ -769,7 +860,7 @@ struct NowPlayingModelTests {
     @Test func draggedTrackIdsAreEnqueuedDirectly() {
         let h = Harness()
         h.player.queue = [item("a", current: true)]
-        h.model.enqueue(TrackDrag(videoIds: ["x", "y"]), playNext: true)
+        _ = h.model.enqueue([TrackDrag(videoIds: ["x", "y"])], playNext: true)
         #expect(h.player.sent.last == .enqueue(videoIds: ["x", "y"], playNext: true))
     }
 
@@ -777,13 +868,13 @@ struct NowPlayingModelTests {
         var h = Harness(resolve: { target in target.playlistId == "PL9" ? "first" : nil })
         h.player.queue = [item("a", current: true)]
         await h.start()
-        h.model.enqueue(TrackDrag(playlistId: "PL9"), playNext: false)
+        _ = h.model.enqueue([TrackDrag(playlistId: "PL9")], playNext: false)
         #expect(await waitUntil { h.player.sent.last == .enqueue(videoIds: ["first"], playNext: false) })
     }
 
     @Test func aCardThatResolvesToNothingShowsAnError() async {
         let h = Harness(resolve: { _ in nil })
-        h.model.enqueue(TrackDrag(playlistId: "PL9"), playNext: false)
+        _ = h.model.enqueue([TrackDrag(playlistId: "PL9")], playNext: false)
         #expect(await waitUntil { h.toasts.toast != nil })
         #expect(h.player.sent.isEmpty)
     }
@@ -804,13 +895,13 @@ struct NowPlayingModelTests {
 
     @Test func rateAllAnnouncesFullSuccess() async {
         let h = Harness(signedIn: true, rateVideo: { _, _ in })
-        h.model.rateAll(.dislike) { ["a", "b"] }
+        h.model.rateAll(.dislike) { RateAllList(ids: ["a", "b"]) }
         #expect(await waitUntil { h.model.rowRatings.count == 2 && h.toasts.toast != nil })
     }
 
     @Test func rateAllDoesNothingForAGuest() async {
         let h = Harness(rateVideo: { _, _ in Issue.record("must not rate") })
-        h.model.rateAll(.like) { ["a"] }
+        h.model.rateAll(.like) { RateAllList(ids: ["a"]) }
         await h.settle()
         #expect(h.model.rowRatings.isEmpty && h.toasts.toast == nil)
     }
@@ -821,7 +912,7 @@ struct NowPlayingModelTests {
         var release: CheckedContinuation<Void, Never>?
         h.model.rateAll(.like) {
             await withCheckedContinuation { release = $0 }
-            return ["a", "b"]
+            return RateAllList(ids: ["a", "b"])
         }
         #expect(await waitUntil { release != nil })
         h.model.resetAccountState()

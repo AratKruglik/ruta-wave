@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import InnerTube
 import Testing
 
 private final class Recorder: @unchecked Sendable {
@@ -186,6 +187,19 @@ struct SearchFieldModelTests {
         #expect(await waitUntil { model.rows.count == 2 })
         #expect(model.rows.first == .history(entry("a")))
         #expect(toasts.message != nil)
+    }
+
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedRemovalRestoresTheRow(error: InnerTubeError) async {
+        let toasts = ToastCenter()
+        let model = makeModel(
+            Recorder(), toasts: toasts, suggestions: { _ in rich(["a", "b"]) }, feedback: { _ in throw error })
+        model.open()
+        await model.suggest()
+        model.remove(entry("a"))
+        #expect(model.rows.count == 1)
+        #expect(await waitUntil { model.rows.count == 2 })
+        #expect(toasts.message == (error == .sessionEnded ? nil : "Couldn't remove the search"))
     }
 
     @Test func aRefetchDuringAFailingRemovalDoesNotDuplicateTheRow() async {
