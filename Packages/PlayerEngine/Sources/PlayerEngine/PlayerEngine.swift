@@ -45,6 +45,10 @@ public final class PlayerEngine {
     @ObservationIgnored var holdsPause = false
     /// A fresh document does not start by itself, so a load asks it to play once the page reports the song.
     @ObservationIgnored var startsPlayback = false
+    /// A navigation is under way, so reports of a song or of playing can only come from the page being replaced.
+    @ObservationIgnored var awaitsDocument = false
+    /// `AnyObject` so tests can stand in for a `WKNavigation`.
+    @ObservationIgnored var awaitedNavigation: AnyObject?
     // InnerTube writes the like; the hidden page keeps reporting its stale status for that track.
     @ObservationIgnored var ratedLike: (videoId: VideoID, status: LikeStatus)?
     /// The page's last report for a song that is not committed yet; applied when that song commits.
@@ -132,6 +136,7 @@ public final class PlayerEngine {
         resumeQueue = []
         holdsPause = false
         startsPlayback = false
+        awaitsDocument = false
         ratedLike = nil
         pageLike = nil
         committedAt = nil
@@ -168,6 +173,7 @@ public final class PlayerEngine {
         resumeQueue = []
         holdsPause = false
         startsPlayback = true
+        songTask?.cancel()
         navigate(to: url, in: webView)
     }
 
@@ -181,6 +187,7 @@ public final class PlayerEngine {
     }
 
     public func send(_ command: PlayerCommand) {
+        let command = PlayerRules.pageCommand(for: command, isPaused: isPaused)
         switch command {
         case .load(let videoId, let playlistId):
             load(videoId: videoId, playlistId: playlistId)
@@ -194,15 +201,26 @@ public final class PlayerEngine {
         case .recover:
             recover()
             return
-        case .play, .togglePlay, .next, .previous, .playQueueItem:
+        case .play:
+            // The page that is up is the wrong one, or has not seeked yet.
+            if target != nil, !isReady || awaitsDocument || resumeAt != nil {
+                playWhenLoaded()
+                return
+            }
+            holdsPause = false
+        case .pause:
+            // A load or a reload under way would otherwise sound once it lands.
+            if startsPlayback || awaitsDocument || !isReady {
+                startsPlayback = false
+                holdsPause = true
+            }
+        case .next, .previous, .playQueueItem:
             holdsPause = false
         case .setVolume(let level) where level.isFinite:
             requestedVolume = min(max(level, 0), 1)
         default:
             break
         }
-        let command = PlayerRules.pageCommand(for: command, isPaused: isPaused)
-        if command == .pause { startsPlayback = false }
         guard let webView, isReady, webView.url?.host()?.lowercased() == PlayerRules.playerHost else {
             Self.log.info("command ignored: player not ready")
             return
@@ -217,6 +235,16 @@ public final class PlayerEngine {
         }
         if command == .pause { lastPauseRequest = .now }
         run(call, in: webView)
+    }
+
+    private func playWhenLoaded() {
+        startsPlayback = true
+        if resumeAt == nil { holdsPause = false }
+        // No watchdog with a target means recovery gave up, and nothing else would load the track again.
+        if watchdog == nil {
+            attempts = 0
+            reload()
+        }
     }
 
     private func run(_ call: (action: String, args: [Any]), in webView: WKWebView) {
@@ -251,7 +279,8 @@ public final class PlayerEngine {
     }
 
     private func navigate(to url: URL, in webView: WKWebView) {
-        webView.load(URLRequest(url: url))
+        awaitsDocument = true
+        awaitedNavigation = webView.load(URLRequest(url: url))
         watchdog?.cancel()
         loadGeneration += 1
         let generation = loadGeneration
@@ -269,6 +298,8 @@ public final class PlayerEngine {
             Self.log.error("recovery gave up")
             // The failed navigation's own watchdog would otherwise report a second error 15 s later.
             watchdog?.cancel()
+            watchdog = nil
+            awaitsDocument = false
             return nil
         }
         attempts += 1
@@ -298,6 +329,12 @@ public final class PlayerEngine {
     }
 
     func handle(_ message: BridgeMessage) -> PlaybackEvent? {
+        if awaitsDocument {
+            switch message {
+            case .song, .unavailable, .playback(false, _): return nil
+            default: break
+            }
+        }
         switch message {
         case .ready:
             isReady = true
@@ -307,11 +344,11 @@ public final class PlayerEngine {
             publishNowPlaying(nowPlaying)
             return event
         case .playback(let paused, let time):
-            if !paused { startsPlayback = false }
+            if !paused, !holdsPause, !isAd { startsPlayback = false }
             if holdsPause {
                 if !paused {
                     pauseHeldPlayback()
-                } else if resumeAt == nil, song?.videoId == target?.videoId {
+                } else if resumeAt == nil, !awaitsDocument, song?.videoId == target?.videoId {
                     // The resumed track is committed, sought and paused: from here on the user decides.
                     holdsPause = false
                 }
@@ -366,7 +403,7 @@ public final class PlayerEngine {
             watchdog?.cancel()
             return emit(.error(.unavailable(videoId: videoId)))
         case .song(let incoming, let artworkWithQuery):
-            if startsPlayback, isPaused, !holdsPause, incoming.videoId == target?.videoId { send(.play) }
+            if startsPlayback, isPaused, !holdsPause, resumeAt == nil, incoming.videoId == target?.videoId { send(.play) }
             if incoming.videoId == song?.videoId, resumeAt == nil {
                 // Reloading the current track: the player is up, so the load is done even though the song is unchanged.
                 // The attempt count stays: the page reports the same song several times, which would undo the crash-loop cap.
@@ -399,7 +436,11 @@ public final class PlayerEngine {
         watchdog?.cancel()
         if let resume = resumeAt {
             resumeAt = nil
-            if newSong.videoId == target?.videoId { send(.seek(to: resume)) }
+            if newSong.videoId == target?.videoId {
+                send(.seek(to: resume))
+                // Only now, so nothing sounds from 0:00.
+                if startsPlayback { send(.play) }
+            }
             if !resumeQueue.isEmpty, let webView, isReady { run(("append", [resumeQueue.map(\.rawValue)]), in: webView) }
             resumeQueue = []
         } else {
@@ -545,7 +586,8 @@ public final class PlayerEngine {
         return .cancel
     }
 
-    func navigationCommitted() {
+    func navigationCommitted(_ navigation: AnyObject? = nil) {
+        if navigation === awaitedNavigation { awaitsDocument = false }
         isReady = false
         isBuffering = false
         clearAd()
@@ -571,14 +613,16 @@ public final class PlayerEngine {
     /// A crash before the previous restore committed would see the reloaded page's position and queue, not the user's.
     func snapshotForRestore() {
         guard resumeAt == nil else { return }
-        startsPlayback = !isPaused
+        startsPlayback = !isPaused && !holdsPause
         resumeAt = position
         resumeQueue = PlayerRules.upcomingVideoIds(queue)
         // The tail is re-added by hand, so reloading the playlist as well would put its tracks ahead of the user's queue.
         if !resumeQueue.isEmpty { target?.playlistId = nil }
     }
 
-    fileprivate func navigationFailed(_ error: any Error) {
+    func navigationFailed(_ error: any Error, navigation: AnyObject? = nil) {
+        // Loading over an unfinished load reports the older one as cancelled, after the flag was set for the newer.
+        if navigation === awaitedNavigation, (error as NSError).code != NSURLErrorCancelled { awaitsDocument = false }
         guard !PlayerRules.isIgnorableNavigationError(error as NSError) else { return }
         Self.log.error("navigation failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
         emit(.error(.pageLoadFailed))
@@ -611,18 +655,18 @@ private final class WebDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, W
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        engine?.navigationCommitted()
+        engine?.navigationCommitted(navigation)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-        engine?.navigationFailed(error)
+        engine?.navigationFailed(error, navigation: navigation)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-        engine?.navigationFailed(error)
+        engine?.navigationFailed(error, navigation: navigation)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

@@ -71,6 +71,151 @@ struct PlaybackServiceTests {
         PlaybackService(player: player, settings: settings, catalog: nil, upNext: upNext)
     }
 
+    @Test func aFetchBegunOverALoadingTrackPausesItAndATimeoutThenLeavesPlaybackAlone() async {
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 42)
+        player.isReady = false
+        let playback = service { _ in
+            try await Task.sleep(for: .seconds(60))
+            return []
+        }
+        playback.resumeLastSession()
+        playback.play(WatchTarget(playlistId: "RD1"))
+        #expect(player.sent.last == .pause)
+        let sent = player.sent
+        playback.startTimedOut()
+        #expect(player.sent == sent)
+    }
+
+    @Test func anIdentityChangeDropsTheWaitingPick() {
+        player.isReady = false
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.resetSession()
+        playback.resumeLastSession()
+        #expect(player.sent.isEmpty)
+        #expect(!playback.isStartWaiting)
+    }
+
+    @Test func theWaitingPickKeepsTheHoldOfACallThatBeganAfterIt() {
+        player.isReady = false
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        playback.resumeLastSession()
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
+        #expect(player.sent == [.load(videoId: "abc", playlistId: nil), .pause])
+    }
+
+    @Test(arguments: [PlayerCommand.next, .previous, .playQueueItem(index: 1)])
+    func queueMovesBeforeThePlayerIsReadyAreDropped(_ command: PlayerCommand) {
+        player.isReady = false
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.perform(command)
+        playback.resumeLastSession()
+        #expect(player.sent == [.load(videoId: "abc", playlistId: nil)])
+    }
+
+    @Test func aLoadStopsWaitingOnlyForItsOwnPlayingReportOrAnUnavailableTrack() {
+        let playback = service()
+        playback.resumeLastSession()
+        player.song = song("old")
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 1))
+        #expect(playback.isStartWaiting)
+        playback.handle(.error(.unavailable(videoId: "abc")))
+        #expect(!playback.isStartWaiting)
+    }
+
+    @Test func playOffersNothingToStartWhenRestoringIsSwitchedOff() {
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 42)
+        settings.resumeOnStart = false
+        player.isReady = false
+        #expect(!service().canStartWaitingTrack)
+    }
+
+    @Test func aPodcastWithNoCatalogLeavesNothingWaiting() {
+        let playback = service()
+        playback.play(.podcast(Podcast(browseId: "MPSP1", title: "Show")))
+        #expect(!playback.isStartWaiting)
+    }
+
+    @Test func pausingWhileOfflineCancelsTheReconnectRecovery() {
+        let playback = service()
+        player.song = song("abc")
+        player.isPaused = false
+        playback.networkChanged(isOnline: false)
+        playback.perform(.pause)
+        playback.networkChanged(isOnline: true)
+        #expect(player.sent == [.pause])
+    }
+
+    /// DEFECT: `startTimedOut` leaves the abandoned id as loading, so the next fetch pauses whatever plays.
+    @Test func afterATimeoutTheNextFetchDoesNotPauseTheResumedTrack() {
+        let playback = service { _ in
+            try await Task.sleep(for: .seconds(60))
+            return []
+        }
+        player.song = song("y")
+        playback.perform(.load(videoId: "x", playlistId: nil))
+        playback.startTimedOut()
+        playback.perform(.play)
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 1))
+        let sent = player.sent
+        playback.play(WatchTarget(playlistId: "RD1"))
+        #expect(player.sent == sent)
+    }
+
+    @Test func aTimeoutAfterALateFetchPausesTheLoadItLedTo() async {
+        let playback = service { _ in ["abc"] }
+        playback.play(WatchTarget(playlistId: "RD1"))
+        for _ in 0..<200 where player.sent.isEmpty { await Task.yield() }
+        playback.startTimedOut()
+        #expect(player.sent == [.load(videoId: "abc", playlistId: "RD1"), .pause])
+    }
+
+    @Test(arguments: [false, true])
+    func aCancelledOrTimedOutStartThatIsUnavailableSkipsNothing(timedOut: Bool) async throws {
+        let playback = service()
+        playback.resumeLastSession()
+        player.queue = ["a", "b"].map {
+            QueueEntry(videoId: $0, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == "a")
+        }
+        playback.perform(.load(videoId: "x", playlistId: nil))
+        if timedOut { playback.startTimedOut() } else { playback.perform(.pause) }
+        playback.handle(.error(.unavailable(videoId: "x")))
+        try await Task.sleep(for: PlaybackRules.unavailableSkipDelay + .milliseconds(300))
+        #expect(!player.sent.contains(.next))
+    }
+
+    @Test func aRestoredTrackResumedByToggleSkipsAgainWhenUnavailable() async throws {
+        settings.lastPlayback = LastPlayback(videoId: "a", playlistId: nil, elapsed: 0)
+        player.isReady = false
+        let playback = service()
+        playback.resumeLastSession()
+        player.isReady = true
+        player.isPaused = true
+        player.queue = ["a", "b"].map {
+            QueueEntry(videoId: $0, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == "a")
+        }
+        playback.handle(.songChanged(song("a")))
+        playback.perform(.togglePlay)
+        playback.handle(.error(.unavailable(videoId: "a")))
+        try await Task.sleep(for: PlaybackRules.unavailableSkipDelay + .milliseconds(300))
+        #expect(player.sent.last == .next)
+    }
+
+    @Test func aTimeoutDuringACallKeepsTheCallHold() {
+        let playback = service()
+        playback.resumeLastSession()
+        playback.perform(.load(videoId: "x", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        playback.startTimedOut()
+        let sent = player.sent
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
+        #expect(player.sent == sent + [.pause])
+    }
+
     @Test func startRestoresTheSavedVolume() {
         service().start()
         #expect(player.sent == [.setVolume(0.7)])

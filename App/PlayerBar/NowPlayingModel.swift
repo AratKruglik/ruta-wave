@@ -55,6 +55,8 @@ final class NowPlayingModel {
     private(set) var queueRefs: [VideoID: QueueRef] = [:]
     /// What a click asked to play, until the player reports a song or gives up, so the bar answers at once (#228).
     private(set) var pendingItem: MusicItem?
+    /// A start is waiting for the player; `pendingItem` is nil when the request carried no title.
+    private(set) var isStarting = false
     /// The rating the clicked row showed, until the player reports its own for that track (#285).
     private(set) var startingRating: (videoId: VideoID, rating: Rating)?
 
@@ -102,6 +104,10 @@ final class NowPlayingModel {
         signedIn = isSignedIn
         self.client = client
         playback.onNotice = { [weak self] in self?.show($0) }
+        playback.onLoad = { [weak self] in
+            guard let self, isStarting else { return }
+            startLimit()
+        }
         library.onNotice = { [weak self] in self?.show($0) }
     }
 
@@ -112,14 +118,11 @@ final class NowPlayingModel {
         for await event in player.events() {
             playback.handle(event)
             handle(event)
+            if isStarting, !playback.isStartWaiting { clearPending() }
         }
     }
 
     private func handle(_ event: PlaybackEvent) {
-        switch event {
-        case .songChanged, .stopped, .error: clearPending()
-        default: break
-        }
         switch event {
         case .songChanged(let song):
             // Loaded here rather than from a view, so Now Playing gets the album with every window closed (#82).
@@ -131,6 +134,8 @@ final class NowPlayingModel {
             details = nil
             detailsFailed = false
             startingRating = nil
+        case .adChanged(false) where isStarting:
+            startLimit()
         case .error(.unavailable):
             toasts.show("This track is unavailable")
         default:
@@ -139,7 +144,6 @@ final class NowPlayingModel {
     }
 
     func resumeLastSession() { playback.resumeLastSession() }
-    func openLink(_ target: WatchTarget) { playback.openLink(target) }
     /// Saves the position as it is now, for quitting.
     func savePosition() { playback.savePosition() }
 
@@ -186,7 +190,21 @@ final class NowPlayingModel {
         return rowRatings[videoId] ?? playerRating ?? starting ?? Rating(player.like)
     }
 
-    func perform(_ command: PlayerCommand) { playback.perform(command) }
+    func perform(_ command: PlayerCommand) {
+        switch command {
+        case .play where isStarting:
+            break
+        case .pause where isStarting, .togglePlay where isStarting:
+            clearPending()
+            playback.perform(.pause)
+        case .play where playback.canStartWaitingTrack, .togglePlay where playback.canStartWaitingTrack:
+            markPending(nil)
+            // Explicit: a toggle would turn into Pause if the page had briefly started by itself.
+            playback.perform(.play)
+        default:
+            playback.perform(command)
+        }
+    }
 
     func play(_ item: MusicItem) {
         switch item {
@@ -243,14 +261,24 @@ final class NowPlayingModel {
 
     func isPending(_ item: MusicItem) -> Bool { pendingItem == item }
 
-    // shortcut: a load the engine ignores sends no event, so a timeout clears the spinner; surface engine load failures if it shows.
-    private func markPending(_ item: MusicItem) {
+    private func markPending(_ item: MusicItem?) {
         pendingItem = item
+        isStarting = true
+        startLimit()
+    }
+
+    private func startLimit() {
         pendingExpiry?.cancel()
         pendingExpiry = Task { [weak self, pendingTimeout] in
-            try? await Task.sleep(for: pendingTimeout)
-            guard !Task.isCancelled else { return }
-            self?.pendingItem = nil
+            // An ad reports no song, so time spent on one is not a failed start.
+            repeat {
+                try? await Task.sleep(for: pendingTimeout)
+                guard !Task.isCancelled, self != nil else { return }
+            } while self?.player.isAd == true
+            guard let self else { return }
+            clearPending()
+            guard playback.startTimedOut() else { return }
+            toasts.show("Playback didn't start. Try again")
         }
     }
 
@@ -258,8 +286,13 @@ final class NowPlayingModel {
         pendingExpiry?.cancel()
         pendingExpiry = nil
         pendingItem = nil
+        isStarting = false
     }
-    func play(_ target: WatchTarget?) { playback.play(target) }
+
+    func play(_ target: WatchTarget?) {
+        markPending(nil)
+        playback.play(target)
+    }
 
     /// The one row of `songs` that is playing: the queue position when it lines up with the list, else the first match.
     func currentRow(in songs: [Track]) -> Int? {
@@ -303,6 +336,7 @@ final class NowPlayingModel {
     /// Called when the content identity changes: ratings, a pending collection play and the track to resume belong to
     /// the old account.
     func resetAccountState() {
+        clearPending()
         playback.resetSession()
         library.reset()
         queueInfo = nil
@@ -351,7 +385,12 @@ final class NowPlayingModel {
     func removeQueueItem(at index: Int) { playback.removeQueueItem(at: index) }
     func moveQueueItem(from: Int, to: Int) { playback.moveQueueItem(from: from, to: to) }
     func playNext(queueIndex index: Int) { playback.playNext(queueIndex: index) }
-    func selectChip(_ chip: QueueChip) { playback.selectUpNext(chip.target) }
+    func selectChip(_ chip: QueueChip) {
+        guard canEditQueue, player.song != nil else { return }
+        playback.selectUpNext(chip.target)
+        // The reload needs the waiting state, or a toggle meant as Pause would read as Play.
+        markPending(nil)
+    }
 
     private func show(_ notice: PlaybackNotice) {
         switch notice {

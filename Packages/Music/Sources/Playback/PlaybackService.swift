@@ -31,6 +31,8 @@ public final class PlaybackService {
     public var onNotice: (@MainActor (PlaybackNotice) -> Void)?
     /// Tells whether something needs the call monitor's fallback poll: playback is running or our call pause is waiting.
     public var onCallWatchChanged: (@MainActor (Bool) -> Void)?
+    /// A track load was asked for, by the user or by the fetch that found it.
+    public var onLoad: (@MainActor () -> Void)?
 
     private let settings: any PlaybackSettings
     private let catalog: (any CatalogRepository)?
@@ -52,7 +54,14 @@ public final class PlaybackService {
     private var syncsShuffle = false
     private var restoresVolume = false
     private var hasResumed = false
-    private var pendingLink: WatchTarget?
+    /// The command given before the first player start: a `.load`, or `.play` for the restored track.
+    private var earlyStart: PlayerCommand?
+    /// The track the player was told to load and has not confirmed yet.
+    private var loadingId: VideoID?
+    /// Playing was reported since the last load was sent, maybe under an id the player never announces.
+    private var loadIsPlaying = false
+    /// A load cancelled or restored paused: finding it unavailable must not skip on into sound.
+    private var silencedId: VideoID?
     /// The track playing when a call paused it. Non-nil means the pause is ours and nothing since has been the user's doing.
     private var callPause: VideoID?
     private var isInCall = false
@@ -81,6 +90,18 @@ public final class PlaybackService {
         player.send(.setVolume(settings.volume))
     }
 
+    /// A start was asked for and nothing has confirmed or dropped it.
+    public var isStartWaiting: Bool { earlyStart != nil || playTask != nil || loadingId != nil }
+
+    /// Whether Play now would start a track that is not up yet.
+    public var canStartWaitingTrack: Bool {
+        if waitsForFirstStart { return settings.resumeOnStart && settings.lastPlayback != nil }
+        return (loadingId ?? silencedId) != nil && (player.song == nil || !player.isReady)
+    }
+
+    // Not `hasResumed` alone: a player that is already up (UI-test fixtures) never has a session resumed.
+    private var waitsForFirstStart: Bool { !hasResumed && !player.isReady }
+
     public func handle(_ event: PlaybackEvent) {
         switch event {
         case .ready:
@@ -100,6 +121,8 @@ public final class PlaybackService {
             restoresVolume = false
             if level != settings.volume { player.send(.setVolume(settings.volume)) }
         case .songChanged(let song):
+            loadingId = nil
+            if song.videoId != silencedId { silencedId = nil }
             rememberTrack(song)
             if settings.isMuted { player.send(.mute) }
             unavailableStreak = 0
@@ -107,10 +130,14 @@ public final class PlaybackService {
         case .timeChanged(let elapsed):
             rememberPosition(elapsed, force: false)
         case .playbackChanged(let isPaused, let elapsed):
+            loadIsPlaying = !isPaused && !player.isAd
+            // Reloading the current track reports no new song.
+            if !isPaused, player.song?.videoId == loadingId { loadingId = nil }
             if isPaused { rememberPosition(elapsed, force: true) } else { holdCallPause() }
         case .error(.unavailable(let videoId)):
+            loadingId = nil
             unavailableStreak += 1
-            scheduleSkip(after: videoId)
+            if videoId != silencedId { scheduleSkip(after: videoId) }
         case .queueChanged(let items):
             if let pending = pendingQueueChange, pending.isApplied(items) {
                 clearPendingQueueChange()
@@ -123,8 +150,24 @@ public final class PlaybackService {
     }
 
     public func perform(_ command: PlayerCommand) {
+        switch command {
+        case .next, .previous, .playQueueItem:
+            if !player.isReady { return }
+        default: break
+        }
         cancelSkip()
-        resumeTarget = nil
+        switch command {
+        case .play, .pause, .togglePlay: break
+        default: resumeTarget = nil
+        }
+        switch command {
+        case .load: dropStart()
+        case .pause:
+            dropStart()
+            silencedId = loadingId ?? silencedId
+            resumesOnReconnect = false
+        default: break
+        }
         switch command {
         case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem:
             if command == .pause || (command == .togglePlay && !player.isPaused) { Self.log.notice("pause reason=command \(String(describing: command), privacy: .public)") }
@@ -132,8 +175,82 @@ public final class PlaybackService {
             holdsForCall = false
         default: break
         }
-        player.send(command)
+        if waitsForFirstStart {
+            switch command {
+            case .load: earlyStart = command
+            case .play: rememberEarlyPlay()
+            case .togglePlay:
+                if earlyStart != nil || playTask != nil { dropStart() } else { rememberEarlyPlay() }
+            case .pause: break
+            default: player.send(command)
+            }
+        } else {
+            send(command)
+        }
+        if case .load = command { onLoad?() }
         updateCallWatch()
+    }
+
+    private func rememberEarlyPlay() {
+        if earlyStart == nil, playTask == nil, canStartWaitingTrack { earlyStart = .play }
+    }
+
+    private func send(_ command: PlayerCommand) {
+        switch command {
+        case .load(let videoId, _):
+            loadingId = videoId
+            loadIsPlaying = false
+            silencedId = nil
+        case .resume(let videoId, _, _):
+            loadingId = videoId
+            loadIsPlaying = false
+            silencedId = videoId
+        case .play:
+            // Asking again after a timeout waits, and can time out, like the first time.
+            if canStartWaitingTrack { loadingId = loadingId ?? silencedId }
+            silencedId = nil
+        case .togglePlay where player.isPaused, .next, .previous, .playQueueItem: silencedId = nil
+        default: break
+        }
+        player.send(command)
+    }
+
+    private func dropStart() {
+        playTask?.cancel()
+        playTask = nil
+        earlyStart = nil
+    }
+
+    /// The start took too long: whatever is still on its way must not sound later.
+    /// Returns false when the page is already playing for the load, so nothing failed.
+    @discardableResult
+    public func startTimedOut() -> Bool {
+        let fetching = playTask != nil
+        if !fetching, loadingId != nil, loadIsPlaying {
+            loadingId = nil
+            return false
+        }
+        Self.log.notice("start timed out fetching=\(fetching, privacy: .public)")
+        dropStart()
+        silencedId = loadingId ?? silencedId
+        loadingId = nil
+        // A fetch paused any older load when it began, so the track still playing is left alone.
+        if !fetching {
+            // Not `perform`: this is not the user acting, so a call's hold stays.
+            cancelSkip()
+            resumesOnReconnect = false
+            callPause = nil
+            if !waitsForFirstStart { player.send(.pause) }
+        }
+        updateCallWatch()
+        return true
+    }
+
+    /// Newest wins: the older fetch is dropped and the older load must not sound while the new one is fetched.
+    private func beginFetch() {
+        dropStart()
+        silencedId = loadingId ?? silencedId
+        if loadingId != nil { player.send(.pause) }
     }
 
     // MARK: Calls
@@ -185,19 +302,17 @@ public final class PlaybackService {
     public func resumeLastSession() {
         guard !hasResumed else { return }
         hasResumed = true
-        if let link = pendingLink {
-            pendingLink = nil
-            play(link)
+        let early = earlyStart
+        earlyStart = nil
+        // Not `perform`: a call that began after the click keeps its hold.
+        if let early, case .load = early {
+            send(early)
             return
         }
-        guard settings.resumeOnStart, player.song == nil, let last = settings.lastPlayback else { return }
+        guard playTask == nil, settings.resumeOnStart, player.song == nil, let last = settings.lastPlayback else { return }
         resumeTarget = last
-        player.send(.resume(videoId: last.videoId, playlistId: last.playlistId, at: last.elapsed))
-    }
-
-    /// A link opened before the player has started would be dropped, so it waits and replaces the resume.
-    public func openLink(_ target: WatchTarget) {
-        if hasResumed { play(target) } else { pendingLink = target }
+        send(.resume(videoId: last.videoId, playlistId: last.playlistId, at: last.elapsed))
+        if early == .play { send(.play) }
     }
 
     /// Saves the position as it is now, for quitting.
@@ -208,8 +323,9 @@ public final class PlaybackService {
     /// The track to resume and a pending collection play belong to the account that started them.
     public func resetSession() {
         settings.lastPlayback = nil
-        playTask?.cancel()
-        playTask = nil
+        dropStart()
+        loadingId = nil
+        silencedId = nil
         resumesOnReconnect = false
         clearPendingQueueChange()
         generation += 1
@@ -327,11 +443,12 @@ public final class PlaybackService {
 
     // The show's playlist target cannot start it: the up-next request drops every episode row. One page request finds the first episode.
     private func playLatest(of podcast: Podcast) {
-        playTask?.cancel()
+        beginFetch()
+        guard let catalog else { return }
         playTask = Task { [weak self] in
-            guard let self, let catalog else { return }
             let page = try? await catalog.podcast(BrowseTarget(browseId: podcast.browseId))
-            guard !Task.isCancelled else { return }
+            guard let self, !Task.isCancelled else { return }
+            playTask = nil
             guard let episode = page?.episodes.items.first(where: \.isAvailable) else {
                 onNotice?(.cannotPlay)
                 return
@@ -342,7 +459,7 @@ public final class PlaybackService {
 
     // A playlist-only target has no first track yet; one `next` request finds it. The latest request wins.
     public func play(_ target: WatchTarget?) {
-        playTask?.cancel()
+        dropStart()
         guard let target else {
             onNotice?(.cannotPlay)
             return
@@ -351,10 +468,12 @@ public final class PlaybackService {
             perform(.load(videoId: videoId, playlistId: target.playlistId))
             return
         }
+        beginFetch()
         playTask = Task { [weak self] in
             guard let self else { return }
             let first = try? await upNextIds(of: target).first
             guard !Task.isCancelled else { return }
+            playTask = nil
             guard let first else {
                 onNotice?(.cannotPlay)
                 return
@@ -405,9 +524,9 @@ public final class PlaybackService {
     }
 
     private func playFetched(of browseId: String, item: MusicItem, radio: Bool) {
-        playTask?.cancel()
+        beginFetch()
+        guard let catalog else { return }
         playTask = Task { [weak self] in
-            guard let self, let catalog else { return }
             let target = BrowseTarget(browseId: browseId)
             let resolved: WatchTarget?
             switch item {
@@ -421,7 +540,8 @@ public final class PlaybackService {
                 let header = try? await catalog.playlist(target).header
                 resolved = radio ? header?.radio : header?.shuffle ?? header?.play
             }
-            guard !Task.isCancelled else { return }
+            guard let self, !Task.isCancelled else { return }
+            playTask = nil
             play(resolved)
         }
     }

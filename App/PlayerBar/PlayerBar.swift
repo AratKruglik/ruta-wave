@@ -64,7 +64,7 @@ struct PlayerBar: View {
             BarIconButton(symbol: "backward.fill", size: Metrics.iconTransport - 8, label: "Previous", action: nowPlaying.previous)
             Button(action: nowPlaying.togglePlay) {
                 Group {
-                    if player.isBuffering || pending != nil {
+                    if player.isBuffering || nowPlaying.isStarting {
                         ProgressView().controlSize(.small)
                     } else {
                         Label(player.isPaused ? "Play" : "Pause", systemImage: player.isPaused ? "play.fill" : "pause.fill")
@@ -78,8 +78,8 @@ struct PlayerBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .circle))
-            .help(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
-            .accessibilityLabel(pending != nil ? "Loading" : player.isPaused ? "Play" : "Pause")
+            .help(nowPlaying.isStarting ? "Loading" : player.isPaused ? "Play" : "Pause")
+            .accessibilityLabel(nowPlaying.isStarting ? "Loading" : player.isPaused ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
                 .disabled(player.isAd)
             if !isCompact {
@@ -178,6 +178,8 @@ struct PlayerBar: View {
             }
             moreMenu
         }
+        // These act on the previous track while the bar shows the one that is starting.
+        .disabled(pending != nil)
     }
 
     private func promptBinding(_ prompt: NowPlayingModel.LikePrompt) -> Binding<Bool> {
