@@ -72,6 +72,7 @@ final class NowPlayingModel {
     init(
         player: any PlayerPort, toasts: ToastCenter, preferences: Preferences = Preferences(),
         isSignedIn: @escaping @MainActor () -> Bool, client: (any NowPlayingClient)?,
+        pageId: @escaping @MainActor () -> String? = { nil },
         resolveQueue: (@MainActor (WatchTarget) async throws -> [VideoID])? = nil,
         watchNext: (@MainActor (WatchTarget) async throws -> WatchNext)? = nil,
         rateVideo: (@MainActor (VideoID, Rating) async throws -> Void)? = nil,
@@ -93,8 +94,8 @@ final class NowPlayingModel {
         } else {
             fetchNext = nil
         }
-        library = LibraryService(isSignedIn: isSignedIn, rate: rateVideo ?? { [client] videoId, rating in
-            try await client?.rate(videoId: videoId, rating)
+        library = LibraryService(isSignedIn: isSignedIn, pageId: pageId, rate: rateVideo ?? { [client] videoId, rating in
+            try await client?.rate(videoId: videoId, rating, pageId: pageId())
         })
         self.player = player
         self.toasts = toasts
@@ -332,12 +333,19 @@ final class NowPlayingModel {
     func enqueue(_ videoIds: [VideoID], playNext: Bool) { playback.enqueue(videoIds, playNext: playNext) }
     func enqueue(_ item: MusicItem, playNext: Bool) { playback.enqueue(item, playNext: playNext) }
 
-    func enqueue(_ drag: TrackDrag, playNext: Bool) {
-        if !drag.videoIds.isEmpty {
-            enqueue(drag.videoIds.compactMap(VideoID.init), playNext: playNext)
-        } else if let id = drag.playlistId {
-            playback.enqueueCollection(WatchTarget(playlistId: PlaylistID(id)), playNext: playNext)
+    /// One batch for the whole drop. False when the queue is locked or the drop holds nothing to queue.
+    func enqueue(_ drags: [TrackDrag], playNext: Bool) -> Bool {
+        guard canEditQueue else { return false }
+        let ids = drags.flatMap(\.videoIds).compactMap(VideoID.init)
+        let targets = drags.filter(\.videoIds.isEmpty).compactMap(\.playlistId).map { WatchTarget(playlistId: PlaylistID($0)) }
+        if !targets.isEmpty {
+            playback.enqueueCollection(targets, after: ids, playNext: playNext)
+        } else if !ids.isEmpty {
+            playback.enqueue(ids, playNext: playNext)
+        } else {
+            return false
         }
+        return true
     }
 
     func removeQueueItem(at index: Int) { playback.removeQueueItem(at: index) }
@@ -351,27 +359,50 @@ final class NowPlayingModel {
             clearPending()
             toasts.show("Couldn't play this")
         case .cannotEnqueue: toasts.show("Couldn't add to the queue")
-        case .enqueued(let playNext, let undo):
-            toasts.show(
-                playNext ? "Playing next" : "Added to queue", undoName: playNext ? "Play Next" : "Add to Queue", owner: self, undo: undo)
+        case .enqueued(let playNext, let added, let total, let undo):
+            let message: LocalizedStringResource = switch (playNext, added == total) {
+            case (true, true): "Playing next"
+            case (false, true): "Added to queue"
+            case (true, false): "Playing the first \(added) of \(total) songs next"
+            case (false, false): "Added the first \(added) of \(total) songs to the queue"
+            }
+            toasts.show(message, undoName: playNext ? "Play Next" : "Add to Queue", owner: self, undo: undo)
         case .removed(let count): toasts.show("Removed \(count) songs")
         case .removedOne(let undo): toasts.show("Removed from queue", undoName: "Remove from Queue", owner: self, undo: undo)
         case .moved(let undo): toasts.show("Moved in queue", undoName: "Move in Queue", owner: self, undo: undo)
         }
     }
 
-    func rateAll(_ rating: Rating, ids: @escaping @MainActor () async -> [VideoID]) { library.rateAll(rating, ids: ids) }
+    func rateAll(_ rating: Rating, list: @escaping @MainActor () async throws -> RateAllList) {
+        library.rateAll(rating, list: list)
+    }
 
     private func show(_ notice: LibraryNotice) {
         switch notice {
         case .ratingFailed: toasts.show("Couldn't update the rating")
-        case .ratedAll(let rating, let done, let total):
-            switch (rating, done == total) {
-            case (.like, true): toasts.show("Liked \(done) songs")
-            case (.like, false): toasts.show("Liked \(done) of \(total) songs")
-            case (_, true): toasts.show("Disliked \(done) songs")
-            case (_, false): toasts.show("Disliked \(done) of \(total) songs")
-            }
+        case .ratedAll(let rating, let done, let total, let shortfall):
+            toasts.show(Self.ratedAllMessage(rating, done: done, total: total, shortfall: shortfall))
+        }
+    }
+
+    // With an incomplete list `total` is only what was loaded, so those messages never say "of".
+    private static func ratedAllMessage(
+        _ rating: Rating, done: Int, total: Int, shortfall: RateAllShortfall?
+    ) -> LocalizedStringResource {
+        let liked = rating == .like
+        return switch shortfall {
+        case .rateLimited:
+            liked ? "Liked \(done) of \(total) songs. YouTube Music is limiting requests, try again later"
+                : "Disliked \(done) of \(total) songs. YouTube Music is limiting requests, try again later"
+        case .rateLimitedIncompleteList:
+            liked ? "Liked \(done) songs. YouTube Music is limiting requests, try again later"
+                : "Disliked \(done) songs. YouTube Music is limiting requests, try again later"
+        case .incompleteList:
+            liked ? "Liked \(done) songs. The rest couldn't be loaded" : "Disliked \(done) songs. The rest couldn't be loaded"
+        case nil where done == total:
+            liked ? "Liked \(done) songs" : "Disliked \(done) songs"
+        case nil:
+            liked ? "Liked \(done) of \(total) songs" : "Disliked \(done) of \(total) songs"
         }
     }
 

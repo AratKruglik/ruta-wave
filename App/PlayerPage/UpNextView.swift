@@ -30,6 +30,7 @@ struct UpNextView: View {
                 ChipRow(chips: chips.map { Chip(title: $0.title, isSelected: $0.isSelected, watchTarget: $0.target) }) { chip in
                     if let match = chips.first(where: { $0.title == chip.title }) { nowPlaying.selectChip(match) }
                 }
+                .disabled(!nowPlaying.canEditQueue)
             }
             queue
         }
@@ -117,28 +118,31 @@ struct UpNextView: View {
     private var queueList: some View {
         let songs = songs
         let order = songs.map(\.rowKey)
+        let canEdit = nowPlaying.canEditQueue
+        let reorderRows: ((IndexSet, Int) -> Void)? = canEdit ? { move(from: $0, to: $1) } : nil
+        let reorderSelection: ((Int, Int) -> Void)? = canEdit ? { moveSelected(from: $0, to: $1) } : nil
         return ScrollViewReader { proxy in
             List {
                 ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                     TrackRow(
                         song: song, density: .compact, selection: $selection.row(for: song, order: order, songs: songs),
-                        onPlay: { nowPlaying.jump(to: index) }, isCurrentRow: index == currentIndex, place: .queueRow, onAction: { handle($0, index: index) })
+                        onPlay: { nowPlaying.jump(to: index) }, canPlay: canEdit,
+                        isCurrentRow: index == currentIndex, place: .queueRow, onAction: { handle($0, index: index) })
                         .id(index)
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
-                .onMove(perform: move)
+                .onMove(perform: reorderRows)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .dropDestination(for: TrackDrag.self) { drags, _ in
-                for drag in drags { nowPlaying.enqueue(drag, playNext: false) }
-                return !drags.isEmpty
+                nowPlaying.enqueue(drags, playNext: false)
             }
             .trackSelection($selection, songs: songs, onRemove: { keys in
                 nowPlaying.removeQueueItems(at: keys.compactMap(NowPlayingModel.queueIndex))
-            }, onMove: moveSelected, onPlay: { nowPlaying.jump(to: $0) }, scrollTo: { key in
+            }, canRemove: canEdit, onMove: reorderSelection, onPlay: { nowPlaying.jump(to: $0) }, scrollTo: { key in
                 if let index = NowPlayingModel.queueIndex(of: key) { proxy.scrollTo(index) }
             })
             .onChange(of: currentIndex) { _, index in

@@ -236,7 +236,7 @@ private final class KeychainSpy: KeychainStore, @unchecked Sendable {
     @Test func expireSessionIgnoresStaleCookies() async throws {
         let keychain = KeychainSpy()
         let (session, _) = try signedInSession(keychain)
-        await session.expireSession(cookies: [makeCookie("SID")])
+        #expect(await session.expireSession(cookies: [makeCookie("SID")]))
         #expect(session.state.isSignedIn)
         #expect(!session.isSessionExpired)
         #expect(keychain.deleteCount == 0)
@@ -259,7 +259,7 @@ private final class KeychainSpy: KeychainStore, @unchecked Sendable {
     @Test func expireSessionIgnoredWhenSignedOut() async {
         let keychain = KeychainSpy()
         let session = AuthSession(keychain: keychain, defaults: defaults)
-        await session.expireSession(cookies: [])
+        #expect(await session.expireSession(cookies: []))
         #expect(!session.isSessionExpired)
         #expect(keychain.deleteCount == 0)
     }

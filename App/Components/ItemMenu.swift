@@ -78,6 +78,7 @@ struct ItemMenu: View {
                 }
             } else {
                 Button(action.title, role: action.isDestructive ? .destructive : nil) { perform(action) }
+                    .disabled(action.changesQueue && !nowPlaying.canEditQueue)
             }
         }
     }
@@ -143,6 +144,8 @@ extension ItemAction {
     fileprivate var isDestructive: Bool {
         self == .removeFromPlaylist || self == .removeFromHistory || self == .removeFromQueue
     }
+
+    var changesQueue: Bool { self == .playNext || self == .addToQueue || self == .removeFromQueue }
 }
 
 extension View {

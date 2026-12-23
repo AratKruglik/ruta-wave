@@ -25,12 +25,12 @@ struct PlaybackSessionTests {
         #expect(!locked.canMove(from: 0, to: 2))
     }
 
-    @Test func enqueueTakesOneToTwoHundredTracks() {
+    @Test func enqueueTakesTheFirstTwoHundredTracks() {
         #expect(session.enqueueable([]) == nil)
         #expect(session.enqueueable(["x"]) == ["x"])
         let full = (1...PlaybackRules.maxEnqueueBatch).compactMap { VideoID("id\($0)") }
         #expect(session.enqueueable(full)?.count == PlaybackRules.maxEnqueueBatch)
-        #expect(session.enqueueable(full + ["over"]) == nil)
+        #expect(session.enqueueable(full + ["over"]) == full)
     }
 
     @Test func moveNeedsTwoDifferentRows() {

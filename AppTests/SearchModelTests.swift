@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import InnerTube
 import SharedKernel
 import Testing
 
@@ -126,6 +127,23 @@ struct SearchModelTests {
         #expect(calls.subscriptions == ["UCchan true"])
         guard case .loaded(let reverted) = model.state else { return }
         #expect(reverted.isTopResultSubscribed == false)
+    }
+
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedSubscriptionReverts(error: InnerTubeError) async {
+        let top = MusicItem.artist(Artist(browseId: "UCpage", name: "a", isSubscribed: false, channelId: "UCchan"))
+        let toasts = ToastCenter()
+        let model = makeModel(
+            loader(Calls(), search: { _, _ in results([], top: top) }, subscribe: { _, _ in throw error }),
+            toasts: toasts, signedIn: true)
+        await model.load()
+        func subscribed() -> Bool? {
+            if case .loaded(let content) = model.state { content.isTopResultSubscribed } else { nil }
+        }
+        model.toggleTopResultSubscribed()
+        #expect(subscribed() == true)
+        #expect(await waitUntil { subscribed() == false })
+        #expect(toasts.message == (error == .sessionEnded ? nil : "Couldn't update the subscription"))
     }
 
     @Test func guestToggleSendsNothing() async {

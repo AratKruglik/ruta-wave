@@ -1,5 +1,6 @@
 import AppKit
 import Catalog
+import Library
 import SharedKernel
 import SwiftUI
 
@@ -119,22 +120,24 @@ struct SidebarView: View {
     /// The keyboard and VoiceOver path, and a click that beats the hover prefetch: ask, then take the matching action.
     private func resolveAndAct(_ playlist: Playlist) {
         Task {
-            await model.resolveOwnership(playlist.browseId)
+            let error = await model.resolveOwnership(playlist.browseId)
             switch model.ownership(of: playlist.browseId) {
             case true?: pendingRemoval = Removal(playlist: playlist, deletes: true)
             case false?: removeFromLibrary(playlist)
-            case nil: toasts.show("Couldn't update your library")
+            case nil where !(error is CancellationError): toasts.showFailure("Couldn't update your library", error)
+            case nil: break
             }
         }
     }
 
     private func confirmRemoval(_ playlist: Playlist) {
         Task {
-            await model.resolveOwnership(playlist.browseId)
+            let error = await model.resolveOwnership(playlist.browseId)
             switch model.ownership(of: playlist.browseId) {
             case true?: pendingRemoval = Removal(playlist: playlist, deletes: true)
             case false?: pendingRemoval = Removal(playlist: playlist, deletes: false)
-            case nil: toasts.show("Couldn't update your library")
+            case nil where !(error is CancellationError): toasts.showFailure("Couldn't update your library", error)
+            case nil: break
             }
         }
     }
@@ -241,7 +244,7 @@ private struct PlaylistList: View {
         let ids = drags.flatMap(\.videoIds).compactMap(VideoID.init)
         guard !ids.isEmpty, model.ownership(of: playlist.browseId) != false || playlist.browseId == Route.likedMusicBrowseId else { return false }
         if playlist.browseId == Route.likedMusicBrowseId {
-            nowPlaying.rateAll(.like) { ids }
+            nowPlaying.rateAll(.like) { RateAllList(ids: ids) }
         } else {
             Task { await model.add(videoIds: ids, to: playlist.browseId) }
         }

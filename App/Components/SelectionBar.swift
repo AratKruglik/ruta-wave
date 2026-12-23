@@ -196,10 +196,10 @@ private struct TrackSelectionModifier: ViewModifier {
         return HStack(spacing: Metrics.space12) {
             countLabel
             Spacer(minLength: 0)
-            barButton(.playNext, help: "Play next", disabled: queueable.isEmpty) {
+            barButton(.playNext, help: "Play next", disabled: queueable.isEmpty || !nowPlaying.canEditQueue) {
                 nowPlaying.enqueue(queueable, playNext: true)
             }
-            barButton(.queue, help: "Add to queue", disabled: queueable.isEmpty) {
+            barButton(.queue, help: "Add to queue", disabled: queueable.isEmpty || !nowPlaying.canEditQueue) {
                 nowPlaying.enqueue(queueable, playNext: false)
             }
             barButton(.playlist, help: "Add to playlist…", disabled: queueable.isEmpty) {

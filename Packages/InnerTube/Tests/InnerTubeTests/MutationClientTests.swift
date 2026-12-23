@@ -179,12 +179,21 @@ private func ok(_ json: String = "{}") -> Step { .status(200, json) }
         await #expect(throws: InnerTubeError.identityChanged) {
             try await script.client(session).sendFeedback(["t"], pageId: expected)
         }
+        await #expect(throws: InnerTubeError.identityChanged) {
+            try await script.client(session).rate(videoId: "v", .dislike, pageId: expected)
+        }
         #expect(script.requests.isEmpty)
     }
 
     @Test func feedbackForTheCurrentChannelIsSent() async throws {
         let script = Script([try .fixture("feedback")])
         try await script.client(Credentials(cookies: credentials.cookies, pageId: "123")).sendFeedback(["t"], pageId: "123")
+        #expect(script.requests[0].value(forHTTPHeaderField: "X-Goog-PageId") == "123")
+    }
+
+    @Test func aRatingForTheCurrentChannelIsSent() async throws {
+        let script = Script([ok()])
+        try await script.client(Credentials(cookies: credentials.cookies, pageId: "123")).rate(videoId: "v", .like, pageId: "123")
         #expect(script.requests[0].value(forHTTPHeaderField: "X-Goog-PageId") == "123")
     }
 

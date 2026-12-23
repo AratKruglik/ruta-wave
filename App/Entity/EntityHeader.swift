@@ -104,6 +104,7 @@ struct EntityHeader: View {
     @State private var popover: ItemPopover?
     @State private var isEditing = false
     @State private var isSavingEdit = false
+    @State private var isConfirmingDislike = false
     @Environment(ToastCenter.self) private var toasts
 
     var body: some View {
@@ -191,6 +192,12 @@ struct EntityHeader: View {
                         isSavingEdit = false
                     }
                 })
+        }
+        .confirmationDialog("Dislike all songs?", isPresented: $isConfirmingDislike) {
+            Button("Dislike all", role: .destructive) { rateAll(.dislike) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your current likes on these songs are replaced. This can't be undone.")
         }
     }
 
@@ -282,12 +289,16 @@ struct EntityHeader: View {
     private func hostAction(_ action: ItemAction) {
         switch action {
         case .edit: isEditing = true
-        case .likeAll, .dislikeAll:
-            guard !isFiltered else { return }
-            let rating: Rating = action == .likeAll ? .like : .dislike
-            nowPlaying.rateAll(rating) { await model.allTrackIds() }
+        case .likeAll:
+            if !isFiltered { rateAll(.like) }
+        case .dislikeAll:
+            if !isFiltered { isConfirmingDislike = true }
         default: break
         }
+    }
+
+    private func rateAll(_ rating: Rating) {
+        nowPlaying.rateAll(rating) { try await model.allTrackIds() }
     }
 
     private func play() {

@@ -45,8 +45,7 @@ struct PlayerBar: View {
         .overlay(alignment: .top) { ProgressLine().padding(.horizontal, cornerRadius) }
         .padding([.horizontal, .bottom], LiquidGlass.isAvailable ? Metrics.space8 : 0)
         .dropDestination(for: TrackDrag.self) { drags, _ in
-            for drag in drags { nowPlaying.enqueue(drag, playNext: true) }
-            return !drags.isEmpty
+            nowPlaying.enqueue(drags, playNext: true)
         }
     }
 

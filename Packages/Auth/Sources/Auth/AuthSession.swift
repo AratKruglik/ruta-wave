@@ -151,10 +151,13 @@ public final class AuthSession {
     }
 
     // The caller passes the cookies it sent, so a late 401 from a replaced session is ignored.
-    public func expireSession(cookies: [HTTPCookie]) async {
-        guard case .signedIn(let current) = state, current == cookies else { return }
+    @discardableResult
+    public func expireSession(cookies: [HTTPCookie]) async -> Bool {
+        guard !isSigningOut, case .signedIn(let current) = state, current == cookies else { return true }
         await signOut()
-        if case .signedOut = state { isSessionExpired = true }
+        guard case .signedOut = state else { return false }
+        isSessionExpired = true
+        return true
     }
 
     // Returns false while the cookie set is still incomplete, so the caller keeps observing.

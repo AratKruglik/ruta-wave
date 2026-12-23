@@ -29,10 +29,10 @@ public struct PlaybackSession: Equatable, Sendable {
         Set(indexes).filter(canRemove).sorted(by: >)
     }
 
-    /// Nil when nothing may be added: an empty batch, or more than one request may carry.
+    /// The songs one request may carry: the first ones of a longer batch. Nil when nothing may be added.
     public func enqueueable(_ videoIds: [VideoID]) -> [VideoID]? {
-        guard canEdit, (1...PlaybackRules.maxEnqueueBatch).contains(videoIds.count) else { return nil }
-        return videoIds
+        guard canEdit, !videoIds.isEmpty else { return nil }
+        return Array(videoIds.prefix(PlaybackRules.maxEnqueueBatch))
     }
 
     public func canMove(from: Int, to: Int) -> Bool {

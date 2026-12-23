@@ -112,6 +112,7 @@ struct ShellView<AccountPopover: View>: View {
                 ZStack {
                     if navigation.isPlayerPagePresented || nowPlaying.player.song != nil {
                         PlayerPage(isPresented: navigation.isPlayerPagePresented, isVisible: showsPlayerPage) { navigation.isPlayerPagePresented = false }
+                            .id(identity)
                             .barClearance(.bottom, playerBarClearance)
                             .barClearance(.top, Metrics.topBarHeight)
                             .selectionScope()
@@ -211,6 +212,7 @@ struct ShellView<AccountPopover: View>: View {
             }
             if isBarVisible {
                 PlayerBar()
+                    .id(identity)
                     .focusSection()
             }
         }

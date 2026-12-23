@@ -231,6 +231,17 @@ struct HistoryModelTests {
         #expect(toasts.message != nil)
     }
 
+    @Test(arguments: [InnerTubeError.sessionEnded, .unauthorized])
+    func aRejectedRemovalRestoresTheRows(error: InnerTubeError) async {
+        let toasts = ToastCenter { duration in
+            if duration != Motion.toastActionDuration { try? await Task.sleep(for: .seconds(60)) }
+        }
+        let model = await loaded(feedback: { _ in throw error }, toasts: toasts)
+        model.remove([entry("b"), entry("d")])
+        let expected: LocalizedStringResource? = error == .sessionEnded ? nil : "Couldn't remove from history"
+        #expect(await waitUntil { days(model).count == 2 && toasts.message == expected })
+    }
+
     @Test func aFailureToastSendsANewerPendingBatchAndKeepsItsRowsHidden() async {
         let gate = Gate()
         let sent = BatchLog()

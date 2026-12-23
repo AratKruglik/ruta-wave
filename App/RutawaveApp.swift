@@ -117,11 +117,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 player: previewPlayer, toasts: toasts, preferences: UITestFixtures.preferences, isSignedIn: { false }, client: nil)
         } else {
             nowPlaying = NowPlayingModel(
-                player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session))
+                player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session),
+                pageId: { session.channel?.pageId })
         }
         #else
         nowPlaying = NowPlayingModel(
-            player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session))
+            player: player, toasts: toasts, isSignedIn: { session.state.isSignedIn }, client: InnerTubeClient(session: session),
+            pageId: { session.channel?.pageId })
         #endif
         let systemNowPlaying = SystemNowPlaying(
             send: { [nowPlaying] in nowPlaying.perform($0) }, publish: { [player] in player.publishNowPlaying($0) })

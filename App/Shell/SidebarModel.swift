@@ -32,12 +32,26 @@ final class SidebarModel {
     /// Newest first. Kept until the server list contains the id, so a lagging `guide` cannot drop a row that was just added.
     @ObservationIgnored private var pendingInserts: [Playlist] = []
     @ObservationIgnored private var pendingRemovals: Set<String> = []
-    @ObservationIgnored private var resolving: Set<String> = []
+    @ObservationIgnored private var resolving: [String: Task<(any Error)?, Never>] = [:]
 
     init(loader: SidebarLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter) {
         self.loader = loader
         self.isSignedIn = isSignedIn
         self.toasts = toasts
+    }
+
+    /// The account a request started under. On an account change `toasts.reset()` runs before `reset()` here,
+    /// so the generation alone misses the requests that end in between.
+    private struct Account: Equatable {
+        let generation: Int
+        let epoch: Int
+    }
+
+    private var account: Account { Account(generation: generation, epoch: toasts.epoch) }
+
+    /// A sign-out that failed has already bumped the epoch, but the account stays and its error must still show.
+    private func canReport(_ error: any Error, since captured: Account) -> Bool {
+        account == captured || (generation == captured.generation && error.remoteFailure == .unauthorized)
     }
 
     func load() async {
@@ -69,7 +83,7 @@ final class SidebarModel {
         serverList = []
         pendingInserts = []
         pendingRemovals = []
-        resolving = []
+        resolving = [:]
         ownership = [:]
         state = .loading
     }
@@ -89,10 +103,10 @@ final class SidebarModel {
 
     func create(_ draft: NewPlaylistDraft) async -> CreateResult {
         guard isSignedIn() else { return .failed }
-        let captured = generation
+        let captured = account
         do {
             let id = try await loader.create(draft)
-            guard generation == captured else { return .discarded }
+            guard account == captured else { return .discarded }
             let browseId = "VL" + id.rawValue
             let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
             ownership[browseId] = true
@@ -101,7 +115,7 @@ final class SidebarModel {
             publishIfLoaded()
             return .created(browseId)
         } catch {
-            guard generation == captured else { return .discarded }
+            guard canReport(error, since: captured), error.remoteFailure != .sessionEnded else { return .discarded }
             return error.remoteFailure.isOutcomeUnknown ? .mayExist : .failed
         }
     }
@@ -109,13 +123,11 @@ final class SidebarModel {
     /// Adds songs to one of the user's playlists. The server refuses a playlist the user does not own, which shows as an error toast.
     func add(videoIds: [VideoID], to browseId: String) async {
         guard !videoIds.isEmpty, isSignedIn() else { return }
-        let captured = generation
-        // `toasts.reset()` runs before `reset()` here on an account change, so the generation alone misses that window.
-        let epoch = toasts.epoch
+        let captured = account
         let title = playlistTitle(browseId)
         do {
             let added = try await loader.edit(browseId, videoIds.map { .add(videoId: $0) })
-            guard generation == captured, toasts.epoch == epoch else { return }
+            guard account == captured else { return }
             ownership[browseId] = true
             guard !added.isEmpty else {
                 toasts.show("Already in \(title)")
@@ -123,47 +135,47 @@ final class SidebarModel {
             }
             toasts.show(
                 "Added to \(title)", undoName: "Add to Playlist", owner: self,
-                undo: addStep(rows: Task { added }, videoIds: videoIds, to: browseId, generation: captured))
+                undo: addStep(rows: Task { added }, videoIds: videoIds, to: browseId, account: captured))
         } catch {
-            guard generation == captured, toasts.epoch == epoch else { return }
-            toasts.show("Couldn't add to \(title)")
+            guard canReport(error, since: captured) else { return }
+            toasts.showFailure("Couldn't add to \(title)", error)
         }
     }
 
     /// Undo removes the rows the add created; redo adds the songs again, and the undo after it removes the new rows.
-    /// `rows` is nil when the add did not go through. `captured` is the add's generation: after an identity change
+    /// `rows` is nil when the add did not go through. `captured` is the add's account: after an identity change
     /// the step would go out as another profile.
     private func addStep(
-        rows: Task<[AddedPlaylistRow]?, Never>, videoIds: [VideoID], to browseId: String, generation captured: Int
+        rows: Task<[AddedPlaylistRow]?, Never>, videoIds: [VideoID], to browseId: String, account captured: Account
     ) -> UndoStep {
         UndoStep { [weak self] in
-            guard let self, isSignedIn(), generation == captured else { return nil }
+            guard let self, isSignedIn(), account == captured else { return nil }
             let removal = Task { () -> Bool in
                 guard let added = await rows.value else { return false }
-                return await edit(browseId, PlaylistUndo.removing(added), failure: "Couldn't undo", generation: captured) != nil
+                return await edit(browseId, PlaylistUndo.removing(added), failure: "Couldn't undo", account: captured) != nil
             }
             return UndoStep { [weak self] in
-                guard let self, isSignedIn(), generation == captured else { return nil }
+                guard let self, isSignedIn(), account == captured else { return nil }
                 let readding = Task { () -> [AddedPlaylistRow]? in
                     guard await removal.value else { return nil }
-                    return await edit(browseId, videoIds.map { .add(videoId: $0) }, failure: "Couldn't redo", generation: captured)
+                    return await edit(browseId, videoIds.map { .add(videoId: $0) }, failure: "Couldn't redo", account: captured)
                 }
-                return addStep(rows: readding, videoIds: videoIds, to: browseId, generation: captured)
+                return addStep(rows: readding, videoIds: videoIds, to: browseId, account: captured)
             }
         }
     }
 
     private func edit(
-        _ browseId: String, _ edits: [PlaylistEdit], failure: LocalizedStringResource, generation captured: Int
+        _ browseId: String, _ edits: [PlaylistEdit], failure: LocalizedStringResource, account captured: Account
     ) async -> [AddedPlaylistRow]? {
-        guard generation == captured, isSignedIn() else { return nil }
+        guard account == captured, isSignedIn() else { return nil }
         do {
             let rows = try await loader.edit(browseId, edits)
-            return generation == captured ? rows : nil
+            return account == captured ? rows : nil
         } catch {
-            if generation == captured {
+            if canReport(error, since: captured) {
                 toasts.dropUndo(owner: self)
-                toasts.show(failure)
+                toasts.showFailure(failure, error)
             }
             return nil
         }
@@ -193,14 +205,27 @@ final class SidebarModel {
         if case .loaded(let playlists) = state { playlists.contains { $0.browseId == browseId } } else { false }
     }
 
-    func resolveOwnership(_ browseId: String) async {
-        guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, !resolving.contains(browseId),
-              isSignedIn() else { return }
-        let captured = generation
-        resolving.insert(browseId)
-        defer { if generation == captured { resolving.remove(browseId) } }
-        guard let owned = try? await loader.isOwned(browseId), generation == captured else { return }
-        ownership[browseId] = owned
+    /// Returns why the lookup failed, so the caller can tell whether to say anything.
+    /// A call made while the same lookup is in flight waits for it and gets its answer.
+    /// `CancellationError` means the account changed meanwhile: there is nothing to report.
+    @discardableResult
+    func resolveOwnership(_ browseId: String) async -> (any Error)? {
+        guard ownership(of: browseId) == nil, browseId != Route.likedMusicBrowseId, isSignedIn() else { return nil }
+        if let running = resolving[browseId] { return await running.value }
+        let captured = account
+        let lookup = Task { () -> (any Error)? in
+            defer { if generation == captured.generation { resolving[browseId] = nil } }
+            do {
+                let owned = try await loader.isOwned(browseId)
+                guard account == captured else { return CancellationError() }
+                ownership[browseId] = owned
+                return nil
+            } catch {
+                return canReport(error, since: captured) ? error : CancellationError()
+            }
+        }
+        resolving[browseId] = lookup
+        return await lookup.value
     }
 
     static func pinningLikedMusic(_ playlists: [Playlist]) -> [Playlist] {
@@ -213,20 +238,20 @@ final class SidebarModel {
 
     private func remove(_ browseId: String, request: @Sendable () async throws -> Void) async -> Bool {
         guard isSignedIn() else { return false }
-        let captured = generation
+        let captured = account
         let previous = pendingInserts.first { $0.browseId == browseId }
         pendingInserts.removeAll { $0.browseId == browseId }
         pendingRemovals.insert(browseId)
         publishIfLoaded()
         do {
             try await request()
-            return generation == captured
+            return account == captured
         } catch {
-            guard generation == captured else { return false }
+            guard generation == captured.generation else { return false }
             pendingRemovals.remove(browseId)
             if let previous { pendingInserts.insert(previous, at: 0) }
             publishIfLoaded()
-            toasts.show("Couldn't update your library")
+            if canReport(error, since: captured) { toasts.showFailure("Couldn't update your library", error) }
             return false
         }
     }
