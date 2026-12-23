@@ -26,10 +26,8 @@ struct ShelfView: View {
             width: width, minimum: isArtists ? Metrics.artistColumnWidth : Metrics.rowColumnWidth, spacing: Metrics.space16)
     }
 
-    private var cardMinimum: CGFloat { shelf.items.first?.isVideoCard == true ? Metrics.videoCardWidth : Metrics.cardSize }
-
     private var cardFit: (count: Int, itemWidth: CGFloat) {
-        ShelfGeometry.fit(width: width, minimum: cardMinimum, spacing: Metrics.space16)
+        ShelfGeometry.fit(width: width, minimum: Metrics.cardSize, spacing: Metrics.space16)
     }
 
     private var columns: [[MusicItem]] {
@@ -134,7 +132,7 @@ struct ShelfView: View {
             case .rows: carousel { index in rowColumn(column: index, keys: keys, order: order) }
             case .grid:
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: cardMinimum), spacing: Metrics.space16, alignment: .top)],
+                    columns: [GridItem(.adaptive(minimum: Metrics.cardSize), spacing: Metrics.space16, alignment: .top)],
                     alignment: .leading, spacing: Metrics.space24
                 ) {
                     ForEach(Array(shelf.items.enumerated()), id: \.offset) { _, item in MusicCard(item: item) }

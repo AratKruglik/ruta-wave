@@ -205,7 +205,7 @@ struct SearchScreen: View {
         } else {
             LazyVGrid(
                 columns: [GridItem(
-                    .adaptive(minimum: items.first?.isVideoCard == true ? Metrics.videoCardWidth : Metrics.cardSize), spacing: Metrics.space16, alignment: .top)],
+                    .adaptive(minimum: Metrics.cardSize), spacing: Metrics.space16, alignment: .top)],
                 alignment: .leading, spacing: Metrics.space24
             ) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in

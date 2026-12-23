@@ -279,7 +279,7 @@ fill and the bar is opaque `theme.base`.
 | Kind | Artwork | Text |
 |---|---|---|
 | Square (album, playlist, mix) | 180 × 180 pt, `radius.card` | title 2 lines, subtitle 2 lines ("Album • Artist") |
-| Video | 320 × 180 pt (16:9), `radius.card` | title 2 lines, "Channel • N views" |
+| Video, episode | 180 × 180 pt, the 16:9 cover cropped to its centre, `radius.card` | title 2 lines, "Channel • N views" |
 | Artist | 180 pt circle | name 1 line centred, "N subscribers" |
 | Quick pick (list in a shelf) | 48 pt thumb, `radius.thumb` | title + subtitle, 4 rows per column |
 
