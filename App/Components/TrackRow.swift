@@ -66,7 +66,6 @@ struct TrackRow: View {
 
     private var rankWidth: CGFloat { 56 }
     private var thumbSize: CGFloat { density == .numbered ? Metrics.rowThumbCompact : Metrics.rowThumb }
-    private var slotWidth: CGFloat { thumbSize * 16 / 9 }
     private var isPaused: Bool { nowPlaying.player.isPaused }
 
     var body: some View {
@@ -153,14 +152,12 @@ struct TrackRow: View {
 
     /// Over the cover, or the number column where there is none; a sibling of the row, and a mouse-only shortcut.
     private var hoverPlayButton: some View {
-        let imageWidth = !showsArtwork ? rankWidth : song.isVideo ? slotWidth : thumbSize
         let rankSpan = showsArtwork && density == .numbered ? rankWidth + Metrics.space12 : 0
-        let slotInset = showsArtwork ? (slotWidth - imageWidth) / 2 : 0
         return Button(action: play) {
             Image(systemName: "play.fill")
                 .font(.rwIcon(Metrics.iconRow))
                 .foregroundStyle(.white)
-                .frame(width: imageWidth, height: thumbSize)
+                .frame(width: showsArtwork ? thumbSize : rankWidth, height: thumbSize)
                 .background {
                     // Over a cover the scrim is enough; in the number column the number has to be hidden.
                     if !showsArtwork { RoundedRectangle(cornerRadius: Metrics.radiusThumb).fill(themeBase) }
@@ -171,7 +168,7 @@ struct TrackRow: View {
         .buttonStyle(.plain)
         .focusable(false)
         .accessibilityHidden(true)
-        .padding(.leading, Metrics.space8 + rankSpan + slotInset)
+        .padding(.leading, Metrics.space8 + rankSpan)
     }
 
     private func play() {
@@ -181,7 +178,9 @@ struct TrackRow: View {
 
     private var artwork: some View {
         ArtworkImage(
-            url: song.thumbnailURL, width: song.isVideo ? slotWidth : thumbSize, height: thumbSize, cornerRadius: Metrics.radiusThumb)
+            url: song.thumbnailURL, width: thumbSize, height: thumbSize, cornerRadius: Metrics.radiusThumb,
+            // The decode size caps the longer side, so a 16:9 cover needs more to fill the square sharply.
+            decodeSide: song.isVideo ? thumbSize * 16 / 9 : nil)
             .overlay {
                 if isCurrent || isPending {
                     ZStack {
@@ -195,7 +194,6 @@ struct TrackRow: View {
                     .accessibilityHidden(true)
                 }
             }
-            .frame(width: slotWidth)
     }
 
     private var nowPlayingGlyph: some View { NowPlayingGlyph() }

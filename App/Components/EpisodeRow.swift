@@ -65,7 +65,10 @@ struct EpisodeRow: View {
     }
 
     private var artwork: some View {
-        ArtworkImage(url: episode.thumbnailURL, width: Metrics.rowThumb * 16 / 9, height: Metrics.rowThumb, cornerRadius: Metrics.radiusThumb)
+        ArtworkImage(
+            url: episode.thumbnailURL, width: Metrics.rowThumb, height: Metrics.rowThumb, cornerRadius: Metrics.radiusThumb,
+            // The decode size caps the longer side, so a 16:9 cover needs more to fill the square sharply.
+            decodeSide: Metrics.rowThumb * 16 / 9)
             .overlay {
                 if isCurrent || isPending {
                     ZStack {

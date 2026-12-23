@@ -297,6 +297,8 @@ Three densities, same behaviour:
 | `detailed` (playlist, album, search) | 64 pt | 48 pt | title / "Artist • N plays • Album" | duration |
 | `numbered` (album) | 48 pt | track number instead of thumb | title / plays | duration |
 
+Video and episode thumbs are square too: the 16:9 cover is cropped to its centre.
+
 - Hover (screenshot 3): background `surface.fill` with `radius.tile`; the thumb
   gets a play icon on `scrim`; the trailing area swaps the duration for
   👍 👎 ⋮ and a selection checkbox (multi-select).
