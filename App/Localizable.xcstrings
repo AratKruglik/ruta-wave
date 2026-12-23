@@ -2912,6 +2912,16 @@
         }
       }
     },
+    "Playback didn't start. Try again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відтворення не почалося. Спробуйте ще раз"
+          }
+        }
+      }
+    },
     "Playback position" : {
       "localizations" : {
         "uk" : {

@@ -50,7 +50,7 @@ struct ShellView<AccountPopover: View>: View {
         #endif
     }
     private var isNarrow: Bool { WindowLayout.isNarrow(width: width) }
-    private var isBarVisible: Bool { nowPlaying.player.song != nil || nowPlaying.pendingItem != nil }
+    private var isBarVisible: Bool { nowPlaying.player.song != nil || nowPlaying.isStarting }
     private var isSidebarVisible: Bool {
         WindowLayout.isSidebarVisible(width: width, override: sidebarOverride, collapsedPreference: isSidebarCollapsedPreference)
     }

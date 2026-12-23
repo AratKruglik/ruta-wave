@@ -449,6 +449,36 @@ struct NowPlayingModelTests {
         h.model.play(.track(Track(videoId: "s1", title: "T")))
         #expect(h.model.pendingItem != nil)
         #expect(await waitUntil { h.model.pendingItem == nil })
+        #expect(h.toasts.message != nil)
+    }
+
+    @Test func aHeaderTargetWaitsWithoutATitleAndAnIdentityChangeDropsItSilently() {
+        let h = Harness()
+        h.model.play(WatchTarget(videoId: "v"))
+        #expect(h.model.isStarting)
+        #expect(h.model.pendingItem == nil)
+        h.model.resetAccountState()
+        #expect(!h.model.isStarting)
+        #expect(h.toasts.message == nil)
+    }
+
+    @Test func playingReportedBeforeTheNewSongKeepsTheSpinner() async {
+        var h = Harness()
+        await h.start()
+        h.player.song = song("old")
+        h.model.play(.track(Track(videoId: "s1", title: "T")))
+        h.player.emit(.playbackChanged(isPaused: false, elapsed: 1))
+        await h.settle()
+        #expect(h.model.isStarting)
+    }
+
+    @Test func reloadingThePlayingTrackClearsTheSpinner() async {
+        var h = Harness()
+        await h.start()
+        h.player.song = song("s1")
+        h.model.play(.track(Track(videoId: "s1", title: "T")))
+        h.player.emit(.playbackChanged(isPaused: false, elapsed: 1))
+        #expect(await waitUntil { !h.model.isStarting })
     }
 
     @Test func onlyPlaylistAndAlbumQueuesHaveASourcePage() {
@@ -893,6 +923,24 @@ struct NowPlayingModelTests {
         #expect(h.player.sent.last == .load(videoId: "cur", playlistId: "RDX"))
     }
 
+    @Test func aToggleDuringAChipReloadCancelsIt() {
+        let h = Harness()
+        h.player.song = song("cur")
+        h.model.selectChip(QueueChip(title: "Chill", target: WatchTarget(playlistId: "RDX"), isSelected: false))
+        #expect(h.model.isStarting)
+        h.model.togglePlay()
+        #expect(h.player.sent.last == .pause)
+        #expect(!h.model.isStarting)
+    }
+
+    @Test func aRefusedChipLeavesTheWaitingTrackAlone() {
+        let h = Harness()
+        let clicked = MusicItem.track(Track(videoId: "s1", title: "T"))
+        h.model.play(clicked)
+        h.model.selectChip(QueueChip(title: "Chill", target: WatchTarget(playlistId: "RDX"), isSelected: false))
+        #expect(h.model.pendingItem == clicked)
+    }
+
     @Test func rateAllAnnouncesFullSuccess() async {
         let h = Harness(signedIn: true, rateVideo: { _, _ in })
         h.model.rateAll(.dislike) { RateAllList(ids: ["a", "b"]) }
@@ -1139,8 +1187,9 @@ struct ResumeOnStartTests {
     @Test func aLinkOpenedBeforeTheStartReplacesTheResume() async {
         var h = Harness()
         h.preferences.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 42)
+        h.player.isReady = false
         await h.start()
-        h.model.openLink(WatchTarget(videoId: "v", playlistId: "PL1"))
+        h.model.play(WatchTarget(videoId: "v", playlistId: "PL1"))
         #expect(h.player.sent == [.setVolume(1)])
         h.model.resumeLastSession()
         #expect(h.player.sent.last == .load(videoId: "v", playlistId: "PL1"))
@@ -1151,7 +1200,7 @@ struct ResumeOnStartTests {
         var h = Harness()
         await h.start()
         h.model.resumeLastSession()
-        h.model.openLink(WatchTarget(videoId: "v"))
+        h.model.play(WatchTarget(videoId: "v"))
         #expect(h.player.sent.last == .load(videoId: "v", playlistId: nil))
     }
 
@@ -1159,7 +1208,7 @@ struct ResumeOnStartTests {
         var h = Harness(resolve: { _ in "first" })
         await h.start()
         h.model.resumeLastSession()
-        h.model.openLink(WatchTarget(playlistId: "RD1"))
+        h.model.play(WatchTarget(playlistId: "RD1"))
         await h.settle()
         #expect(h.player.sent.last == .load(videoId: "first", playlistId: "RD1"))
     }
@@ -1401,5 +1450,118 @@ struct NowPlayingLikeStateTests {
         h.model.resetAccountState()
         h.player.song = song("a")
         #expect(h.model.likeRating == .indifferent)
+    }
+}
+
+/// #305: what the 20 s start limit does to a start that is not stuck.
+@MainActor
+struct StartLimitTests {
+    private let limit = Duration.milliseconds(200)
+
+    /// Whether the limit fired, watching well past it.
+    private func limitFires(_ h: Harness) async -> Bool {
+        await waitUntil(timeout: .seconds(1)) { h.toasts.message != nil }
+    }
+
+    /// DEFECT (BA E9): the page reports no song while an ad shows, so the start still counts as waiting.
+    @Test func aPreRollAdLongerThanTheLimitIsNotAFailedStart() async {
+        var h = Harness(pendingTimeout: limit)
+        await h.start()
+        h.player.song = song("old")
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.isAd = true
+        h.player.emit(.adChanged(true))
+        h.player.emit(.playbackChanged(isPaused: false, elapsed: 0))
+        await h.settle()
+        #expect(await limitFires(h) == false)
+        #expect(!h.player.sent.contains(.pause))
+    }
+
+    /// DEFECT, if the page confirms another id that is already current: the engine then emits no `songChanged`.
+    @Test func aPageThatAnswersWithTheCurrentTrackDoesNotGetItPaused() async {
+        var h = Harness(pendingTimeout: limit)
+        await h.start()
+        h.player.song = song("y")
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.emit(.playbackChanged(isPaused: false, elapsed: 0))
+        await h.settle()
+        #expect(await limitFires(h) == false)
+        #expect(!h.player.sent.contains(.pause))
+    }
+
+    @Test func aPageThatAnswersWithAnotherNewTrackEndsTheWait() async {
+        var h = Harness(pendingTimeout: limit)
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.emit(.songChanged(song("other")))
+        #expect(await waitUntil { !h.model.isStarting })
+        #expect(await limitFires(h) == false)
+    }
+
+    @Test func aCollectionStillFetchingAtTheLimitIsDroppedAndTheCurrentTrackKeepsPlaying() async {
+        var h = Harness(
+            resolve: { _ in
+                try await Task.sleep(for: .seconds(60))
+                return nil
+            }, pendingTimeout: limit)
+        await h.start()
+        h.player.song = song("old")
+        h.model.play(WatchTarget(playlistId: "RD1"))
+        #expect(await limitFires(h))
+        #expect(!h.model.isStarting)
+        #expect(!h.player.sent.contains(.pause))
+    }
+
+    @Test func aMediaKeyPlayWhileStartingNeitherCancelsNorRepeatsTheStart() {
+        let h = Harness()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.perform(.play)
+        #expect(h.model.isStarting)
+        #expect(h.player.sent.last == .load(videoId: "x", playlistId: "RDAMVMx"))
+    }
+
+    @Test func playAfterATimeoutWaitsAndCanTimeOutAgain() async {
+        let h = Harness(pendingTimeout: limit)
+        h.model.resumeLastSession()
+        h.player.isReady = false
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        #expect(await limitFires(h))
+        h.model.togglePlay()
+        #expect(h.model.isStarting)
+        #expect(await waitUntil { !h.model.isStarting })
+        #expect(h.player.sent.filter { $0 == .pause }.count == 2)
+    }
+
+    @Test func theLimitStillAppliesOnceTheAdIsOver() async {
+        var h = Harness(pendingTimeout: limit)
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.isAd = true
+        h.player.emit(.adChanged(true))
+        #expect(await limitFires(h) == false)
+        h.player.isAd = false
+        h.player.emit(.adChanged(false))
+        #expect(await limitFires(h))
+        #expect(!h.model.isStarting)
+    }
+
+    @Test func theLimitStartsOverWhenACollectionFetchBecomesALoad() async throws {
+        var h = Harness(
+            resolve: { _ in
+                try await Task.sleep(for: .milliseconds(600))
+                return "x"
+            }, pendingTimeout: .seconds(1))
+        await h.start()
+        h.model.play(WatchTarget(playlistId: "RD1"))
+        try await Task.sleep(for: .milliseconds(1300))
+        #expect(h.toasts.message == nil)
+        #expect(await waitUntil { h.toasts.message != nil })
+    }
+
+    @Test func aFetchThatFailsEndsTheWaitWithOneMessage() async {
+        let h = Harness(resolve: { _ in nil })
+        h.model.play(WatchTarget(playlistId: "RD1"))
+        #expect(await waitUntil { !h.model.isStarting })
+        #expect(h.toasts.message.map { String(localized: $0) } == String(localized: "Couldn't play this"))
     }
 }

@@ -242,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let link = urls.lazy.compactMap(Self.link).first else { return }
         switch link {
-        case .play(let target): nowPlaying.openLink(target)
+        case .play(let target): nowPlaying.play(target)
         case .openInBrowser(let url): NSWorkspace.shared.open(url)
         case .section, .route:
             links.pending = link
