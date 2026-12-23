@@ -392,8 +392,10 @@ struct SidebarModelTests {
         #expect(calls.all.count == 1)
     }
 
-    @Test(arguments: [true, false])
-    func redoQueuedBehindAnInFlightUndoIsSentOnlyIfTheIdentityIsUnchanged(resetWhileInFlight: Bool) async {
+    enum Reset: CaseIterable { case none, sidebar, toastsOnly }
+
+    @Test(arguments: Reset.allCases)
+    func redoQueuedBehindAnInFlightUndoIsSentOnlyIfTheIdentityIsUnchanged(reset: Reset) async {
         let calls = CallLog()
         let gate = RemovalGate()
         var loader = SidebarLoader.stub
@@ -413,10 +415,14 @@ struct SidebarModelTests {
         manager.undo()
         for _ in 0..<20 { await Task.yield() }
         manager.redo()
-        if resetWhileInFlight { model.reset() }
+        switch reset {
+        case .none: break
+        case .sidebar: model.reset()
+        case .toastsOnly: toasts.reset()
+        }
         await gate.open()
         for _ in 0..<20 { await Task.yield() }
-        #expect(calls.all.count == (resetWhileInFlight ? 2 : 3))
+        #expect(calls.all.count == (reset == .none ? 3 : 2))
     }
 
     @Test func addingNothingNewReportsAlreadyThere() async {
@@ -529,6 +535,48 @@ struct SidebarModelTests {
         model.reset()
         await gate.open()
         #expect(await lookup.value is CancellationError)
+    }
+
+    /// On an account change the toasts reset before the sidebar does. A change that ends in between belongs to the old account.
+    @Test(arguments: [false, true]) func changesFinishingAfterToastResetAreDiscarded(fails: Bool) async {
+        let toasts = ToastCenter()
+        let answer: @Sendable () async throws -> Void = {
+            await toasts.reset()
+            if fails { throw Failure() }
+        }
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VLPL1")] }
+        loader.create = { _ in try await answer(); return "NEW" }
+        loader.delete = { _ in try await answer() }
+        loader.isOwned = { _ in try await answer(); return false }
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        #expect(await model.create(NewPlaylistDraft()) == .discarded)
+        #expect(await model.resolveOwnership("VLPL1") is CancellationError)
+        #expect(model.ownership(of: "VLPL1") == nil)
+        #expect(await model.delete("VLPL1") == false)
+        #expect(toasts.message == nil)
+    }
+
+    /// A sign-out that fails resets the toasts but keeps the account, so its error must still show.
+    @Test func aRejectedChangeAfterAFailedSignOutStillReports() async {
+        let toasts = ToastCenter()
+        let reject: @Sendable () async throws -> Void = {
+            await toasts.reset()
+            throw InnerTubeError.unauthorized
+        }
+        var loader = SidebarLoader.stub
+        loader.playlists = { [playlist("VLPL1")] }
+        loader.create = { _ in try await reject(); return "NEW" }
+        loader.delete = { _ in try await reject() }
+        loader.isOwned = { _ in try await reject(); return false }
+        let model = makeModel(loader, toasts: toasts)
+        await model.load()
+        #expect(await model.create(NewPlaylistDraft()) == .failed)
+        #expect(await model.resolveOwnership("VLPL1") as? InnerTubeError == .unauthorized)
+        #expect(await model.delete("VLPL1") == false)
+        #expect(ids(model).contains("VLPL1"))
+        #expect(toasts.message != nil)
     }
 
     /// AC-12: a click while the hover lookup is in flight must learn how that lookup ended, or it shows the generic toast.
