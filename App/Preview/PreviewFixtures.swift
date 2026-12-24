@@ -429,11 +429,14 @@ enum PreviewFixtures {
 
     enum HistoryVariant { case loaded, empty, loading, failed }
 
-    /// The first song is in both days: the same video listened to twice must stay two rows.
+    /// The first song is in two days: the same video listened to twice must stay two rows.
+    /// The older days push the last song far below the window.
     static let historyDays = [
         HistoryDay(title: "Today", entries: songs.prefix(3).map { HistoryEntry(song: $0, feedbackToken: "tok-\($0.videoId)") }),
         HistoryDay(title: "Yesterday", entries: ([songs[0]] + songs.dropFirst(3).prefix(2)).map { HistoryEntry(song: $0, feedbackToken: nil) }),
-    ]
+    ] + (2...7).map { age in
+        HistoryDay(title: "\(age) days ago", entries: songs[1...6].map { HistoryEntry(song: $0, feedbackToken: nil) })
+    } + [HistoryDay(title: "Last week", entries: [HistoryEntry(song: songs[7], feedbackToken: nil)])]
 
     static func historyModel(_ variant: HistoryVariant) -> HistoryModel {
         let days = historyDays

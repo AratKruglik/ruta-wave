@@ -454,7 +454,10 @@ the chips and source come from `next` **[known]**.
 - **Save**: saves the whole queue as a new playlist (sheet as in §4.2) or adds
   it to an existing one. Guest: prompt.
 
-Show Current Track (⌘J) with no source page opens the player page on Up next.
+Show Current Track (⌘J) scrolls the visible list to the playing row when it
+lists it (album, playlist and podcast pages, Library Songs, History);
+otherwise it opens the playback source page, and with no source page, or
+already on it, the player page on Up next.
 
 ### 10.3. Lyrics tab
 Plain lyrics from YouTube with the source line ("Source: …") at the bottom;

@@ -181,6 +181,7 @@ struct ShellView<AccountPopover: View>: View {
                 .navigationDestination(for: Route.self) {
                     // Pushed pages are hosted outside the stack's modifiers, so they need the bar clearance of their own.
                     RouteScreen(route: $0)
+                        .environment(\.pageRoute, $0)
                         .selectionScope()
                         .cappedContentWidth(measuredFrom: detailFrame.width)
                         .barClearance(.bottom, playerBarClearance)

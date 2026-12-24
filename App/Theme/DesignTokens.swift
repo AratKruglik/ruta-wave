@@ -165,4 +165,6 @@ extension EnvironmentValues {
     @Entry var pageWidth = Metrics.defaultWindowWidth
     /// When a pushed page stops moving. Section roots appear in place and have none.
     @Entry var pushEnd: ContinuousClock.Instant?
+    /// The pushed page's own route; section roots have none.
+    @Entry var pageRoute: Route?
 }

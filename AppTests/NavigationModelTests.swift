@@ -15,6 +15,102 @@ struct NavigationModelTests {
         #expect(!model.isPlayerPagePresented)
     }
 
+    @Test func aCoveredPageKeepsItsRevealButNeverAnswersForThePageAboveIt() {
+        let model = NavigationModel()
+        var scrolls = 0
+        model.push(.history)
+        // A rebuilt stack shows the covered root while the path already holds the page above it.
+        model.setReveal(owner: UUID()) { scrolls += 1; return true }
+        model.showCurrentTrack(source: nil)
+        #expect(scrolls == 0)
+        #expect(model.isPlayerPagePresented)
+
+        let cover = UUID()
+        model.setReveal(owner: cover, page: .history) { false }
+        model.setPath([], for: model.selection)
+        model.clearReveal(owner: cover)
+        model.showCurrentTrack(source: nil)
+        #expect(scrolls == 1)
+    }
+
+    @Test func aReplacedPageKeepsItsReveal() {
+        let model = NavigationModel()
+        var scrolls = 0
+        model.push(.playlist(browseId: "VLPL1"))
+        model.setReveal(owner: UUID(), page: .playlist(browseId: "VLPL1")) { scrolls += 1; return true }
+        model.replaceLast(.playlist(browseId: "VLPL2"))
+        model.showCurrentTrack(source: nil)
+        #expect(scrolls == 1)
+    }
+
+    @Test func revealsStayWithTheirSectionAndStackPosition() {
+        let model = NavigationModel()
+        var answered: [String] = []
+        model.setReveal(owner: UUID()) { answered.append("home"); return true }
+        model.select(.library)
+        model.setReveal(owner: UUID()) { answered.append("library"); return true }
+        model.showCurrentTrack(source: nil)
+        model.select(.home)
+        model.showCurrentTrack(source: nil)
+
+        // The same page twice in one stack: the upper copy answers until it goes, then the lower one does.
+        let album = Route.album(browseId: "MPREb1")
+        let upper = UUID()
+        let middle = UUID()
+        model.push(album)
+        model.setReveal(owner: UUID(), page: album) { answered.append("lower"); return true }
+        model.push(.history)
+        model.setReveal(owner: middle, page: .history) { true }
+        model.push(album)
+        model.setReveal(owner: upper, page: album) { answered.append("upper"); return true }
+        model.clearReveal(owner: middle)
+        model.showCurrentTrack(source: nil)
+        model.setPath([album], for: model.selection)
+        model.clearReveal(owner: upper)
+        model.showCurrentTrack(source: nil)
+
+        #expect(answered == ["library", "home", "upper", "lower"])
+        #expect(!model.isPlayerPagePresented)
+    }
+
+    /// The sidebar's arrow keys replace the visible playlist, which can also sit lower in the same stack.
+    @Test func replacingAPageLeavesTheCoveredCopyOfItItsReveal() {
+        let model = NavigationModel()
+        let playlist = Route.playlist(browseId: "VLPL1")
+        var scrolls = 0
+        model.push(playlist)
+        model.setReveal(owner: UUID(), page: playlist) { scrolls += 1; return true }
+        model.push(.album(browseId: "MPREb1"))
+        model.push(playlist)
+        let top = UUID()
+        model.setReveal(owner: top, page: playlist) { false }
+        model.replaceLast(.playlist(browseId: "VLPL2"))
+        model.clearReveal(owner: top)
+        model.setPath([playlist], for: model.selection)
+        model.showCurrentTrack(source: playlist)
+        #expect(scrolls == 1)
+        #expect(!model.isPlayerPagePresented)
+    }
+
+    /// A rebuilt stack registers its pages top first.
+    @Test func aRebuiltStackStillKnowsWhichCopyIsOnTop() {
+        let model = NavigationModel()
+        let playlist = Route.playlist(browseId: "VLPL1")
+        var answered: [String] = []
+        model.push(playlist)
+        model.push(.album(browseId: "MPREb1"))
+        model.push(playlist)
+        let top = UUID()
+        model.setReveal(owner: top, page: playlist) { answered.append("top"); return true }
+        model.setReveal(owner: UUID(), page: playlist) { answered.append("lower"); return true }
+        model.showCurrentTrack(source: nil)
+        model.replaceLast(.playlist(browseId: "VLPL2"))
+        model.clearReveal(owner: top)
+        model.setPath([playlist], for: model.selection)
+        model.showCurrentTrack(source: nil)
+        #expect(answered == ["top", "lower"])
+    }
+
     @Test func showCurrentTrackOpensTheSourceAndScrollsOnceLoaded() {
         let model = NavigationModel()
         model.setReveal(owner: UUID()) { false }
