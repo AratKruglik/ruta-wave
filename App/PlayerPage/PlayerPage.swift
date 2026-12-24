@@ -118,7 +118,7 @@ struct PlayerPage: View {
                         if isHoveringArtwork {
                             ZStack {
                                 RoundedRectangle(cornerRadius: Metrics.radiusCover).fill(.scrim)
-                                Image(systemName: nowPlaying.player.isPaused ? "play.fill" : "pause.fill")
+                                Image(systemName: nowPlaying.showsPlay ? "play.fill" : "pause.fill")
                                     .font(.rwIcon(Metrics.iconPlay))
                                     .foregroundStyle(.white)
                             }
@@ -130,9 +130,9 @@ struct PlayerPage: View {
             .buttonStyle(IconButtonStyle(hover: .none))
             .modifier(LinkPointer())
             .onHover { isHoveringArtwork = $0 }
-            .help(nowPlaying.player.isPaused ? "Play" : "Pause")
+            .help(nowPlaying.showsPlay ? "Play" : "Pause")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityLabel(nowPlaying.player.isPaused ? "Play" : "Pause")
+            .accessibilityLabel(nowPlaying.showsPlay ? "Play" : "Pause")
         }
     }
 

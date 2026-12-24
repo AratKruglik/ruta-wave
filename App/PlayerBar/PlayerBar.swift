@@ -6,6 +6,8 @@ import SwiftUI
 extension EnvironmentValues {
     /// The `showDislikeButton` setting.
     @Entry var showsDislikeButton = true
+    /// The `resumeAfterCall` setting.
+    @Entry var resumesAfterCall = true
 }
 
 struct PlayerBar: View {
@@ -13,6 +15,7 @@ struct PlayerBar: View {
     @Environment(NavigationModel.self) private var navigation
     @Environment(\.requestSignIn) private var requestSignIn
     @Environment(\.showsDislikeButton) private var showsDislikeButton
+    @Environment(\.resumesAfterCall) private var resumesAfterCall
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popover: ItemPopover?
     @State private var showsVolumeSlider = false
@@ -24,6 +27,7 @@ struct PlayerBar: View {
 
     private var player: any PlayerPort { nowPlaying.player }
     private var pending: MusicItem? { nowPlaying.pendingItem }
+    private var canCancelHeldStart: Bool { nowPlaying.isStartHeld && resumesAfterCall }
 
     var body: some View {
         HStack(spacing: Metrics.space16) {
@@ -64,10 +68,10 @@ struct PlayerBar: View {
             BarIconButton(symbol: "backward.fill", size: Metrics.iconTransport - 8, label: "Previous", action: nowPlaying.previous)
             Button(action: nowPlaying.togglePlay) {
                 Group {
-                    if player.isBuffering || nowPlaying.isStarting {
+                    if nowPlaying.showsSpinner {
                         ProgressView().controlSize(.small)
                     } else {
-                        Label(player.isPaused ? "Play" : "Pause", systemImage: player.isPaused ? "play.fill" : "pause.fill")
+                        Label(nowPlaying.showsPlay ? "Play" : "Pause", systemImage: nowPlaying.showsPlay ? "play.fill" : "pause.fill")
                             .labelStyle(.iconOnly)
                             .font(.rwIcon(Metrics.iconPlay - 12))
                             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
@@ -78,8 +82,8 @@ struct PlayerBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .circle))
-            .help(nowPlaying.isStarting ? "Loading" : player.isPaused ? "Play" : "Pause")
-            .accessibilityLabel(nowPlaying.isStarting ? "Loading" : player.isPaused ? "Play" : "Pause")
+            .help(nowPlaying.isStarting && !nowPlaying.isStartHeld ? "Loading" : nowPlaying.showsPlay ? "Play" : "Pause")
+            .accessibilityLabel(nowPlaying.isStarting && !nowPlaying.isStartHeld ? "Loading" : nowPlaying.showsPlay ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
                 .disabled(player.isAd)
             if !isCompact {
@@ -165,21 +169,23 @@ struct PlayerBar: View {
     }
 
     private var ratings: some View {
+        // Like, Dislike and the menu act on the previous track while the bar shows the one that is starting.
         HStack(spacing: 0) {
             BarIconButton(
                 symbol: "hand.thumbsup", size: Metrics.iconBar,
                 label: "Like", isOn: nowPlaying.likeRating == .like, action: nowPlaying.toggleLike)
                 .guestPrompt(isPresented: promptBinding(.like), reason: "Sign in to like songs", onSignIn: requestSignIn.perform)
+                .disabled(pending != nil)
             if showsDislikeButton {
                 BarIconButton(
                     symbol: "hand.thumbsdown", size: Metrics.iconBar,
                     label: "Dislike", isOn: nowPlaying.likeRating == .dislike, action: nowPlaying.toggleDislike)
                     .guestPrompt(isPresented: promptBinding(.dislike), reason: "Sign in to dislike songs", onSignIn: requestSignIn.perform)
+                    .disabled(pending != nil)
             }
             moreMenu
+                .disabled(pending != nil && !canCancelHeldStart)
         }
-        // These act on the previous track while the bar shows the one that is starting.
-        .disabled(pending != nil)
     }
 
     private func promptBinding(_ prompt: NowPlayingModel.LikePrompt) -> Binding<Bool> {
@@ -190,17 +196,23 @@ struct PlayerBar: View {
 
     private var moreMenu: some View {
         Menu {
-            if let item = currentItem {
-                ItemMenu(item: item, place: .playerBar, popover: $popover)
-            }
-            Button("Open player page") { navigation.isPlayerPagePresented = true }
-            if isCompact {
-                Divider()
-                Button(action: nowPlaying.cycleRepeat) {
-                    Text("Repeat")
-                    repeatValue
+            if pending == nil {
+                if let item = currentItem {
+                    ItemMenu(item: item, place: .playerBar, popover: $popover)
                 }
-                Toggle("Shuffle", isOn: Binding(get: { player.isShuffled }, set: { _ in nowPlaying.toggleShuffle() }))
+                Button("Open player page") { navigation.isPlayerPagePresented = true }
+                if isCompact {
+                    Divider()
+                    Button(action: nowPlaying.cycleRepeat) {
+                        Text("Repeat")
+                        repeatValue
+                    }
+                    Toggle("Shuffle", isOn: Binding(get: { player.isShuffled }, set: { _ in nowPlaying.toggleShuffle() }))
+                }
+            }
+            if canCancelHeldStart {
+                if pending == nil { Divider() }
+                Button("Don't Play After the Call") { nowPlaying.perform(.pause) }
             }
         } label: {
             Image(systemName: "ellipsis")

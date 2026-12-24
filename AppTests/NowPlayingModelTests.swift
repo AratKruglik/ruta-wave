@@ -1512,6 +1512,111 @@ struct StartLimitTests {
         #expect(!h.player.sent.contains(.pause))
     }
 
+    @Test func aStartHeldByACallShowsPlayAndTheSpinnerReturnsAfterIt() {
+        let h = Harness()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.playback.callChanged(isInCall: true)
+        #expect(h.model.showsPlay)
+        #expect(!h.model.showsSpinner)
+        h.model.playback.callChanged(isInCall: false)
+        #expect(h.model.showsSpinner)
+    }
+
+    @Test func aPreRollAdThatOutlivesTheCallGetsTheLimitOnlyOnceItEnds() async {
+        var h = Harness(pendingTimeout: limit)
+        h.preferences.pauseDuringCalls = true
+        h.preferences.resumeAfterCall = true
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.isAd = true
+        h.player.emit(.adChanged(true))
+        await h.settle()
+        h.model.playback.callChanged(isInCall: true)
+        h.model.playback.callChanged(isInCall: false)
+        #expect(h.player.sent.last == .play)
+        #expect(await limitFires(h) == false)
+        h.player.isAd = false
+        h.player.emit(.adChanged(false))
+        #expect(await limitFires(h))
+    }
+
+    @Test func anAdThatEndsDuringTheCallStartsNoLimit() async {
+        var h = Harness(pendingTimeout: limit)
+        h.preferences.pauseDuringCalls = true
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.player.isAd = true
+        h.player.emit(.adChanged(true))
+        await h.settle()
+        h.model.playback.callChanged(isInCall: true)
+        h.player.isAd = false
+        h.player.emit(.adChanged(false))
+        #expect(await limitFires(h) == false)
+        #expect(h.model.isStartHeld)
+    }
+
+    @Test func aHeldTrackConfirmedDuringTheCallGivesUpItsPendingTitleAndStaysHeld() async {
+        var h = Harness()
+        h.preferences.pauseDuringCalls = true
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.playback.callChanged(isInCall: true)
+        h.player.isPaused = true
+        h.player.song = song("x")
+        h.player.emit(.songChanged(song("x")))
+        #expect(await waitUntil { !h.model.isStarting })
+        #expect(h.model.pendingItem == nil)
+        #expect(h.model.isStartHeld)
+    }
+
+    @Test(arguments: [false, true])
+    func pausingOrSwitchingTheFeatureOffDropsAHeldStart(featureOff: Bool) {
+        let h = Harness()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.playback.callChanged(isInCall: true)
+        if featureOff {
+            h.preferences.pauseDuringCalls = false
+            h.model.playback.cancelCallResume()
+        } else {
+            h.model.perform(.pause)
+        }
+        #expect(!h.model.isStarting)
+        #expect(!h.model.isStartHeld)
+        h.model.playback.callChanged(isInCall: false)
+        #expect(!h.player.sent.contains(.play))
+    }
+
+    @Test func anAccountChangeClearsAHeldStartFromTheBar() {
+        let h = Harness()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.playback.callChanged(isInCall: true)
+        h.model.resetAccountState()
+        #expect(!h.model.isStartHeld)
+        #expect(!h.model.isStarting)
+        #expect(h.model.pendingItem == nil)
+        h.model.playback.callChanged(isInCall: false)
+        #expect(!h.player.sent.contains(.play))
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAHeldStartStartsNothingAfterTheCall(confirmed: Bool) async {
+        var h = Harness()
+        await h.start()
+        h.model.play(.track(Track(videoId: "x", title: "T")))
+        h.model.playback.callChanged(isInCall: true)
+        if confirmed {
+            h.player.song = song("x")
+            h.player.emit(.songChanged(song("x")))
+            await h.settle()
+        }
+        #expect(h.model.isStartHeld)
+        h.model.perform(.pause)
+        #expect(!h.model.isStartHeld)
+        #expect(!h.model.isStarting)
+        h.model.playback.callChanged(isInCall: false)
+        #expect(!h.player.sent.contains(.play))
+    }
+
     @Test func aMediaKeyPlayWhileStartingNeitherCancelsNorRepeatsTheStart() {
         let h = Harness()
         h.model.play(.track(Track(videoId: "x", title: "T")))

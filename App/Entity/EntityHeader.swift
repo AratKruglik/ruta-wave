@@ -271,7 +271,7 @@ struct EntityHeader: View {
         }
         return pageItem.map(nowPlaying.isPlaying) ?? false
     }
-    private var showsPause: Bool { isCurrentPage && !nowPlaying.player.isPaused }
+    private var showsPause: Bool { isCurrentPage && !nowPlaying.showsPlay }
 
     @ViewBuilder private var moreMenu: some View {
         if let item = pageItem {

@@ -57,6 +57,8 @@ final class NowPlayingModel {
     private(set) var pendingItem: MusicItem?
     /// A start is waiting for the player; `pendingItem` is nil when the request carried no title.
     private(set) var isStarting = false
+    /// A call is holding the start back; mirrors the service, which is not observable.
+    private(set) var isStartHeld = false
     /// The rating the clicked row showed, until the player reports its own for that track (#285).
     private(set) var startingRating: (videoId: VideoID, rating: Rating)?
 
@@ -105,9 +107,10 @@ final class NowPlayingModel {
         self.client = client
         playback.onNotice = { [weak self] in self?.show($0) }
         playback.onLoad = { [weak self] in
-            guard let self, isStarting else { return }
+            guard let self, isStarting, !isStartHeld else { return }
             startLimit()
         }
+        playback.onStartHeldChanged = { [weak self] in self?.startHeldChanged($0) }
         library.onNotice = { [weak self] in self?.show($0) }
     }
 
@@ -134,7 +137,7 @@ final class NowPlayingModel {
             details = nil
             detailsFailed = false
             startingRating = nil
-        case .adChanged(false) where isStarting:
+        case .adChanged(false) where isStarting && !isStartHeld:
             startLimit()
         case .error(.unavailable):
             toasts.show("This track is unavailable")
@@ -192,6 +195,9 @@ final class NowPlayingModel {
 
     func perform(_ command: PlayerCommand) {
         switch command {
+        // Explicit: a toggle would cancel the held start, or pause a page that briefly started by itself.
+        case .play where isStartHeld, .togglePlay where isStartHeld:
+            playback.perform(.play)
         case .play where isStarting:
             break
         case .pause where isStarting, .togglePlay where isStarting:
@@ -259,7 +265,23 @@ final class NowPlayingModel {
         playback.shuffle(item)
     }
 
-    func isPending(_ item: MusicItem) -> Bool { pendingItem == item }
+    func isPending(_ item: MusicItem) -> Bool { !isStartHeld && pendingItem == item }
+
+    var showsSpinner: Bool { !isStartHeld && (player.isBuffering || isStarting) }
+    /// `isPaused` can still be the earlier track's just after a held load.
+    var showsPlay: Bool { isStartHeld || player.isPaused }
+
+    private func startHeldChanged(_ held: Bool) {
+        guard held != isStartHeld else { return }
+        isStartHeld = held
+        if held {
+            pendingExpiry?.cancel()
+        } else if !playback.isStartWaiting {
+            clearPending()
+        } else if isStarting {
+            startLimit()
+        }
+    }
 
     private func markPending(_ item: MusicItem?) {
         pendingItem = item

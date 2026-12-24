@@ -4666,6 +4666,16 @@
         }
       }
     },
+    "Don't Play After the Call" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вмикати після дзвінка"
+          }
+        }
+      }
+    },
     "Calls in these apps, including calls in a browser, are ignored too." : {
       "localizations" : {
         "uk" : {

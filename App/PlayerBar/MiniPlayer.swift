@@ -60,10 +60,10 @@ struct MiniPlayerView: View {
                 .disabled(!hasSong)
             Button(action: nowPlaying.togglePlay) {
                 Group {
-                    if player.isBuffering || nowPlaying.isStarting {
+                    if nowPlaying.showsSpinner {
                         ProgressView().controlSize(.small)
                     } else {
-                        Label(player.isPaused ? "Play" : "Pause", systemImage: player.isPaused ? "play.fill" : "pause.fill")
+                        Label(nowPlaying.showsPlay ? "Play" : "Pause", systemImage: nowPlaying.showsPlay ? "play.fill" : "pause.fill")
                             .labelStyle(.iconOnly)
                             .font(.rwIcon(Metrics.iconPlay - 12))
                             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
@@ -74,9 +74,9 @@ struct MiniPlayerView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconButtonStyle(hover: .circle))
-            .disabled(!hasSong)
-            .help(player.isPaused ? "Play" : "Pause")
-            .accessibilityLabel(player.isPaused ? "Play" : "Pause")
+            .disabled(!hasSong && !nowPlaying.isStartHeld)
+            .help(nowPlaying.showsPlay ? "Play" : "Pause")
+            .accessibilityLabel(nowPlaying.showsPlay ? "Play" : "Pause")
             BarIconButton(symbol: "forward.fill", size: Metrics.iconTransport - 8, label: "Next", action: nowPlaying.next)
                 .disabled(!hasSong || player.isAd)
             BarIconButton(

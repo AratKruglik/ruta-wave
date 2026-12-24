@@ -63,7 +63,7 @@ final class StatusMenu: NSObject {
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: player.isPaused ? "Play" : "Pause"), #selector(togglePlay), isEnabled: hasSong))
+        menu.addItem(item(String(localized: nowPlaying.showsPlay ? "Play" : "Pause"), #selector(togglePlay), isEnabled: hasSong))
         menu.addItem(item(String(localized: "Previous"), #selector(previous), isEnabled: hasSong))
         menu.addItem(item(String(localized: "Next"), #selector(next), isEnabled: hasSong))
         return menu
