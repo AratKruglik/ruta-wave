@@ -65,6 +65,7 @@ final class EntityModel {
     @ObservationIgnored private let loader: EntityLoader
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let toasts: ToastCenter
+    @ObservationIgnored private let library: LibraryService?
     @ObservationIgnored private let onLibraryChange: @MainActor (LibraryChange) -> Void
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var lastLoadFailed = false
@@ -83,13 +84,15 @@ final class EntityModel {
 
     init(
         kind: Kind, loader: EntityLoader, isSignedIn: @escaping @MainActor () -> Bool, toasts: ToastCenter,
-        onLibraryChange: @escaping @MainActor (LibraryChange) -> Void = { _ in }
+        library: LibraryService? = nil, onLibraryChange: @escaping @MainActor (LibraryChange) -> Void = { _ in }
     ) {
         self.kind = kind
         self.loader = loader
         self.isSignedIn = isSignedIn
         self.toasts = toasts
+        self.library = library
         self.onLibraryChange = onLibraryChange
+        if isLikedMusic { library?.onRated = { [weak self] in self?.rated($0) } }
     }
 
     var loadKey: LoadKey { LoadKey(kind: kind, attempt: attempt, isReady: isReady) }
@@ -261,6 +264,52 @@ final class EntityModel {
                 guard generation == captured else { return }
                 toasts.showFailure("Couldn't add to the playlist", error)
             }
+        }
+    }
+
+    // MARK: Liked music
+
+    var isLikedMusic: Bool { kind == .playlist(browseId: Route.likedMusicBrowseId) }
+
+    /// A song unliked in this session stays in `state`, so it returns to its place when the like does.
+    private func isHidden(_ videoId: VideoID) -> Bool {
+        guard isLikedMusic, let rating = library?.rowRatings[videoId] else { return false }
+        return rating != .like
+    }
+
+    var visibleState: State {
+        guard isLikedMusic, case .loaded(var content) = state else { return state }
+        content.tracks.removeAll { isHidden($0.videoId) }
+        return .loaded(content)
+    }
+
+    /// The server's "117 songs • 7+ hours" minus the hidden rows; nil when the count in it cannot be read.
+    func secondSubtitle(_ header: PageHeader) -> String? {
+        guard case .loaded(let content) = state, let subtitle = header.secondSubtitle else { return header.secondSubtitle }
+        let hidden = content.tracks.count { isHidden($0.videoId) }
+        guard hidden > 0 else { return subtitle }
+        var parts = subtitle.components(separatedBy: " • ")
+        guard let match = parts[0].wholeMatch(of: /(\d{1,3}(?:[,. \u{00A0}\u{202F}]\d{3})+|\d+)[ \u{00A0}]\p{L}+/),
+              let count = Int(match.1.filter(\.isNumber)) else { return nil }
+        parts[0] = String(localized: "\(count - hidden) songs")
+        return parts.joined(separator: " • ")
+    }
+
+    private func rated(_ change: RatingChange) {
+        guard !isRetired, isOnScreen, change.previous == nil || change.previous == .like,
+              case .loaded(let content) = state, content.tracks.contains(where: { $0.videoId == change.videoId }),
+              isHidden(change.videoId), library?.rowRatings[change.videoId] == change.rating else { return }
+        toasts.show(
+            "Removed from Liked music", undoName: "Remove from Liked Music", owner: self,
+            undo: rateStep(change.videoId, .like, inverse: change.rating))
+    }
+
+    /// Silent: an announced redo would add a second entry and wipe the redo stack.
+    private func rateStep(_ videoId: VideoID, _ rating: Rating, inverse: Rating) -> UndoStep {
+        UndoStep { [weak self] in
+            guard let self, !isRetired, isSignedIn(), let library else { return nil }
+            library.rate(videoId: videoId, rating, announces: false)
+            return rateStep(videoId, inverse, inverse: rating)
         }
     }
 
@@ -523,7 +572,7 @@ final class EntityModel {
         if case .album(let album) = content.entity {
             return RateAllList(ids: album.tracks.map(\.track.videoId), isComplete: isComplete)
         }
-        return RateAllList(ids: content.tracks.map(\.videoId), isComplete: isComplete)
+        return RateAllList(ids: content.tracks.map(\.videoId).filter { !isHidden($0) }, isComplete: isComplete)
     }
 
     // MARK: Derived

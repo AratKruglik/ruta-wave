@@ -126,7 +126,7 @@ struct EntityHeader: View {
                     if header.isExplicit { ExplicitBadge() }
                 }
                 owners
-                ForEach([header.subtitle, header.secondSubtitle].compactMap { $0 }, id: \.self) { line in
+                ForEach([header.subtitle, model.secondSubtitle(header)].compactMap { $0 }, id: \.self) { line in
                     Text(line)
                         .font(.rwBody)
                         .foregroundStyle(.textSecondary)

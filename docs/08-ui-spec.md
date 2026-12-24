@@ -333,6 +333,10 @@ The action row ends with a "Filter" field (same rules as Library, §7); Play and
 - Own playlist editing (Edit): rename, description, privacy, cover is not
   editable; drag rows to reorder; ⌫ removes selected rows. Each change is a
   `browse/edit_playlist` action **[known]** with Undo in a toast.
+- Liked music: a song that loses its like (👍 or 👎 anywhere, or Dislike all)
+  leaves the list at once and the header's song count follows. It returns to its
+  place when the request fails, on Undo or when it is liked again; songs liked
+  elsewhere are not added to the open list. Dislike all offers no Undo.
 
 **States:** loading → skeleton header + 8 rows; private / deleted playlist →
 "This playlist isn't available" with **Back**; partial list error → the loaded
@@ -577,7 +581,8 @@ account. Behaviour of the existing pieces is 1.1–1.3; moving them into the pop
 
 ### 14.2. Toasts
 Short confirmations of mutating actions with **Undo** where the action can be
-reverted (queue changes, playlist edits, history removal, library changes).
+reverted (queue changes, playlist edits, history removal, library changes,
+removing a like in Liked music).
 One at a time; a new one replaces the old.
 
 ### 14.3. Keyboard map **[decision]**

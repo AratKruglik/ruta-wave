@@ -1,5 +1,6 @@
 import AppSettings
 import Catalog
+import Library
 import Observation
 import SharedKernel
 
@@ -31,6 +32,7 @@ final class BrowseStore {
     /// The session's channel, read when the identity's models are made; `nil` is the personal profile.
     @ObservationIgnored private let pageId: @MainActor () -> String?
     @ObservationIgnored private let preferences: Preferences
+    @ObservationIgnored private let ratings: LibraryService?
     // shortcut: route models are kept for the whole identity; prune by live paths if memory shows up in Instruments.
     @ObservationIgnored private var routeModels: [Route: BrowseModel] = [:]
     @ObservationIgnored private var searchModels: [Route: SearchModel] = [:]
@@ -40,7 +42,7 @@ final class BrowseStore {
     init(
         loader: BrowseLoader, searchLoader: SearchLoader, entityLoader: EntityLoader, libraryLoader: LibraryLoader,
         toasts: ToastCenter, isSignedIn: @escaping @MainActor () -> Bool, pageId: @escaping @MainActor () -> String?,
-        preferences: Preferences = Preferences()
+        preferences: Preferences = Preferences(), library: LibraryService? = nil
     ) {
         self.loader = loader
         self.searchLoader = searchLoader
@@ -50,9 +52,10 @@ final class BrowseStore {
         self.isSignedIn = isSignedIn
         self.pageId = pageId
         self.preferences = preferences
+        ratings = library
         home = BrowseModel(source: .home(chipParams: nil), loader: loader, preferences: preferences)
         explore = BrowseModel(source: .browse(.explore), loader: loader, preferences: preferences)
-        library = LibraryModel(loader: libraryLoader, preferences: preferences)
+        self.library = LibraryModel(loader: libraryLoader, preferences: preferences)
         history = HistoryModel(loader: libraryLoader, toasts: toasts, pageId: pageId())
         podcasts = PodcastsModel(loader: libraryLoader)
     }
@@ -163,7 +166,7 @@ final class BrowseStore {
         default: return nil
         }
         let model = EntityModel(
-            kind: kind, loader: entityLoader, isSignedIn: isSignedIn, toasts: toasts,
+            kind: kind, loader: entityLoader, isSignedIn: isSignedIn, toasts: toasts, library: ratings,
             onLibraryChange: { [weak self] change in self?.apply(change) })
         model.isReady = isReady
         entityModels[route] = model

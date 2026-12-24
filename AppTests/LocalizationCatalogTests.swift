@@ -46,13 +46,20 @@ struct LocalizationCatalogTests {
             Set(((container?["variations"] as? [String: Any])?["plural"] as? [String: Any])?.keys.map { $0 } ?? [])
         }
         func uk(_ key: String) -> [String: Any]? { (strings[key]?["localizations"] as? [String: Any])?["uk"] as? [String: Any] }
-        for key in ["%lld selected", "Removed %lld songs", "Removed %lld from history", "Liked %lld songs", "Disliked %lld songs", "Titles can be up to %lld characters."] {
+        for key in ["%lld selected", "Removed %lld songs", "Removed %lld from history", "Liked %lld songs", "Disliked %lld songs", "Titles can be up to %lld characters.", "%lld songs"] {
             #expect(pluralForms(uk(key)) == forms, "Missing uk plural forms: \(key)")
         }
         for key in ["Liked %lld of %lld songs", "Disliked %lld of %lld songs"] {
             let total = ((uk(key)?["substitutions"] as? [String: Any])?["total"]) as? [String: Any]
             #expect(pluralForms(total) == forms, "Missing uk plural forms: \(key)")
         }
+    }
+
+    @Test func theSongCountHasEnglishSingularAndPlural() {
+        let english = (catalog()["%lld songs"]?["localizations"] as? [String: Any])?["en"] as? [String: Any]
+        let plural = (english?["variations"] as? [String: Any])?["plural"] as? [String: [String: Any]]
+        #expect((plural?["one"]?["stringUnit"] as? [String: Any])?["value"] as? String == "%lld song")
+        #expect((plural?["other"]?["stringUnit"] as? [String: Any])?["value"] as? String == "%lld songs")
     }
 
     @Test func retiredWordmarkKeysAreGone() {

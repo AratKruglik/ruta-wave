@@ -1049,6 +1049,58 @@
         }
       }
     },
+    "%lld songs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld пісня"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld пісні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld пісень"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld пісні"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A to Z" : {
       "localizations" : {
         "uk" : {
@@ -3151,6 +3203,16 @@
         }
       }
     },
+    "Remove from Liked Music" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалення з вподобаної музики"
+          }
+        }
+      }
+    },
     "Remove from playlist" : {
       "localizations" : {
         "uk" : {
@@ -3289,6 +3351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалено з історії"
+          }
+        }
+      }
+    },
+    "Removed from Liked music" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено з вподобаної музики"
           }
         }
       }

@@ -1670,3 +1670,34 @@ struct StartLimitTests {
         #expect(h.toasts.message.map { String(localized: $0) } == String(localized: "Couldn't play this"))
     }
 }
+
+@MainActor
+struct LikedMusicPlayerRatingTests {
+    @Test(arguments: [true, false])
+    func thePlayerBarAndARowRemoveTheSameRowWithoutTouchingPlayback(fromPlayerBar: Bool) async {
+        let h = Harness(signedIn: true, client: InnerTubeClient.sessionless(), rateVideo: { _, _ in })
+        h.player.song = song("b")
+        h.player.like = .like
+        var loader = EntityLoader.stub
+        let tracks = ["a", "b", "c"].map { Track(videoId: VideoID(stringLiteral: $0), title: $0) }
+        loader.playlist = { _ in
+            PlaylistPage(
+                header: PageHeader(title: "Liked music"), tracks: Page(items: tracks, continuation: nil),
+                sectionsContinuation: nil, isOwned: false)
+        }
+        let page = EntityModel(
+            kind: .playlist(browseId: Route.likedMusicBrowseId), loader: loader, isSignedIn: { true }, toasts: h.toasts,
+            library: h.model.library)
+        await page.load()
+        #expect(h.model.likeRating == .like)
+
+        if fromPlayerBar { h.model.toggleLike() } else { h.model.rate(videoId: "b", .indifferent) }
+
+        guard case .loaded(let content) = page.visibleState else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(content.tracks.map(\.videoId.rawValue) == ["a", "c"])
+        #expect(h.player.sent.isEmpty)
+    }
+}
