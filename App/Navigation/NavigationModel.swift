@@ -29,7 +29,10 @@ final class NavigationModel {
     private(set) var filterOwner: UUID?
     /// Set when "Show current track" opened the playback source; the page scrolls to the playing row once it lists it.
     private(set) var isRevealPending = false
-    @ObservationIgnored private var reveal: (owner: UUID, scroll: @MainActor () -> Bool)?
+    /// Ordered by `position`, the page's index in its stack (-1 for a root).
+    /// A page covered by a pushed one gets no second `onAppear` after Back, so its registration has to outlive the cover.
+    /// The page names itself: a rebuilt stack shows covered pages too, when the current path is not theirs.
+    @ObservationIgnored private var reveals: [(owner: UUID, section: SidebarSection, page: Route?, position: Int, scroll: @MainActor () -> Bool)] = []
     private struct Location: Equatable {
         var section: SidebarSection
         var path: [Route]
@@ -140,18 +143,32 @@ final class NavigationModel {
             push(route)
             return
         }
+        // A page reused for the new route gets no second `onAppear`.
+        let replaced = current[current.count - 1]
+        if let index = reveals.lastIndex(where: {
+            $0.section == selection && $0.page == replaced && $0.position == current.count - 1
+        }) {
+            reveals[index].page = route
+        }
         current[current.count - 1] = route
         paths[selection] = current
         forwardLocations = []
     }
 
-    /// The visible page's way to scroll to the playing row; `scroll` returns false when the page does not list it.
-    func setReveal(owner: UUID, scroll: @escaping @MainActor () -> Bool) {
-        reveal = (owner, scroll)
+    /// A page's way to scroll to the playing row; `scroll` returns false when the page does not list it.
+    /// `page` is the route the page was pushed with, nil for a section root.
+    func setReveal(owner: UUID, page: Route? = nil, scroll: @escaping @MainActor () -> Bool) {
+        clearReveal(owner: owner)
+        // A rebuilt stack appears top first, so the order of calls says nothing about the order of pages.
+        let copies = path(for: selection).indices.filter { path(for: selection)[$0] == page }
+        let taken = reveals.filter { $0.section == selection && $0.page == page }.map(\.position)
+        let position = copies.last { !taken.contains($0) } ?? copies.last ?? -1
+        let index = reveals.firstIndex { $0.section == selection && $0.position > position } ?? reveals.endIndex
+        reveals.insert((owner, selection, page, position, scroll), at: index)
     }
 
     func clearReveal(owner: UUID) {
-        if reveal?.owner == owner { reveal = nil }
+        reveals.removeAll { $0.owner == owner }
     }
 
     func revealDone() {
@@ -162,7 +179,7 @@ final class NavigationModel {
     /// loaded; with no source page, the player page opens.
     func showCurrentTrack(source: Route?) {
         isPlayerPagePresented = false
-        if reveal?.scroll() == true { return }
+        if reveals.last(where: { $0.section == selection && $0.page == path(for: selection).last })?.scroll() == true { return }
         if let source, path(for: selection).last != source {
             push(source)
             isRevealPending = true

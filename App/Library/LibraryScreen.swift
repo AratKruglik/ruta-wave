@@ -7,10 +7,13 @@ struct LibraryScreen: View {
 
     @Environment(NavigationModel.self) private var navigation
     @Environment(NowPlayingModel.self) private var nowPlaying
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageRoute) private var pageRoute
     @Environment(\.pageWidth) private var width
     @State private var selection = TrackSelection()
     @State private var filter = ""
     @State private var loadsAllOwner = UUID()
+    @State private var revealOwner = UUID()
 
     private var rule: ListFilter { ListFilter(filter) }
     private var isFilterLoading: Bool {
@@ -135,6 +138,8 @@ struct LibraryScreen: View {
                     }
                     .padding(.bottom, padding)
                 }
+                .onAppear { navigation.setReveal(owner: revealOwner, page: pageRoute) { scrollToCurrent(proxy) } }
+                .onDisappear { navigation.clearReveal(owner: revealOwner) }
             }
         }
     }
@@ -166,7 +171,7 @@ struct LibraryScreen: View {
     @ViewBuilder
     private func loaded(_ content: LibraryModel.Content, proxy: ScrollViewProxy) -> some View {
         let rule = rule
-        let items = rule.isActive ? content.items.filter { rule.matches($0) } : content.items
+        let items = shownItems(content)
         let isLiked = content.likedMusic.map { !rule.isActive || rule.matches(.playlist($0)) } ?? false
         if rule.isActive, items.isEmpty, !isLiked, content.paging == .done || content.paging == .failed {
             ContentUnavailableView.search(text: filter)
@@ -185,7 +190,7 @@ struct LibraryScreen: View {
                 }
                 if content.kind == .albums, content.items.isEmpty { hint("Albums you save appear here") }
             case .songs:
-                let songs = items.compactMap { if case .track(let song) = $0 { song } else { nil } }
+                let songs = songs(in: items)
                 let order = songs.map(\.rowKey)
                 if !content.items.isEmpty { songActions }
                 LazyVStack(spacing: 0) {
@@ -217,6 +222,25 @@ struct LibraryScreen: View {
                 }
             }
         }
+    }
+
+    private func shownItems(_ content: LibraryModel.Content) -> [MusicItem] {
+        let rule = rule
+        return rule.isActive ? content.items.filter { rule.matches($0) } : content.items
+    }
+
+    private func songs(in items: [MusicItem]) -> [Track] {
+        items.compactMap { if case .track(let song) = $0 { song } else { nil } }
+    }
+
+    private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
+        guard case .loaded(let content) = model.state, content.kind == .songs else { return false }
+        let songs = songs(in: shownItems(content))
+        guard let index = nowPlaying.currentRow(in: songs) else { return false }
+        withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
+            proxy.scrollTo(TrackRowID(key: songs[index].rowKey), anchor: .center)
+        }
+        return true
     }
 
     private var songActions: some View {

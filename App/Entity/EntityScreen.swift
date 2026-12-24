@@ -9,6 +9,7 @@ struct EntityScreen: View {
     @Environment(NowPlayingModel.self) private var nowPlaying
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageRoute) private var pageRoute
     @Environment(\.pageWidth) private var width
     @Environment(\.pushEnd) private var pushEnd
     @State private var selection = TrackSelection()
@@ -80,7 +81,7 @@ struct EntityScreen: View {
                     scrollTo: { key in
                         if let index = trackRowIndex(of: key, in: content) { proxy.scrollTo(rowAnchor(index, in: content)) }
                     })
-                .onAppear { navigation.setReveal(owner: revealOwner) { scrollToCurrent(proxy) } }
+                .onAppear { navigation.setReveal(owner: revealOwner, page: pageRoute) { scrollToCurrent(proxy) } }
                 .onDisappear { navigation.clearReveal(owner: revealOwner) }
                 .onAppear { model.loadsAll = rule.isActive }
                 .onChange(of: rule.isActive) { _, isActive in model.loadsAll = isActive }
