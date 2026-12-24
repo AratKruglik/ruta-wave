@@ -25,6 +25,18 @@ public struct RateAllList: Equatable, Sendable {
     }
 }
 
+public struct RatingChange: Equatable, Sendable {
+    public let videoId: VideoID
+    public let previous: Rating?
+    public let rating: Rating
+
+    public init(videoId: VideoID, previous: Rating?, rating: Rating) {
+        self.videoId = videoId
+        self.previous = previous
+        self.rating = rating
+    }
+}
+
 /// Track ratings set in this session, shown on rows until the pages that carry them reload.
 @MainActor @Observable
 public final class LibraryService {
@@ -32,12 +44,18 @@ public final class LibraryService {
 
     public private(set) var rowRatings: [VideoID: Rating] = [:]
     @ObservationIgnored public var onNotice: @MainActor (LibraryNotice) -> Void = { _ in }
+    @ObservationIgnored public var onRated: @MainActor (RatingChange) -> Void = { _ in }
 
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let rateVideo: @MainActor (VideoID, Rating) async throws -> Void
     @ObservationIgnored private let pageId: @MainActor () -> String?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var bulk: Task<Void, Never>?
+    @ObservationIgnored private var actions = 0
+    /// The newest single rating still waiting for its answer; `previous` is the rating before the burst of clicks.
+    @ObservationIgnored private var pending: [VideoID: (action: Int, previous: Rating?)] = [:]
+    /// The newest action the server accepted, by click order, not by answer order.
+    @ObservationIgnored private var confirmed: [VideoID: (action: Int, rating: Rating)] = [:]
 
     /// `pageId` is the channel the session acts as, `nil` the personal profile.
     public init(
@@ -49,23 +67,38 @@ public final class LibraryService {
         rateVideo = rate
     }
 
-    /// Optimistic; a failure restores the previous rating unless the account changed meanwhile.
-    public func rate(videoId: VideoID, _ rating: Rating) {
+    /// Optimistic. Only the newest action for a song reports or rolls back, to the last rating the server accepted.
+    public func rate(videoId: VideoID, _ rating: Rating, announces: Bool = true) {
         guard isSignedIn() else { return }
-        let previous = rowRatings[videoId]
         let captured = generation
         let owner = pageId()
+        actions += 1
+        let action = actions
+        let previous = if let burst = pending[videoId] { burst.previous } else { rowRatings[videoId] }
+        pending[videoId] = (action, previous)
         rowRatings[videoId] = rating
         Task { [weak self] in
             guard self?.pageId() == owner else { return }
             do {
                 try await self?.rateVideo(videoId, rating)
-            } catch {
                 guard let self, generation == captured, pageId() == owner else { return }
-                rowRatings[videoId] = previous
+                let isNewest = pending[videoId]?.action == action
+                confirm(videoId, rating, action: action)
+                if isNewest, announces { onRated(RatingChange(videoId: videoId, previous: previous, rating: rating)) }
+            } catch {
+                guard let self, generation == captured, pageId() == owner, pending[videoId]?.action == action else { return }
+                pending[videoId] = nil
+                rowRatings[videoId] = confirmed[videoId]?.rating
                 if error.remoteFailure != .sessionEnded { onNotice(.ratingFailed) }
             }
         }
+    }
+
+    private func confirm(_ videoId: VideoID, _ rating: Rating, action: Int) {
+        if action > confirmed[videoId]?.action ?? 0 { confirmed[videoId] = (action, rating) }
+        guard action >= pending[videoId]?.action ?? 0 else { return }
+        pending[videoId] = nil
+        rowRatings[videoId] = confirmed[videoId]?.rating
     }
 
     /// Sequential on purpose: the service rate-limits bursts. A new run replaces the previous one and waits for its
@@ -99,10 +132,12 @@ public final class LibraryService {
         var done = 0
         var isRateLimited = false
         loop: for videoId in ids.prefix(Self.maxRateAllBatch) {
+            actions += 1
+            let action = actions
             do {
                 try await rateVideo(videoId, rating)
                 guard isRunLive(as: owner) else { return }
-                rowRatings[videoId] = rating
+                confirm(videoId, rating, action: action)
                 done += 1
             } catch {
                 guard isRunLive(as: owner) else { return }
@@ -128,6 +163,8 @@ public final class LibraryService {
     /// Called when the content identity changes: ratings and pending rating loops belong to the old account.
     public func reset() {
         rowRatings = [:]
+        pending = [:]
+        confirmed = [:]
         generation += 1
         bulk?.cancel()
     }

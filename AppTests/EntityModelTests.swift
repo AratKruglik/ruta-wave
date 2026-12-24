@@ -1281,3 +1281,468 @@ private final class Changes {
         #expect(calls.all == ["t1"])
     }
 }
+
+/// Each rating request waits until the test answers it.
+@MainActor
+private final class Ratings {
+    private(set) var sent: [String] = []
+    private(set) var notices: [LibraryNotice] = []
+    private var held: [CheckedContinuation<(any Error)?, Never>] = []
+    private(set) lazy var library: LibraryService = {
+        let library = LibraryService(isSignedIn: { true }) { id, rating in
+            self.sent.append("\(id.rawValue) \(rating)")
+            if let error = await withCheckedContinuation({ self.held.append($0) }) { throw error }
+        }
+        library.onNotice = { self.notices.append($0) }
+        return library
+    }()
+
+    func waitFor(_ requests: Int) async {
+        #expect(await waitUntil { held.count >= requests })
+    }
+
+    func answer(_ request: Int, _ error: (any Error)? = nil) async {
+        await waitFor(request + 1)
+        guard held.indices.contains(request) else { return }
+        held[request].resume(returning: error)
+        for _ in 0..<50 { await Task.yield() }
+    }
+}
+
+@MainActor
+private func likedPage(_ ids: [String], count: String, next: String?) -> PlaylistPage {
+    PlaylistPage(
+        header: PageHeader(title: "Liked music", secondSubtitle: count), tracks: Page(items: ids.map(song), continuation: next),
+        sectionsContinuation: nil, isOwned: false)
+}
+
+@MainActor
+private struct LikedMusic {
+    let ratings = Ratings()
+    let toasts = ToastCenter()
+    let manager = UndoManager()
+    let model: EntityModel
+
+    init(
+        _ ids: [String] = ["a", "b", "c"], count: String = "117 songs • 7+ hours", next: String? = nil,
+        more: (@Sendable (String) async throws -> Page<Track>)? = nil
+    ) async {
+        var loader = EntityLoader.stub
+        let page = likedPage(ids, count: count, next: next)
+        loader.playlist = { _ in page }
+        if let more { loader.moreTracks = more }
+        manager.groupsByEvent = false
+        toasts.attach(manager)
+        model = EntityModel(
+            kind: .playlist(browseId: Route.likedMusicBrowseId), loader: loader, isSignedIn: { true }, toasts: toasts,
+            library: ratings.library)
+        await model.load()
+    }
+
+    var library: LibraryService { ratings.library }
+
+    private var visible: EntityModel.Content? {
+        if case .loaded(let content) = model.visibleState { content } else { nil }
+    }
+
+    var rows: [String] { visible?.tracks.map(\.videoId.rawValue) ?? [] }
+    var paging: EntityModel.Paging? { visible?.paging }
+
+    var count: String? {
+        guard case .loaded(let content) = model.state, case .playlist(let page) = content.entity else { return nil }
+        return model.secondSubtitle(page.header)
+    }
+
+    func unlike(_ id: VideoID, request: Int = 0) async {
+        library.rate(videoId: id, .indifferent)
+        await ratings.answer(request)
+    }
+}
+
+private func songs(_ count: Int, _ rest: String = " • 7+ hours") -> String { String(localized: "\(count) songs") + rest }
+
+@MainActor
+struct LikedMusicRemovalTests {
+    @Test(arguments: [Rating.indifferent, .dislike])
+    func theRowLeavesBeforeTheServerAnswers(rating: Rating) async {
+        let page = await LikedMusic()
+        #expect(page.count == "117 songs • 7+ hours")
+        page.library.rate(videoId: "b", rating)
+        #expect(page.rows == ["a", "c"])
+        #expect(page.count == songs(116))
+        #expect(page.toasts.message == nil)
+        await page.ratings.answer(0)
+        #expect(page.rows == ["a", "c"])
+        #expect(page.toasts.message == "Removed from Liked music")
+        #expect(page.toasts.toast?.undo != nil)
+        #expect(page.manager.undoActionName == String(localized: "Remove from Liked Music"))
+    }
+
+    @Test func aPageThatIsNotOnScreenDropsTheRowWithoutAToast() async {
+        let page = await LikedMusic()
+        page.model.isOnScreen = false
+        await page.unlike("b")
+        #expect(page.rows == ["a", "c"])
+        #expect(page.count == songs(116))
+        #expect(page.toasts.message == nil)
+        #expect(!page.manager.canUndo)
+    }
+
+    @Test func aFailedRemovalPutsTheRowAndTheCountBack() async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        #expect(page.rows == ["a", "c"])
+        await page.ratings.answer(0, Failure())
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.count == "117 songs • 7+ hours")
+        #expect(page.ratings.notices == [.ratingFailed])
+        #expect(page.toasts.message == nil)
+        #expect(!page.manager.canUndo)
+    }
+
+    @Test func onlyTheFailedRemovalComesBack() async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        page.library.rate(videoId: "c", .indifferent)
+        #expect(page.rows == ["a"])
+        await page.ratings.waitFor(2)
+        let failing = page.ratings.sent.firstIndex(of: "b indifferent") ?? 0
+        await page.ratings.answer(failing, Failure())
+        await page.ratings.answer(1 - failing)
+        #expect(page.rows == ["a", "b"])
+        #expect(page.count == songs(116))
+    }
+
+    @Test func anEndedSessionPutsTheRowBackQuietly() async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        #expect(page.rows == ["a", "c"])
+        await page.ratings.answer(0, InnerTubeError.sessionEnded)
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.ratings.notices.isEmpty)
+        #expect(page.toasts.message == nil)
+    }
+
+    @Test(arguments: [Rating.indifferent, .dislike])
+    func undoLikesAgainAndRedoRemovesAgainWithOneEntry(rating: Rating) async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", rating)
+        await page.ratings.answer(0)
+        page.manager.undo()
+        await page.ratings.answer(1)
+        #expect(page.ratings.sent.last == "b like")
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.count == "117 songs • 7+ hours")
+        #expect(page.manager.canRedo)
+        page.manager.redo()
+        #expect(page.rows == ["a", "c"])
+        await page.ratings.answer(2)
+        #expect(page.ratings.sent.last == "b \(rating)")
+        #expect(page.manager.canUndo)
+        page.manager.undo()
+        #expect(!page.manager.canUndo)
+        await page.ratings.answer(3)
+    }
+
+    @Test func likingAgainElsewhereBringsTheRowBackOnce() async {
+        let page = await LikedMusic()
+        await page.unlike("b")
+        #expect(page.rows == ["a", "c"])
+        page.library.rate(videoId: "b", .like)
+        #expect(page.rows == ["a", "b", "c"])
+        await page.ratings.answer(1)
+        page.manager.undo()
+        await page.ratings.answer(2)
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.count == "117 songs • 7+ hours")
+    }
+
+    @Test func aFailedUndoRemovesTheRowAgain() async {
+        let page = await LikedMusic()
+        await page.unlike("b")
+        page.manager.undo()
+        await page.ratings.waitFor(2)
+        #expect(page.rows == ["a", "b", "c"])
+        await page.ratings.answer(1, Failure())
+        #expect(page.rows == ["a", "c"])
+        #expect(page.count == songs(116))
+        #expect(page.ratings.notices == [.ratingFailed])
+    }
+
+    @Test func aSongLikedElsewhereIsNotAdded() async {
+        let page = await LikedMusic()
+        await page.unlike("b")
+        page.library.rate(videoId: "z", .like)
+        await page.ratings.answer(1)
+        #expect(page.rows == ["a", "c"])
+        #expect(page.count == songs(116))
+    }
+
+    @Test(arguments: [
+        ("117 songs • 7+ hours", songs(116)), ("1,234 songs • 80+ hours", songs(1233, " • 80+ hours")),
+        ("2 songs", songs(1, "")), ("1.2K songs • 80+ hours", nil),
+    ])
+    func theHeaderCountFollowsTheList(header: String, afterRemoval: String?) async {
+        let page = await LikedMusic(count: header)
+        #expect(page.count == header)
+        await page.unlike("b")
+        #expect(page.count == afterRemoval)
+        page.library.rate(videoId: "b", .like)
+        #expect(page.count == header)
+        await page.ratings.answer(1)
+    }
+
+    @Test func removingEveryRowLeavesAnEmptyFinishedList() async {
+        let page = await LikedMusic(["a", "b"], count: "2 songs")
+        await page.unlike("a")
+        await page.unlike("b", request: 1)
+        #expect(page.rows.isEmpty)
+        #expect(page.paging == .done)
+    }
+
+    @Test func aSongUnlikedBeforeItsPageLoadsStaysAway() async {
+        let page = await LikedMusic(count: "5 songs", next: "t1") { _ in Page(items: [song("d"), song("e")], continuation: nil) }
+        await page.unlike("d")
+        page.model.loadMore()
+        #expect(await waitUntil { page.paging == .done })
+        #expect(page.rows == ["a", "b", "c", "e"])
+        #expect(page.count == songs(4, ""))
+    }
+
+    @Test func aPageOfOnlyRemovedSongsDoesNotEndTheList() async {
+        let page = await LikedMusic(count: "5 songs", next: "t1") { token in
+            token == "t1" ? Page(items: [song("d")], continuation: "t2") : Page(items: [song("e")], continuation: nil)
+        }
+        await page.unlike("d")
+        page.model.loadMore()
+        #expect(await waitUntil { page.paging != .loading })
+        #expect(page.paging == .idle)
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.count == songs(4, ""))
+    }
+
+    @Test func dislikeAllDropsOnlyTheRatedRowsWithoutUndo() async {
+        let page = await LikedMusic()
+        let model = page.model
+        page.library.rateAll(.dislike) { try await model.allTrackIds() }
+        await page.ratings.answer(0)
+        await page.ratings.answer(1, Failure())
+        await page.ratings.answer(2)
+        #expect(page.rows == ["b"])
+        #expect(page.toasts.message == nil)
+        #expect(!page.manager.canUndo)
+    }
+
+    @Test func likeAllSkipsARemovedSong() async throws {
+        let page = await LikedMusic()
+        await page.unlike("b")
+        #expect(try await page.model.allTrackIds() == RateAllList(ids: ["a", "c"]))
+    }
+
+    @Test func undoAfterThePageIsRetiredSendsNothing() async {
+        let page = await LikedMusic()
+        await page.unlike("b")
+        #expect(page.toasts.toast?.undo != nil)
+        page.model.cancelInFlight()
+        page.toasts.undo()
+        for _ in 0..<50 { await Task.yield() }
+        #expect(page.ratings.sent == ["b indifferent"])
+    }
+
+    enum Overlap: CaseIterable { case olderFailsLast, bothFail }
+
+    @Test(arguments: Overlap.allCases)
+    func overlappingRatingsKeepTheRowAndTheCountRight(overlap: Overlap) async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        #expect(page.rows == ["a", "c"])
+        page.library.rate(videoId: "b", .like)
+        await page.ratings.waitFor(2)
+        if overlap == .bothFail {
+            await page.ratings.answer(0, Failure())
+            await page.ratings.answer(1, Failure())
+        } else {
+            await page.ratings.answer(1)
+            await page.ratings.answer(0, Failure())
+        }
+        #expect(page.rows == ["a", "b", "c"])
+        #expect(page.count == "117 songs • 7+ hours")
+        #expect(page.toasts.message == nil)
+        #expect(!page.manager.canUndo)
+    }
+
+    @Test func aFailedReLikeAfterASuccessfulUnlikeRemovesTheRowWithoutUndo() async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        page.library.rate(videoId: "b", .like)
+        await page.ratings.answer(0)
+        await page.ratings.answer(1, Failure())
+        #expect(page.rows == ["a", "c"])
+        #expect(page.ratings.notices == [.ratingFailed])
+        #expect(page.toasts.message == nil)
+        #expect(!page.manager.canUndo)
+    }
+
+    @Test func quickUnlikeThenDislikeOffersOneUndoForTheNewerRating() async {
+        let page = await LikedMusic()
+        page.library.rate(videoId: "b", .indifferent)
+        page.library.rate(videoId: "b", .dislike)
+        await page.ratings.answer(1)
+        await page.ratings.answer(0)
+        #expect(page.rows == ["a", "c"])
+        #expect(page.toasts.message == "Removed from Liked music")
+        page.manager.undo()
+        #expect(!page.manager.canUndo)
+        await page.ratings.answer(2)
+        #expect(page.ratings.sent.last == "b like")
+    }
+
+    /// Regression guard: only Liked music hides rows.
+    @Test func anOrdinaryPlaylistKeepsAnUnlikedRow() async {
+        let ratings = Ratings()
+        var loader = EntityLoader.stub
+        loader.playlist = { _ in playlistPage() }
+        let model = EntityModel(
+            kind: .playlist(browseId: "VLPL1"), loader: loader, isSignedIn: { true }, toasts: ToastCenter(),
+            library: ratings.library)
+        await model.load()
+        ratings.library.rate(videoId: "b", .indifferent)
+        await ratings.answer(0)
+        guard case .loaded(let content) = model.visibleState else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(content.tracks.map(\.videoId.rawValue) == ["a", "b"])
+    }
+}
+
+private let likedRoute = Route.playlist(browseId: Route.likedMusicBrowseId)
+
+@MainActor
+private func likedStore(_ ratings: Ratings, _ toasts: ToastCenter) -> BrowseStore {
+    var entities = EntityLoader.stub
+    let liked = likedPage(["a", "b", "c"], count: "3 songs", next: nil)
+    let ordinary = playlistPage()
+    entities.playlist = { $0 == Route.likedMusicBrowseId ? liked : ordinary }
+    return BrowseStore(
+        loader: BrowseLoader(page: { _ in throw Failure() }, more: { _ in throw Failure() }),
+        searchLoader: .stub, entityLoader: entities, libraryLoader: .stub, toasts: toasts, isSignedIn: { true }, pageId: { nil },
+        library: ratings.library)
+}
+
+@MainActor
+private func visibleIds(_ model: EntityModel) -> [String] {
+    guard case .loaded(let content) = model.visibleState else { return [] }
+    return content.tracks.map(\.videoId.rawValue)
+}
+
+@MainActor
+private func headerCount(_ model: EntityModel) -> String? {
+    guard case .loaded(let content) = model.state, case .playlist(let page) = content.entity else { return nil }
+    return model.secondSubtitle(page.header)
+}
+
+@MainActor
+struct LikedMusicWiringTests {
+    @Test func theStoreHandsTheRatingsToTheLikedPageAndAnotherPlaylistLeavesThemThere() async throws {
+        let ratings = Ratings()
+        let toasts = ToastCenter()
+        let store = likedStore(ratings, toasts)
+        let liked = try #require(store.entityModel(for: likedRoute))
+        await liked.load()
+        await store.entityModel(for: .playlist(browseId: "VLPL1"))?.load()
+        ratings.library.rate(videoId: "b", .indifferent)
+        #expect(visibleIds(liked) == ["a", "c"])
+        await ratings.answer(0)
+        #expect(toasts.message == "Removed from Liked music")
+        #expect(toasts.toast?.undo != nil)
+    }
+
+    @Test func thePageReopenedAfterAResetGetsTheUndo() async throws {
+        let ratings = Ratings()
+        let toasts = ToastCenter()
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        toasts.attach(manager)
+        let store = likedStore(ratings, toasts)
+        let old = try #require(store.entityModel(for: likedRoute))
+        await old.load()
+        store.reset()
+        ratings.library.reset()
+        toasts.reset()
+        let reopened = try #require(store.entityModel(for: likedRoute))
+        await reopened.load()
+        ratings.library.rate(videoId: "b", .indifferent)
+        await ratings.answer(0)
+        #expect(visibleIds(reopened) == ["a", "c"])
+        #expect(toasts.message == "Removed from Liked music")
+        manager.undo()
+        await ratings.answer(1)
+        #expect(ratings.sent == ["b indifferent", "b like"])
+        #expect(visibleIds(reopened) == ["a", "b", "c"])
+    }
+
+    // Digits only: the wording and grouping of the rebuilt text follow the Mac's locale.
+    @Test(arguments: [
+        ("1.234 songs", "1233"), ("1 234 songs", "1233"), ("1\u{00A0}234 songs", "1233"), ("1\u{202F}234 songs", "1233"),
+        ("1234 songs", "1233"), ("12,345,678 songs", "12345677"), ("117\u{00A0}пісень • понад 7 годин", "116"), ("1 song", "0"),
+        ("1000+ songs", nil), ("7+ hours", nil), ("songs", nil),
+    ] as [(String, String?)])
+    func theServerCountIsReadInItsOwnFormats(header: String, digits: String?) async {
+        let ratings = Ratings()
+        var loader = EntityLoader.stub
+        let page = likedPage(["a", "b"], count: header, next: nil)
+        loader.playlist = { _ in page }
+        let model = EntityModel(
+            kind: .playlist(browseId: Route.likedMusicBrowseId), loader: loader, isSignedIn: { true }, toasts: ToastCenter(),
+            library: ratings.library)
+        await model.load()
+        ratings.library.rate(videoId: "b", .indifferent)
+        let first = headerCount(model)?.components(separatedBy: " • ").first
+        #expect(first.map { $0.filter(\.isNumber) } == digits)
+        await ratings.answer(0)
+    }
+
+    @Test func aReloadWithoutTheSongDoesNotSubtractItTwice() async {
+        let ratings = Ratings()
+        let calls = Calls()
+        var loader = EntityLoader.stub
+        let before = likedPage(["a", "b"], count: "117 songs", next: nil)
+        let after = likedPage(["a"], count: "116 songs", next: nil)
+        loader.playlist = { id in
+            calls.record(id)
+            return calls.all.count == 1 ? before : after
+        }
+        let model = EntityModel(
+            kind: .playlist(browseId: Route.likedMusicBrowseId), loader: loader, isSignedIn: { true }, toasts: ToastCenter(),
+            library: ratings.library)
+        await model.load()
+        ratings.library.rate(videoId: "b", .indifferent)
+        await ratings.answer(0)
+        model.retry()
+        await model.load()
+        #expect(calls.all.count == 2)
+        #expect(visibleIds(model) == ["a"])
+        #expect(headerCount(model) == "116 songs")
+    }
+
+    @Test func loadingEverythingPassesAPageOfHiddenSongsAndListAllSkipsThem() async throws {
+        let ratings = Ratings()
+        var loader = EntityLoader.stub
+        let page = likedPage(["a"], count: "4 songs", next: "t1")
+        loader.playlist = { _ in page }
+        loader.moreTracks = { token in
+            token == "t1" ? Page(items: [song("d")], continuation: "t2") : Page(items: [song("e")], continuation: nil)
+        }
+        let model = EntityModel(
+            kind: .playlist(browseId: Route.likedMusicBrowseId), loader: loader, isSignedIn: { true }, toasts: ToastCenter(),
+            library: ratings.library)
+        await model.load()
+        ratings.library.rate(videoId: "d", .indifferent)
+        await ratings.answer(0)
+        model.loadsAll = true
+        #expect(await waitUntil { if case .loaded(let content) = model.visibleState { content.paging == .done } else { false } })
+        #expect(visibleIds(model) == ["a", "e"])
+        #expect(try await model.allTrackIds() == RateAllList(ids: ["a", "e"]))
+    }
+}

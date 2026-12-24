@@ -39,7 +39,7 @@ struct EntityScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        switch model.state {
+        switch model.visibleState {
         case .loading:
             ScrollView {
                 skeleton
@@ -94,7 +94,7 @@ struct EntityScreen: View {
 
     /// The playing row's index in this page's track or episode list.
     private var currentRowIndex: Int? {
-        guard case .loaded(let content) = model.state else { return nil }
+        guard case .loaded(let content) = model.visibleState else { return nil }
         let rule = rule
         switch content.entity {
         case .album(let album):
@@ -114,16 +114,16 @@ struct EntityScreen: View {
         }
     }
 
-    /// An own playlist's rows keep their identity when they move, so the list animates the move instead of rebuilding rows.
+    /// Rows that move (own playlist) or disappear (Liked music) keep their identity, so the list does not rebuild the rows below.
     private func rowAnchor(_ index: Int, in content: EntityModel.Content) -> AnyHashable {
-        guard case .playlist = content.entity, model.canEdit, content.tracks.indices.contains(index) else { return RowAnchor(index: index) }
+        guard case .playlist = content.entity, model.canEdit || model.isLikedMusic, content.tracks.indices.contains(index) else { return RowAnchor(index: index) }
         return TrackRowID(key: content.tracks[index].rowKey)
     }
 
     private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
         guard let index = currentRowIndex else { return false }
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
-            if case .loaded(let content) = model.state { proxy.scrollTo(rowAnchor(index, in: content), anchor: .center) }
+            if case .loaded(let content) = model.visibleState { proxy.scrollTo(rowAnchor(index, in: content), anchor: .center) }
         }
         return true
     }
@@ -250,8 +250,8 @@ struct EntityScreen: View {
         LazyVStack(spacing: 0) {
             ForEach(rows, id: \.element.rowKey) { index, song in
                 TrackRow(
-                    song: song, density: .detailed, selection: $selection.row(for: song, order: order, songs: visible),
-                    isCurrentRow: index == currentRow,
+                    song: song, density: .detailed, knownRating: model.isLikedMusic ? .like : nil,
+                    selection: $selection.row(for: song, order: order, songs: visible), isCurrentRow: index == currentRow,
                     place: model.canEdit ? .ownPlaylistRow : .plain, sourcePlaylistId: model.canEdit ? model.playlistBrowseId : nil,
                     onAction: { if $0 == .removeFromPlaylist { model.removeRows([song.rowKey]) } })
                     .overlay(alignment: .top) { if dropTarget == .before(song.rowKey) { DropIndicator() } }

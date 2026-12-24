@@ -1,3 +1,4 @@
+import Catalog
 import Library
 import Observation
 import SharedKernel
@@ -266,5 +267,147 @@ struct LibraryServiceTests {
         library.rate(videoId: "a", .like)
         await waitUntil { !notices.isEmpty }
         #expect(notices == [.ratingFailed] && library.rowRatings.isEmpty)
+    }
+}
+
+/// Each request waits until the test answers it, so the answer order is the test's choice.
+@MainActor
+private final class HeldRatings {
+    private var held: [CheckedContinuation<Bool, Never>] = []
+
+    var count: Int { held.count }
+
+    func library(pageId: @escaping @MainActor () -> String? = { nil }) -> LibraryService {
+        LibraryService(isSignedIn: { true }, pageId: pageId) { _, _ in
+            if await withCheckedContinuation({ self.held.append($0) }) == false { throw Failure() }
+        }
+    }
+
+    func waitFor(_ requests: Int) async {
+        for _ in 0..<200 where count < requests { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(count == requests)
+    }
+
+    func answer(_ request: Int, succeeds: Bool) async {
+        guard held.indices.contains(request) else {
+            Issue.record("request \(request) was never sent")
+            return
+        }
+        held[request].resume(returning: succeeds)
+        for _ in 0..<50 { await Task.yield() }
+    }
+}
+
+@MainActor
+struct LibraryServiceOverlappingRatingTests {
+    @Test func anOlderFailureAfterANewerSuccessChangesNothing() async {
+        let server = HeldRatings()
+        let library = server.library()
+        var notices: [LibraryNotice] = []
+        library.onNotice = { notices.append($0) }
+        library.rate(videoId: "a", .indifferent)
+        library.rate(videoId: "a", .like)
+        await server.waitFor(2)
+        await server.answer(1, succeeds: true)
+        await server.answer(0, succeeds: false)
+        #expect(library.rowRatings["a"] == .like)
+        #expect(notices.isEmpty)
+    }
+
+    @Test(arguments: [[0, 1], [1, 0]], [Rating?.none, .like])
+    func whenBothFailTheConfirmedRatingReturns(order: [Int], confirmed: Rating?) async {
+        let server = HeldRatings()
+        let library = server.library()
+        var notices: [LibraryNotice] = []
+        library.onNotice = { notices.append($0) }
+        var first = 0
+        if let confirmed {
+            library.rate(videoId: "a", confirmed)
+            await server.waitFor(1)
+            await server.answer(0, succeeds: true)
+            first = 1
+        }
+        library.rate(videoId: "a", .indifferent)
+        library.rate(videoId: "a", .dislike)
+        await server.waitFor(first + 2)
+        for request in order { await server.answer(first + request, succeeds: false) }
+        #expect(library.rowRatings["a"] == confirmed)
+        #expect(notices == [.ratingFailed])
+    }
+
+    @Test(arguments: [true, false])
+    func aNewerFailureReturnsToTheOlderSuccess(olderAnswersLast: Bool) async {
+        let server = HeldRatings()
+        let library = server.library()
+        var notices: [LibraryNotice] = []
+        library.onNotice = { notices.append($0) }
+        library.rate(videoId: "a", .indifferent)
+        library.rate(videoId: "a", .like)
+        await server.waitFor(2)
+        if olderAnswersLast {
+            await server.answer(1, succeeds: false)
+            #expect(library.rowRatings["a"] == nil)
+            await server.answer(0, succeeds: true)
+        } else {
+            await server.answer(0, succeeds: true)
+            await server.answer(1, succeeds: false)
+        }
+        #expect(library.rowRatings["a"] == .indifferent)
+        #expect(notices == [.ratingFailed])
+    }
+
+    @Test func answersOutOfOrderKeepTheNewestRating() async {
+        let server = HeldRatings()
+        let library = server.library()
+        var changes: [RatingChange] = []
+        library.onRated = { changes.append($0) }
+        library.rate(videoId: "a", .indifferent)
+        library.rate(videoId: "a", .dislike)
+        await server.waitFor(2)
+        await server.answer(1, succeeds: true)
+        await server.answer(0, succeeds: true)
+        #expect(library.rowRatings["a"] == .dislike)
+        #expect(changes == [RatingChange(videoId: "a", previous: nil, rating: .dislike)])
+    }
+
+    @Test func aBulkAnswerKeepsANewerClick() async {
+        let server = HeldRatings()
+        let library = server.library()
+        library.rateAll(.dislike) { RateAllList(ids: ["a"]) }
+        await server.waitFor(1)
+        library.rate(videoId: "a", .like)
+        await server.waitFor(2)
+        await server.answer(0, succeeds: true)
+        #expect(library.rowRatings["a"] == .like)
+        await server.answer(1, succeeds: true)
+        #expect(library.rowRatings["a"] == .like)
+    }
+
+    @Test func aFailedClickReturnsToTheBulkRating() async {
+        let server = HeldRatings()
+        let library = server.library()
+        library.rateAll(.dislike) { RateAllList(ids: ["a"]) }
+        await server.waitFor(1)
+        library.rate(videoId: "a", .like)
+        await server.waitFor(2)
+        await server.answer(0, succeeds: true)
+        await server.answer(1, succeeds: false)
+        #expect(library.rowRatings["a"] == .dislike)
+    }
+
+    @Test(arguments: [true, false])
+    func aLateSuccessAfterAResetOrChannelSwitchChangesNothing(isReset: Bool) async {
+        let server = HeldRatings()
+        var channel: String?
+        let library = server.library(pageId: { channel })
+        library.rate(videoId: "a", .like)
+        await server.waitFor(1)
+        if isReset { library.reset() } else { channel = "brand" }
+        await server.answer(0, succeeds: true)
+        if isReset { #expect(library.rowRatings.isEmpty) }
+        library.rate(videoId: "a", .dislike)
+        await server.waitFor(2)
+        await server.answer(1, succeeds: false)
+        #expect(library.rowRatings["a"] == nil)
     }
 }
