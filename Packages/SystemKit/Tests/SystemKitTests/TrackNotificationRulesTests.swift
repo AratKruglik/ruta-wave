@@ -59,6 +59,28 @@ struct TrackNotificationRulesTests {
         #expect(announced == ["b"])
     }
 
+    static func held(_ id: VideoID) -> PlaybackEvent { .songChanged(NowPlayingRulesTests.song(id, paused: true)) }
+    static let plays = PlaybackEvent.playbackChanged(isPaused: false, elapsed: 0)
+    static let pauses = PlaybackEvent.playbackChanged(isPaused: true, elapsed: 0)
+
+    @Test func aPausedTrackIsAnnouncedOnceWhenItFirstPlays() {
+        #expect(Self.apply([Self.held("a")]).1.isEmpty)
+        let (_, announced) = Self.apply([Self.held("a"), Self.held("a"), Self.plays, Self.pauses, Self.plays, Self.held("a"), Self.plays])
+        #expect(announced == ["a"])
+    }
+
+    @Test func theRestoredTrackStaysSkippedWhenItPlays() {
+        var state = TrackNotificationState()
+        state.announcedVideoId = "a"
+        #expect(Self.apply([Self.held("a"), Self.plays], from: state).1.isEmpty)
+    }
+
+    @Test func aHeldTrackWithAnAdIsAnnouncedOnlyOnceItCanBeHeard() {
+        #expect(Self.apply([Self.pauses, Self.held("a"), .adChanged(true), .adChanged(false)]).1.isEmpty)
+        let (_, announced) = Self.apply([Self.pauses, Self.held("a"), .adChanged(true), Self.plays, .adChanged(false)])
+        #expect(announced == ["a"])
+    }
+
     @Test(arguments: [
         (true, false, NotificationAuthorization.authorized, true),
         (false, false, .authorized, false),

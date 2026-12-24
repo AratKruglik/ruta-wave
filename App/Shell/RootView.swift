@@ -40,6 +40,7 @@ struct RootView: View {
     @State private var useArtworkColors = Preferences().useArtworkColors
     @State private var alwaysOnTop = Preferences().alwaysOnTop
     @State private var showsDislikeButton = Preferences().showDislikeButton
+    @State private var resumesAfterCall = Preferences().resumeAfterCall
     @State private var karaokeEnabled = Preferences().karaokeEnabled
 
     /// Later main windows (a Dock reopen after closing) keep the page the user left instead of re-running launch rules.
@@ -129,6 +130,7 @@ struct RootView: View {
         .environment(\.themeBase, theme.base)
         .environment(\.themeHeaderTop, theme.headerTop)
         .environment(\.showsDislikeButton, showsDislikeButton)
+        .environment(\.resumesAfterCall, resumesAfterCall)
         .environment(\.karaokeEnabled, karaokeEnabled)
         .background(WindowLevel(isFloating: alwaysOnTop))
         .task(id: ThemeKey(artworkURL: nowPlaying.player.song?.artworkURL, isEnabled: useArtworkColors)) {
@@ -139,6 +141,7 @@ struct RootView: View {
             useArtworkColors = preferences.useArtworkColors
             alwaysOnTop = preferences.alwaysOnTop
             showsDislikeButton = preferences.showDislikeButton
+            resumesAfterCall = preferences.resumeAfterCall
             karaokeEnabled = preferences.karaokeEnabled
         }
         .onChange(of: session.identity) { _, identity in

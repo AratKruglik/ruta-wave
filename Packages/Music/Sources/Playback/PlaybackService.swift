@@ -29,10 +29,12 @@ public final class PlaybackService {
 
     public let player: any PlayerPort
     public var onNotice: (@MainActor (PlaybackNotice) -> Void)?
-    /// Tells whether something needs the call monitor's fallback poll: playback is running or our call pause is waiting.
+    /// Tells whether something needs the call monitor's fallback poll: playback is running or starting, or a call's hold is on.
     public var onCallWatchChanged: (@MainActor (Bool) -> Void)?
     /// A track load was asked for, by the user or by the fetch that found it.
     public var onLoad: (@MainActor () -> Void)?
+    /// Reports `isStartHeld` after each operation that can change it; repeats are possible.
+    public var onStartHeldChanged: (@MainActor (Bool) -> Void)?
 
     private let settings: any PlaybackSettings
     private let catalog: (any CatalogRepository)?
@@ -40,6 +42,8 @@ public final class PlaybackService {
     private let now: @MainActor () -> ContinuousClock.Instant
     /// How long a queue edit waits for the player to confirm it before its notice is dropped.
     private let confirmationWindow: Duration
+    private let silentStartLimit: Duration
+    private var silentStart: Task<Void, Never>?
     private var pendingQueueChange: PendingQueueChange?
     private var pendingQueueTask: Task<Void, Never>?
     private var pendingQueueCounter = 0
@@ -58,13 +62,19 @@ public final class PlaybackService {
     private var earlyStart: PlayerCommand?
     /// The track the player was told to load and has not confirmed yet.
     private var loadingId: VideoID?
-    /// Playing was reported since the last load was sent, maybe under an id the player never announces.
-    private var loadIsPlaying = false
+    /// Told to start, and no sound reported yet.
+    private var awaitsSound = false
     /// A load cancelled or restored paused: finding it unavailable must not skip on into sound.
     private var silencedId: VideoID?
-    /// The track playing when a call paused it. Non-nil means the pause is ours and nothing since has been the user's doing.
-    private var callPause: VideoID?
-    private var isInCall = false
+    private enum CallPause: Equatable {
+        /// The call paused this playing track.
+        case playing(VideoID)
+        /// The call holds a start that was on its way.
+        case start
+    }
+
+    /// Non-nil means the pause is ours and nothing since has been the user's doing.
+    private var callPause: CallPause?
     /// A call started with the feature on; the page may start playing mid-call (a track loading) even if nothing played when it began.
     private var holdsForCall = false
     private var lastCallWatch = false
@@ -75,9 +85,11 @@ public final class PlaybackService {
         player: any PlayerPort, settings: any PlaybackSettings, catalog: (any CatalogRepository)?,
         upNext: (@MainActor (WatchTarget) async throws -> [VideoID])?,
         confirmationWindow: Duration = .seconds(4),
+        silentStartLimit: Duration = .seconds(20),
         now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.confirmationWindow = confirmationWindow
+        self.silentStartLimit = silentStartLimit
         self.player = player
         self.settings = settings
         self.catalog = catalog
@@ -97,6 +109,14 @@ public final class PlaybackService {
     public var canStartWaitingTrack: Bool {
         if waitsForFirstStart { return settings.resumeOnStart && settings.lastPlayback != nil }
         return (loadingId ?? silencedId) != nil && (player.song == nil || !player.isReady)
+    }
+
+    /// A call is holding back a start the user asked for.
+    public var isStartHeld: Bool { callPause == .start }
+
+    // A restored or cancelled load is silenced, so a call must not take it for a start.
+    private var isStartOnItsWay: Bool {
+        earlyStart != nil || playTask != nil || awaitsSound || (loadingId != nil && loadingId != silencedId)
     }
 
     // Not `hasResumed` alone: a player that is already up (UI-test fixtures) never has a session resumed.
@@ -122,22 +142,30 @@ public final class PlaybackService {
             if level != settings.volume { player.send(.setVolume(settings.volume)) }
         case .songChanged(let song):
             loadingId = nil
+            if awaitsSound { limitSilentStart() }
             if song.videoId != silencedId { silencedId = nil }
             rememberTrack(song)
             if settings.isMuted { player.send(.mute) }
             unavailableStreak = 0
             if skip?.videoId != song.videoId { cancelSkip() }
         case .timeChanged(let elapsed):
+            // A track that follows a pre-roll ad may report no playing state of its own.
+            if loadingId == nil, !player.isPaused, !player.isAd { awaitsSound = false }
             rememberPosition(elapsed, force: false)
         case .playbackChanged(let isPaused, let elapsed):
-            loadIsPlaying = !isPaused && !player.isAd
+            if !isPaused, !player.isAd { awaitsSound = false }
             // Reloading the current track reports no new song.
             if !isPaused, player.song?.videoId == loadingId { loadingId = nil }
             if isPaused { rememberPosition(elapsed, force: true) } else { holdCallPause() }
         case .error(.unavailable(let videoId)):
+            let wasHeld = isStartHeld
             loadingId = nil
+            awaitsSound = false
+            // The report may be about an older load while the held pick is still being fetched.
+            if wasHeld, playTask == nil, earlyStart == nil { callPause = nil }
             unavailableStreak += 1
-            if videoId != silencedId { scheduleSkip(after: videoId) }
+            // With the resume off the call may be over, and a skip would start music.
+            if videoId != silencedId, !wasHeld { scheduleSkip(after: videoId) }
         case .queueChanged(let items):
             if let pending = pendingQueueChange, pending.isApplied(items) {
                 clearPendingQueueChange()
@@ -146,6 +174,8 @@ public final class PlaybackService {
         default:
             break
         }
+        // With the resume off, a held start that has landed is just a paused track.
+        if isStartHeld, !holdsForCall, !isStartWaiting { callPause = nil }
         updateCallWatch()
     }
 
@@ -155,6 +185,7 @@ public final class PlaybackService {
             if !player.isReady { return }
         default: break
         }
+        let wasHeld = isStartHeld
         cancelSkip()
         switch command {
         case .play, .pause, .togglePlay: break
@@ -163,21 +194,32 @@ public final class PlaybackService {
         switch command {
         case .load: dropStart()
         case .pause:
-            dropStart()
-            silencedId = loadingId ?? silencedId
+            abandonStart()
             resumesOnReconnect = false
         default: break
         }
         switch command {
         case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem:
-            if command == .pause || (command == .togglePlay && !player.isPaused) { Self.log.notice("pause reason=command \(String(describing: command), privacy: .public)") }
-            callPause = nil
-            holdsForCall = false
+            if command == .pause || (command == .togglePlay && !wasHeld && !player.isPaused) { Self.log.notice("pause reason=command \(String(describing: command), privacy: .public)") }
+            endCallHold()
         default: break
+        }
+        if wasHeld {
+            switch command {
+            case .play, .togglePlay:
+                startHeld()
+                updateCallWatch()
+                return
+            case .next, .previous, .playQueueItem: startHeld()
+            default: break
+            }
+        }
+        if case .load = command {
+            load(command)
+            return
         }
         if waitsForFirstStart {
             switch command {
-            case .load: earlyStart = command
             case .play: rememberEarlyPlay()
             case .togglePlay:
                 if earlyStart != nil || playTask != nil { dropStart() } else { rememberEarlyPlay() }
@@ -187,8 +229,44 @@ public final class PlaybackService {
         } else {
             send(command)
         }
-        if case .load = command { onLoad?() }
         updateCallWatch()
+    }
+
+    /// The part of a load that is not the user acting, so a call's hold stays.
+    private func load(_ command: PlayerCommand) {
+        cancelSkip()
+        resumeTarget = nil
+        if waitsForFirstStart { earlyStart = command } else { send(command) }
+        onLoad?()
+        updateCallWatch()
+    }
+
+    private func endCallHold() {
+        callPause = nil
+        holdsForCall = false
+    }
+
+    private func startHeld() {
+        callPause = nil
+        // A start still being fetched or remembered plays when it lands; Play now would start the earlier track.
+        if playTask == nil, earlyStart == nil {
+            send(.play)
+            // The song may be confirmed already; until it sounds, another call must hold it again.
+            awaitsSound = true
+            limitSilentStart()
+        }
+    }
+
+    /// A start that stays silent this long is given up, so a later call cannot start it.
+    private func limitSilentStart() {
+        silentStart?.cancel()
+        silentStart = Task { [weak self, silentStartLimit] in
+            try? await Task.sleep(for: silentStartLimit)
+            // A track still loading has the model's start limit.
+            guard !Task.isCancelled, let self, loadingId == nil else { return }
+            awaitsSound = false
+            updateCallWatch()
+        }
     }
 
     private func rememberEarlyPlay() {
@@ -199,20 +277,23 @@ public final class PlaybackService {
         switch command {
         case .load(let videoId, _):
             loadingId = videoId
-            loadIsPlaying = false
+            awaitsSound = !isStartHeld
             silencedId = nil
         case .resume(let videoId, _, _):
             loadingId = videoId
-            loadIsPlaying = false
+            awaitsSound = false
             silencedId = videoId
         case .play:
             // Asking again after a timeout waits, and can time out, like the first time.
             if canStartWaitingTrack { loadingId = loadingId ?? silencedId }
             silencedId = nil
+            if loadingId != nil { awaitsSound = true }
         case .togglePlay where player.isPaused, .next, .previous, .playQueueItem: silencedId = nil
+        case .togglePlay: awaitsSound = false
         default: break
         }
         player.send(command)
+        if case .load = command, isStartHeld { player.send(.pause) }
     }
 
     private func dropStart() {
@@ -221,25 +302,30 @@ public final class PlaybackService {
         earlyStart = nil
     }
 
+    private func abandonStart() {
+        dropStart()
+        silencedId = loadingId ?? silencedId
+        awaitsSound = false
+    }
+
     /// The start took too long: whatever is still on its way must not sound later.
     /// Returns false when the page is already playing for the load, so nothing failed.
     @discardableResult
     public func startTimedOut() -> Bool {
         let fetching = playTask != nil
-        if !fetching, loadingId != nil, loadIsPlaying {
+        if !fetching, loadingId != nil, !awaitsSound, !player.isPaused {
             loadingId = nil
             return false
         }
         Self.log.notice("start timed out fetching=\(fetching, privacy: .public)")
-        dropStart()
-        silencedId = loadingId ?? silencedId
+        abandonStart()
         loadingId = nil
+        callPause = nil
         // A fetch paused any older load when it began, so the track still playing is left alone.
         if !fetching {
             // Not `perform`: this is not the user acting, so a call's hold stays.
             cancelSkip()
             resumesOnReconnect = false
-            callPause = nil
             if !waitsForFirstStart { player.send(.pause) }
         }
         updateCallWatch()
@@ -248,49 +334,75 @@ public final class PlaybackService {
 
     /// Newest wins: the older fetch is dropped and the older load must not sound while the new one is fetched.
     private func beginFetch() {
-        dropStart()
-        silencedId = loadingId ?? silencedId
+        abandonStart()
         if loadingId != nil { player.send(.pause) }
     }
 
     // MARK: Calls
 
     public func callChanged(isInCall: Bool) {
-        self.isInCall = isInCall
         if isInCall {
             holdsForCall = settings.pauseDuringCalls
-            guard settings.pauseDuringCalls, let song = player.song, !player.isPaused else { return }
-            callPause = song.videoId
-            Self.log.notice("pause reason=call")
-            player.send(.pause)
+            if settings.pauseDuringCalls { pauseForCall() }
         } else {
             holdsForCall = false
-            let paused = callPause
-            callPause = nil
-            if let paused, settings.pauseDuringCalls, settings.resumeAfterCall,
-               player.song?.videoId == paused, player.isPaused {
-                Self.log.notice("resume reason=call-ended")
-                player.send(.play)
+            switch callPause {
+            case .playing(let id):
+                callPause = nil
+                if settings.pauseDuringCalls, settings.resumeAfterCall, player.song?.videoId == id, player.isPaused {
+                    Self.log.notice("resume reason=call-ended")
+                    player.send(.play)
+                }
+            case .start:
+                if settings.pauseDuringCalls, settings.resumeAfterCall {
+                    Self.log.notice("resume reason=call-ended")
+                    startHeld()
+                } else if !isStartWaiting {
+                    callPause = nil
+                }
+            case nil: break
             }
         }
         updateCallWatch()
     }
 
+    private func pauseForCall() {
+        if isStartOnItsWay {
+            callPause = .start
+            awaitsSound = false
+        } else if let song = player.song, !player.isPaused {
+            // A cancelled reload leaves the old playing state behind: pause, but do not resume it.
+            if loadingId == nil { callPause = .playing(song.videoId) }
+        } else {
+            return
+        }
+        Self.log.notice("pause reason=call")
+        if !waitsForFirstStart { player.send(.pause) }
+    }
+
     /// The page can start playing by itself mid-call (a reload, a track loading); the pause is ours to keep.
     private func holdCallPause() {
-        guard isInCall, holdsForCall, settings.pauseDuringCalls else { return }
+        guard holdsForCall, settings.pauseDuringCalls else { return }
         Self.log.notice("pause reason=call-hold")
         player.send(.pause)
     }
 
     /// The pause stays; only the resume is dropped.
     public func cancelCallResume() {
+        // No call-end signal follows once the feature is off, so a held start is dropped.
+        if isStartHeld {
+            abandonStart()
+            loadingId = nil
+        }
         callPause = nil
+        // The monitor reports no call end once the feature is off; with only the exceptions changed the call may go on.
+        if !settings.pauseDuringCalls { holdsForCall = false }
         updateCallWatch()
     }
 
     private func updateCallWatch() {
-        let needed = (player.song != nil && !player.isPaused) || callPause != nil || (isInCall && holdsForCall)
+        onStartHeldChanged?(isStartHeld)
+        let needed = (player.song != nil && !player.isPaused) || callPause != nil || holdsForCall || isStartOnItsWay
         guard needed != lastCallWatch else { return }
         lastCallWatch = needed
         onCallWatchChanged?(needed)
@@ -307,12 +419,14 @@ public final class PlaybackService {
         // Not `perform`: a call that began after the click keeps its hold.
         if let early, case .load = early {
             send(early)
+            updateCallWatch()
             return
         }
         guard playTask == nil, settings.resumeOnStart, player.song == nil, let last = settings.lastPlayback else { return }
         resumeTarget = last
         send(.resume(videoId: last.videoId, playlistId: last.playlistId, at: last.elapsed))
-        if early == .play { send(.play) }
+        if early == .play, !isStartHeld { send(.play) }
+        updateCallWatch()
     }
 
     /// Saves the position as it is now, for quitting.
@@ -326,9 +440,13 @@ public final class PlaybackService {
         dropStart()
         loadingId = nil
         silencedId = nil
+        awaitsSound = false
+        // The held start belongs to the old account and has no song id to check it by.
+        callPause = nil
         resumesOnReconnect = false
         clearPendingQueueChange()
         generation += 1
+        updateCallWatch()
     }
 
     /// Playback that was running when the network dropped is reloaded where it was once the network is back.
@@ -374,6 +492,8 @@ public final class PlaybackService {
             try? await Task.sleep(for: PlaybackRules.unavailableSkipDelay)
             guard !Task.isCancelled, let self else { return }
             skip = nil
+            // A skip scheduled before the call must not start music in it.
+            guard !(holdsForCall && settings.pauseDuringCalls) else { return }
             player.send(.next)
         }
         skip = (videoId, task)
@@ -443,6 +563,8 @@ public final class PlaybackService {
 
     // The show's playlist target cannot start it: the up-next request drops every episode row. One page request finds the first episode.
     private func playLatest(of podcast: Podcast) {
+        endCallHold()
+        defer { updateCallWatch() }
         beginFetch()
         guard let catalog else { return }
         playTask = Task { [weak self] in
@@ -450,22 +572,30 @@ public final class PlaybackService {
             guard let self, !Task.isCancelled else { return }
             playTask = nil
             guard let episode = page?.episodes.items.first(where: \.isAvailable) else {
-                onNotice?(.cannotPlay)
+                fetchFailed()
                 return
             }
-            play(episode)
+            load(.load(videoId: episode.videoId, playlistId: nil))
         }
     }
 
     // A playlist-only target has no first track yet; one `next` request finds it. The latest request wins.
     public func play(_ target: WatchTarget?) {
+        endCallHold()
+        start(target)
+    }
+
+    // Also a fetch's second stage, which must not end a call's hold.
+    private func start(_ target: WatchTarget?) {
         dropStart()
+        // Runs after `playTask` is assigned, so the fetch counts as waiting.
+        defer { updateCallWatch() }
         guard let target else {
-            onNotice?(.cannotPlay)
+            fetchFailed()
             return
         }
         if let videoId = target.videoId {
-            perform(.load(videoId: videoId, playlistId: target.playlistId))
+            load(.load(videoId: videoId, playlistId: target.playlistId))
             return
         }
         beginFetch()
@@ -475,11 +605,17 @@ public final class PlaybackService {
             guard !Task.isCancelled else { return }
             playTask = nil
             guard let first else {
-                onNotice?(.cannotPlay)
+                fetchFailed()
                 return
             }
-            perform(.load(videoId: first, playlistId: target.playlistId))
+            load(.load(videoId: first, playlistId: target.playlistId))
         }
+    }
+
+    private func fetchFailed() {
+        callPause = nil
+        onNotice?(.cannotPlay)
+        updateCallWatch()
     }
 
     public func startRadio(_ track: Track) {
@@ -524,6 +660,8 @@ public final class PlaybackService {
     }
 
     private func playFetched(of browseId: String, item: MusicItem, radio: Bool) {
+        endCallHold()
+        defer { updateCallWatch() }
         beginFetch()
         guard let catalog else { return }
         playTask = Task { [weak self] in
@@ -542,7 +680,7 @@ public final class PlaybackService {
             }
             guard let self, !Task.isCancelled else { return }
             playTask = nil
-            play(resolved)
+            start(resolved)
         }
     }
 

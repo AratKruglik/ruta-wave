@@ -10,7 +10,8 @@ public enum NotificationAuthorization: Sendable, Equatable {
 public struct TrackNotificationState: Sendable, Equatable {
     public var announcedVideoId: VideoID?
     public var isAd = false
-    /// A track that started under an ad, announced once the ad ends.
+    public var isPaused = false
+    /// A track that has not sounded yet, under an ad or paused, announced once it can be heard.
     public var pending: SongInfo?
 
     public init() {}
@@ -24,10 +25,17 @@ public enum TrackNotificationRules {
         var state = state
         switch event {
         case .songChanged(let song):
-            return announce(song, in: state)
+            guard song.isPaused, song.videoId != state.announcedVideoId else { return announce(song, in: state) }
+            state.pending = song
+            return (state, nil)
+        case .playbackChanged(let isPaused, _):
+            state.isPaused = isPaused
+            guard !isPaused, !state.isAd, let pending = state.pending else { return (state, nil) }
+            return announce(pending, in: state)
         case .adChanged(let isAd):
             state.isAd = isAd
-            if !isAd, let pending = state.pending { return announce(pending, in: state) }
+            // A track held paused waits for its playing report, even when an ad came and went meanwhile.
+            if !isAd, let pending = state.pending, !(pending.isPaused && state.isPaused) { return announce(pending, in: state) }
             return (state, nil)
         case .stopped:
             state.pending = nil

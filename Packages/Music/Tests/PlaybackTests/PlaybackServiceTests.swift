@@ -41,12 +41,18 @@ private func song(_ id: VideoID, playlist: PlaylistID? = nil) -> SongInfo {
 
 private struct FakeCatalog: CatalogRepository {
     let podcastPage: PodcastPage
+    var albumShuffle: WatchTarget? = nil
 
     private struct Unused: Error {}
     func home(params: String?) async throws -> BrowsePage { throw Unused() }
     func browse(_ target: BrowseTarget) async throws -> BrowsePage { throw Unused() }
     func browseContinuation(_ token: String) async throws -> Page<Shelf> { throw Unused() }
-    func album(_ target: BrowseTarget) async throws -> AlbumPage { throw Unused() }
+    func album(_ target: BrowseTarget) async throws -> AlbumPage {
+        guard let albumShuffle else { throw Unused() }
+        return AlbumPage(
+            header: PageHeader(title: "A", shuffle: albumShuffle),
+            type: nil, year: nil, audioPlaylistId: nil, tracks: [], shelves: [])
+    }
     func artist(_ target: BrowseTarget) async throws -> ArtistPage { throw Unused() }
     func playlist(_ target: BrowseTarget) async throws -> PlaylistPage { throw Unused() }
     func playlistContinuation(_ token: String) async throws -> Page<Track> { throw Unused() }
@@ -103,7 +109,7 @@ struct PlaybackServiceTests {
         playback.callChanged(isInCall: true)
         playback.resumeLastSession()
         playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
-        #expect(player.sent == [.load(videoId: "abc", playlistId: nil), .pause])
+        #expect(player.sent == [.load(videoId: "abc", playlistId: nil), .pause, .pause])
     }
 
     @Test(arguments: [PlayerCommand.next, .previous, .playQueueItem(index: 1)])
@@ -441,6 +447,215 @@ struct PlaybackServiceTests {
         player.isPaused = true
     }
 
+    @Test func aShuffleThatResolvesStraightToATrackKeepsTheCallsHold() async {
+        let catalog = FakeCatalog(podcastPage: show([]), albumShuffle: WatchTarget(videoId: "abc"))
+        let playback = PlaybackService(player: player, settings: settings, catalog: catalog, upNext: nil)
+        playback.shuffle(.album(Album(browseId: "MPREb1", title: "A")))
+        playback.callChanged(isInCall: true)
+        for _ in 0..<500 where player.sent.count < 3 { await Task.yield() }
+        #expect(player.sent == [.pause, .load(videoId: "abc", playlistId: nil), .pause])
+        #expect(playback.isStartHeld)
+    }
+
+    @Test func aSkipScheduledBeforeACallDoesNotStartMusicInIt() async throws {
+        player.queue = ["a", "b"].map {
+            QueueEntry(videoId: $0, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == "a")
+        }
+        let playback = service()
+        playback.handle(.error(.unavailable(videoId: "a")))
+        playback.callChanged(isInCall: true)
+        try await Task.sleep(for: PlaybackRules.unavailableSkipDelay + .milliseconds(300))
+        #expect(!player.sent.contains(.next))
+    }
+
+    @Test func aHeldPickFoundUnavailableAfterTheCallDoesNotSkipOn() async throws {
+        settings.resumeAfterCall = false
+        player.queue = ["a", "b"].map {
+            QueueEntry(videoId: $0, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: $0 == "a")
+        }
+        let playback = service()
+        playback.perform(.load(videoId: "a", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        playback.callChanged(isInCall: false)
+        playback.handle(.error(.unavailable(videoId: "a")))
+        try await Task.sleep(for: PlaybackRules.unavailableSkipDelay + .milliseconds(300))
+        #expect(!player.sent.contains(.next))
+        #expect(!playback.isStartHeld)
+    }
+
+    @Test func anOlderLoadFoundUnavailableKeepsAHeldFetchHeld() {
+        let playback = service { _ in
+            try await Task.sleep(for: .seconds(60))
+            return []
+        }
+        playback.perform(.load(videoId: "old", playlistId: nil))
+        playback.play(WatchTarget(playlistId: "PL1"))
+        playback.callChanged(isInCall: true)
+        playback.handle(.error(.unavailable(videoId: "old")))
+        #expect(playback.isStartHeld)
+    }
+
+    @Test(arguments: [false, true])
+    func theCallWatchRunsWhileAStartIsWaiting(isFetching: Bool) {
+        let playback = service { _ in
+            try await Task.sleep(for: .seconds(60))
+            return []
+        }
+        var needed = false
+        playback.onCallWatchChanged = { needed = $0 }
+        if isFetching {
+            playback.play(WatchTarget(playlistId: "PL1"))
+        } else {
+            playback.perform(.load(videoId: "abc", playlistId: nil))
+        }
+        #expect(needed)
+    }
+
+    @Test func aTrackThatPlaysOnAfterAPreRollAdIsNotHeldByALaterCall() {
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        player.isAd = true
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
+        player.isAd = false
+        player.song = song("abc")
+        playback.handle(.songChanged(song("abc")))
+        playback.handle(.timeChanged(1))
+        playback.callChanged(isInCall: true)
+        #expect(!playback.isStartHeld)
+    }
+
+    enum HeldBeforeSound: CaseIterable { case earlyPick, earlyPlayOnRestored, confirmedSilent, playedIntoHold }
+
+    @Test(arguments: HeldBeforeSound.allCases)
+    func aStartHeldBeforeItSoundedGetsOnePlayAfterTheCall(_ start: HeldBeforeSound) {
+        player.isReady = start == .confirmedSilent || start == .playedIntoHold
+        settings.lastPlayback = LastPlayback(videoId: "abc", playlistId: nil, elapsed: 42)
+        let playback = service()
+        playback.perform(start == .earlyPlayOnRestored ? .togglePlay : .load(videoId: "abc", playlistId: nil))
+        if start == .confirmedSilent {
+            player.song = song("abc")
+            playback.handle(.songChanged(song("abc")))
+        }
+        playback.callChanged(isInCall: true)
+        playback.resumeLastSession()
+        if start == .playedIntoHold {
+            player.song = song("abc")
+            playback.handle(.playbackChanged(isPaused: false, elapsed: 1))
+        }
+        #expect(!player.sent.contains(.play))
+        playback.callChanged(isInCall: false)
+        #expect(player.sent.filter { $0 == .play }.count == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func aSecondCallBeforeTheReleasedStartSoundsHoldsItAgain(confirmed: Bool) {
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        player.isPaused = true
+        if confirmed {
+            player.song = song("abc")
+            playback.handle(.songChanged(song("abc")))
+        }
+        playback.callChanged(isInCall: false)
+        #expect(player.sent.last == .play)
+        playback.callChanged(isInCall: true)
+        #expect(playback.isStartHeld)
+        #expect(player.sent.last == .pause)
+        let secondEnd = player.sent.count
+        playback.callChanged(isInCall: false)
+        #expect(Array(player.sent.dropFirst(secondEnd)) == [.play])
+    }
+
+    @Test func aCallThatEndsBetweenAShufflesTwoFetchesLetsTheTrackPlay() async {
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        var secondStageStarted = false
+        let catalog = FakeCatalog(podcastPage: show([]), albumShuffle: WatchTarget(playlistId: "OLAK1"))
+        let playback = PlaybackService(player: player, settings: settings, catalog: catalog, upNext: { _ in
+            secondStageStarted = true
+            for await _ in gate { break }
+            return ["abc"]
+        })
+        playback.shuffle(.album(Album(browseId: "MPREb1", title: "A")))
+        playback.callChanged(isInCall: true)
+        for _ in 0..<500 where !secondStageStarted { await Task.yield() }
+        playback.callChanged(isInCall: false)
+        open.yield()
+        for _ in 0..<500 where playback.isStartWaiting && player.sent.count < 2 { await Task.yield() }
+        #expect(player.sent == [.pause, .load(videoId: "abc", playlistId: "OLAK1")])
+        #expect(!playback.isStartHeld)
+    }
+
+    @Test func nextOnAHeldPickReleasesItBeforeSkipping() {
+        let playback = service()
+        playing()
+        playback.perform(.load(videoId: "new", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        player.isPaused = true
+        let mark = player.sent.count
+        playback.perform(.next)
+        #expect(Array(player.sent.dropFirst(mark)) == [.play, .next])
+        #expect(!playback.isStartHeld)
+    }
+
+    enum HeldFetchEnd: CaseIterable { case next, pause, accountChange }
+
+    @Test(arguments: HeldFetchEnd.allCases)
+    func aHeldFetchAfterACommandOrAnAccountChange(_ end: HeldFetchEnd) async {
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        var resolved = false
+        let playback = service { _ in
+            for await _ in gate { break }
+            resolved = true
+            return ["abc"]
+        }
+        playing()
+        playback.play(WatchTarget(playlistId: "PL1"))
+        playback.callChanged(isInCall: true)
+        player.isPaused = true
+        let mark = player.sent.count
+        switch end {
+        case .next: playback.perform(.next)
+        case .pause: playback.perform(.pause)
+        case .accountChange: playback.resetSession()
+        }
+        playback.callChanged(isInCall: false)
+        open.yield()
+        for _ in 0..<500 where !resolved { await Task.yield() }
+        for _ in 0..<50 { await Task.yield() }
+        let after = Array(player.sent.dropFirst(mark))
+        switch end {
+        // As without a call: Next acts on the track that is up, and the fetch still lands.
+        case .next: #expect(after == [.next, .load(videoId: "abc", playlistId: "PL1")])
+        case .pause: #expect(after == [.pause])
+        case .accountChange: #expect(after.isEmpty)
+        }
+        #expect(!playback.isStartHeld)
+    }
+
+    @Test func anAccountChangeDropsAHeldPickMadeBeforeReadiness() {
+        player.isReady = false
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.callChanged(isInCall: true)
+        playback.resetSession()
+        playback.callChanged(isInCall: false)
+        playback.resumeLastSession()
+        #expect(player.sent.isEmpty)
+        #expect(!playback.isStartHeld)
+    }
+
+    @Test func aTrackThatSoundedAndWasPausedAgainBeforeConfirmationStillTimesOut() {
+        let playback = service()
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        player.isPaused = false
+        playback.handle(.playbackChanged(isPaused: false, elapsed: 0))
+        player.isPaused = true
+        playback.handle(.playbackChanged(isPaused: true, elapsed: 0))
+        #expect(playback.startTimedOut())
+    }
+
     @Test func callPausesPlayingMusicAndResumesAfter() {
         let playback = service()
         playing()
@@ -649,5 +864,50 @@ struct PlaybackServiceTests {
         #expect(said == 0)
         playback.enqueue(["a"], playNext: false)
         #expect(said == 1 && player.sent.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func aStartThatNeverSoundedDoesNotPlayAfterALaterCall(released: Bool) async throws {
+        var watched: [Bool] = []
+        let playback = PlaybackService(
+            player: player, settings: settings, catalog: nil, upNext: nil, silentStartLimit: .milliseconds(20))
+        playback.onCallWatchChanged = { watched.append($0) }
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        if released { playback.callChanged(isInCall: true) }
+        player.isPaused = true
+        player.song = song("abc")
+        playback.handle(.songChanged(song("abc")))
+        if released { playback.callChanged(isInCall: false) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(watched.last == false)
+        let mark = player.sent.count
+        playback.callChanged(isInCall: true)
+        playback.callChanged(isInCall: false)
+        #expect(player.sent.count == mark)
+    }
+
+    @Test func aCancelledReloadDoesNotPlayAfterTheCall() {
+        let playback = service()
+        player.song = song("abc")
+        player.isPaused = false
+        playback.perform(.load(videoId: "abc", playlistId: nil))
+        playback.perform(.pause)
+        let mark = player.sent.count
+        playback.callChanged(isInCall: true)
+        #expect(player.sent.last == .pause)
+        player.isPaused = true
+        playback.handle(.playbackChanged(isPaused: true, elapsed: 0))
+        playback.callChanged(isInCall: false)
+        #expect(Array(player.sent.dropFirst(mark)) == [.pause])
+    }
+
+    @Test func switchingTheFeatureOffMidCallReleasesTheHold() {
+        var watched: [Bool] = []
+        let playback = service()
+        playback.onCallWatchChanged = { watched.append($0) }
+        playback.callChanged(isInCall: true)
+        settings.pauseDuringCalls = false
+        playback.cancelCallResume()
+        #expect(watched.last == false)
     }
 }
