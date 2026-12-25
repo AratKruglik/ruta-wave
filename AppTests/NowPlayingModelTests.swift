@@ -88,10 +88,10 @@ private func item(_ id: VideoID, current: Bool) -> QueueEntry {
     QueueEntry(videoId: id, title: "T", artist: "A", artworkURL: nil, duration: 1, isCurrent: current)
 }
 
-private func nextResponse(for id: String, lyrics: String?, related: String?) -> WatchNext {
+private func nextResponse(for id: String, lyrics: String?, related: String?, playlistId: String? = nil) -> WatchNext {
     WatchNext(
         queue: Page(items: [QueueItem(song: Track(videoId: VideoID(stringLiteral: id), title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
-        automix: nil, chips: [], playingFrom: nil, playlistId: nil, lyricsBrowseId: lyrics, relatedBrowseId: related)
+        automix: nil, chips: [], playingFrom: nil, playlistId: playlistId, lyricsBrowseId: lyrics, relatedBrowseId: related)
 }
 
 @MainActor
@@ -1314,6 +1314,81 @@ struct ResumeOnStartTests {
     @Test func currentRowIsNilWithoutASong() {
         let h = Harness()
         #expect(h.model.currentRow(in: [Track(videoId: "a", title: "T")]) == nil)
+    }
+
+    @Test func theClickedTrackIsRevealedBeforeItStarts() {
+        let h = Harness()
+        h.player.song = song("a")
+        #expect(h.model.trackToReveal == "a")
+        h.model.play(.track(Track(videoId: "b", title: "T")))
+        #expect(h.model.trackToReveal == "b")
+        #expect(h.model.currentRow(in: [Track(videoId: "a", title: "T"), Track(videoId: "b", title: "T")]) == 0, "the highlight stays")
+        h.model.playback.callChanged(isInCall: true)
+        #expect(h.model.isStartHeld)
+        #expect(h.model.trackToReveal == "b", "the bar still shows the held track")
+    }
+
+    @Test func aStartingAlbumKeepsThePlayingTrackRevealed() {
+        let h = Harness()
+        h.player.song = song("a")
+        h.model.play(.album(Album(browseId: "MPREb1", title: "A", playTarget: WatchTarget(playlistId: "OLAK1"))))
+        #expect(h.model.pendingItem != nil)
+        #expect(h.model.trackToReveal == "a")
+    }
+
+    @Test func theClickedRowIsRevealedAmongDuplicatesBeforeItStarts() {
+        let h = Harness()
+        let songs = [
+            Track(videoId: "a", title: "T", playlistSetVideoId: "1"), Track(videoId: "b", title: "T", playlistSetVideoId: "2"),
+            Track(videoId: "b", title: "T", playlistSetVideoId: "3"),
+        ]
+        h.player.song = song("a")
+        h.player.queue = [item("a", current: true)]
+        #expect(h.model.rowToReveal(in: songs) == 0)
+        h.model.play(.track(songs[2]))
+        #expect(h.model.rowToReveal(in: songs) == 2)
+        #expect(h.model.currentRow(in: songs) == 0, "the highlight stays")
+    }
+
+    @Test func aTrackClickedElsewhereIsRevealedByItsVideo() {
+        let h = Harness()
+        h.player.song = song("a")
+        h.model.play(.track(Track(videoId: "b", title: "T")))
+        #expect(h.model.rowToReveal(in: [Track(videoId: "a", title: "T"), Track(videoId: "b", title: "T", playlistSetVideoId: "2")]) == 1)
+        #expect(h.model.rowToReveal(in: [Track(videoId: "a", title: "T")]) == nil)
+    }
+
+    @Test func theClickedEpisodeIsRevealedBeforeItStarts() {
+        let h = Harness()
+        let episodes = [Episode(videoId: "e1", title: "E"), Episode(videoId: "e2", title: "E")]
+        #expect(h.model.rowToReveal(in: episodes) == nil)
+        h.player.song = song("e1")
+        #expect(h.model.rowToReveal(in: episodes) == 0)
+        h.model.play(.episode(episodes[1]))
+        #expect(h.model.rowToReveal(in: episodes) == 1)
+        #expect(h.model.isPlaying(.episode(episodes[0])), "the highlight stays")
+        h.model.play(.track(Track(videoId: "b", title: "T")))
+        #expect(h.model.rowToReveal(in: episodes) == nil, "the clicked track is not on this page")
+    }
+
+    @Test func aClickedEpisodeReplacesThePlayingTrackInSongLists() {
+        let h = Harness()
+        h.player.song = song("a")
+        h.model.play(.episode(Episode(videoId: "e1", title: "E")))
+        #expect(h.model.trackToReveal == "e1")
+        #expect(h.model.rowToReveal(in: [Track(videoId: "a", title: "T")]) == nil)
+        #expect(h.model.rowToReveal(in: [Track(videoId: "a", title: "T"), Track(videoId: "e1", title: "E")]) == 1)
+    }
+
+    @Test(arguments: [MusicItem.track(Track(videoId: "b", title: "T")), .episode(Episode(videoId: "e1", title: "E"))])
+    func theEarlierTracksPlaylistIsNotTheSourceOfAClickedOne(clicked: MusicItem) async {
+        let h = Harness(watchNext: { _ in nextResponse(for: "a", lyrics: nil, related: nil, playlistId: "PL1") })
+        h.player.song = song("a")
+        await h.model.loadDetails(for: song("a"))
+        #expect(h.model.sourceToReveal == .playlist(browseId: "VLPL1"))
+        h.model.play(clicked)
+        #expect(h.model.sourceToReveal == nil)
+        #expect(h.model.sourceRoute == .playlist(browseId: "VLPL1"), "Up Next still names the playing queue")
     }
 
     @Test func anEpisodeMissingFromUpNextHasDetailsNotAFailure() async {

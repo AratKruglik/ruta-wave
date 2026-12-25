@@ -461,7 +461,9 @@ the chips and source come from `next` **[known]**.
 Show Current Track (⌘J) scrolls the visible list to the playing row when it
 lists it (album, playlist and podcast pages, Library Songs, History);
 otherwise it opens the playback source page, and with no source page, or
-already on it, the player page on Up next.
+already on it, the player page on Up next. While a clicked track or episode is
+still loading, it looks for that one; when the list does not have it, the
+player page opens on Up next.
 
 ### 10.3. Lyrics tab
 Plain lyrics from YouTube with the source line ("Source: …") at the bottom;

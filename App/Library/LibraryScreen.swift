@@ -235,10 +235,9 @@ struct LibraryScreen: View {
 
     private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
         guard case .loaded(let content) = model.state, content.kind == .songs else { return false }
-        let songs = songs(in: shownItems(content))
-        guard let index = nowPlaying.currentRow(in: songs) else { return false }
+        guard let song = songs(in: shownItems(content)).first(where: { $0.videoId == nowPlaying.trackToReveal }) else { return false }
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
-            proxy.scrollTo(TrackRowID(key: songs[index].rowKey), anchor: .center)
+            proxy.scrollTo(TrackRowID(key: song.rowKey), anchor: .center)
         }
         return true
     }
