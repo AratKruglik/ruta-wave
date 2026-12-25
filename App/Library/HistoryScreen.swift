@@ -100,7 +100,7 @@ struct HistoryScreen: View {
     private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
         guard case .loaded(let days) = model.state else { return false }
         let songs = days.flatMap(\.entries).map(\.song)
-        guard let index = songs.firstIndex(where: { nowPlaying.isPlaying(.track($0)) }) else { return false }
+        guard let index = songs.firstIndex(where: { $0.videoId == nowPlaying.trackToReveal }) else { return false }
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
             proxy.scrollTo(scrollIds(songs)[index], anchor: .center)
         }

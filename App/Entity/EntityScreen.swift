@@ -86,23 +86,23 @@ struct EntityScreen: View {
                 .onAppear { model.loadsAll = rule.isActive }
                 .onChange(of: rule.isActive) { _, isActive in model.loadsAll = isActive }
                 .onDisappear { model.loadsAll = false }
-                .onChange(of: currentRowIndex, initial: true) {
+                .onChange(of: rowToRevealIndex, initial: true) {
                     if navigation.isRevealPending, scrollToCurrent(proxy) { navigation.revealDone() }
                 }
             }
         }
     }
 
-    /// The playing row's index in this page's track or episode list.
-    private var currentRowIndex: Int? {
+    /// The index of the row ⌘J scrolls to in this page's track or episode list.
+    private var rowToRevealIndex: Int? {
         guard case .loaded(let content) = model.state else { return nil }
         let rule = rule
         switch content.entity {
         case .album(let album):
-            return nowPlaying.currentRow(in: album.tracks.map(\.track)).flatMap { rule.matches(album.tracks[$0].track) ? $0 : nil }
+            return nowPlaying.rowToReveal(in: album.tracks.map(\.track)).flatMap { rule.matches(album.tracks[$0].track) ? $0 : nil }
         case .playlist:
-            return nowPlaying.currentRow(in: content.tracks).flatMap { rule.matches(content.tracks[$0]) ? $0 : nil }
-        case .podcast: return content.episodes.firstIndex { nowPlaying.isPlaying(.episode($0)) }
+            return nowPlaying.rowToReveal(in: content.tracks).flatMap { rule.matches(content.tracks[$0]) ? $0 : nil }
+        case .podcast: return nowPlaying.rowToReveal(in: content.episodes)
         case .artist: return nil
         }
     }
@@ -122,7 +122,7 @@ struct EntityScreen: View {
     }
 
     private func scrollToCurrent(_ proxy: ScrollViewProxy) -> Bool {
-        guard let index = currentRowIndex else { return false }
+        guard let index = rowToRevealIndex else { return false }
         withAnimation(Motion.animation(Motion.panel, reduceMotion: reduceMotion)) {
             if case .loaded(let content) = model.state { proxy.scrollTo(rowAnchor(index, in: content), anchor: .center) }
         }

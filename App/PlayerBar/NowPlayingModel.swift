@@ -326,8 +326,31 @@ final class NowPlayingModel {
         return songs.firstIndex { $0.videoId == current.videoId }
     }
 
+    /// Where ⌘J goes: the clicked item the bar already shows, else the playing one. Rows keep highlighting the playing one.
+    var trackToReveal: VideoID? { clickedVideoId ?? player.song?.videoId }
+
+    private var clickedVideoId: VideoID? {
+        switch pendingItem {
+        case .track(let song): song.videoId
+        case .episode(let episode): episode.videoId
+        default: nil
+        }
+    }
+
+    /// As `trackToReveal`, but picks the clicked row among duplicates.
+    func rowToReveal(in songs: [Track]) -> Int? {
+        guard let clickedVideoId else { return currentRow(in: songs) }
+        if case .track(let clicked) = pendingItem, let row = songs.firstIndex(where: { $0.rowKey == clicked.rowKey }) { return row }
+        return songs.firstIndex { $0.videoId == clickedVideoId }
+    }
+
+    func rowToReveal(in episodes: [Episode]) -> Int? { episodes.firstIndex { $0.videoId == trackToReveal } }
+
     /// The page the queue plays from, when it has one: a playlist or an album's playlist. Radio and mixes have none.
     var sourceRoute: Route? { Self.sourceRoute(playlistId: queueInfo?.playlistId) }
+
+    /// `sourceRoute` for ⌘J: until a clicked item starts, the queue is still the earlier track's.
+    var sourceToReveal: Route? { clickedVideoId == nil ? sourceRoute : nil }
 
     static func sourceRoute(playlistId: String?) -> Route? {
         guard let id = playlistId, id.hasPrefix("PL") || id.hasPrefix("OLAK") else { return nil }
