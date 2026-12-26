@@ -4,6 +4,9 @@ on:
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
+  # Refreshes the download count.
+  schedule:
+    - cron: "17 4 * * *"
   # Every deploy replaces the whole site, so a landing change rebuilds the feed too and vice versa.
   push:
     branches: [develop]

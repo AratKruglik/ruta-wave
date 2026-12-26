@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 import xml.etree.ElementTree as ElementTree
@@ -51,7 +52,20 @@ class PickDownloadsTests(unittest.TestCase):
         self.assertEqual(landing.pick_downloads([]), {"primary": None, "secondary": None})
 
 
+class CountDownloadsTests(unittest.TestCase):
+    def test_only_dmgs_of_published_releases_count(self):
+        def assets(dmg):
+            return [{"name": "RutaWave-1.dmg", "download_count": dmg}, {"name": "RutaWave-1.zip", "download_count": 100},
+                    {"name": "appcast-item.json", "download_count": 1000}]
+        releases = [{"assets": assets(3)}, {"prerelease": True, "assets": assets(4)}, {"draft": True, "assets": assets(50)}]
+        self.assertEqual(landing.count_downloads(releases), 7)
+
+
 class RenderTests(unittest.TestCase):
+    def test_the_download_count_is_shown_only_when_there_is_one(self):
+        self.assertIn('data-count="1234">1,234</span>', landing.render_downloads(landing.pick_downloads([STABLE]), 1234))
+        self.assertNotIn("data-count", landing.render_downloads(landing.pick_downloads([STABLE])))
+
     def test_links_point_at_the_dmgs(self):
         html = landing.render_downloads(landing.pick_downloads([STABLE, NEW_BETA]))
         self.assertIn('href="https://dl/0.2.0.dmg"', html)
@@ -94,6 +108,7 @@ class BuildSiteTests(unittest.TestCase):
             index = (site / "index.html").read_text(encoding="utf-8")
             self.assertNotIn(landing.MARKER, index)
             self.assertIn('href="https://dl/0.2.0.dmg"', index)
+            self.assertEqual(json.loads((site / "downloads.json").read_text(encoding="utf-8"))["message"], "0")
             self.assertTrue((site / "icon.svg").exists())
             self.assertTrue((site / "rings.svg").exists())
             self.assertTrue((site / "screenshots/home.jpg").exists())
