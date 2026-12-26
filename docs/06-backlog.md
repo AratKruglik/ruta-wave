@@ -8,10 +8,10 @@ Run each one with the ready-made command in the "Run" column. `--type=feature` a
 English description are required: without them the classifier picks the wrong task type
 and the slug breaks.
 
-Legend: ⛔ — decision point / manual check by the user (sign-in, listening to audio).
+Legend: ⛔ — decision point / manual check by the user (sign-in, listening to audio); [–] — dropped.
 
-Every open row links to its GitHub issue; the ordered list of all of them is the tracking issue [#51](https://github.com/AratKruglik/yt-music-mac/issues/51).
-Decisions on the open questions of [05](05-risks-and-scope.md#4-open-questions) have issues of their own: podcasts [#7](https://github.com/AratKruglik/yt-music-mac/issues/7) (decided: no for uploads and profiles; podcasts reversed in [#57](https://github.com/AratKruglik/yt-music-mac/issues/57)), music videos [#12](https://github.com/AratKruglik/yt-music-mac/issues/12) (decided: later), languages [#15](https://github.com/AratKruglik/yt-music-mac/issues/15) (decided: English and Ukrainian, in-app switch), DMG architecture [#29](https://github.com/AratKruglik/yt-music-mac/issues/29) (decided: Apple Silicon only), lyrics source [#33](https://github.com/AratKruglik/yt-music-mac/issues/33), auto-update [#49](https://github.com/AratKruglik/yt-music-mac/issues/49), "If needed" plugins [#50](https://github.com/AratKruglik/yt-music-mac/issues/50); the app icon and the RutaWave name check are [#28](https://github.com/AratKruglik/yt-music-mac/issues/28).
+Every open row links to its GitHub issue; what comes next is in the milestones [1.0.0](https://github.com/AratKruglik/ruta-wave/milestone/4), [1.1](https://github.com/AratKruglik/ruta-wave/milestone/5) and [Later](https://github.com/AratKruglik/ruta-wave/milestone/3), which replaced the tracking issue [#51](https://github.com/AratKruglik/ruta-wave/issues/51) on 2026-12-23.
+Decisions on the open questions of [05](05-risks-and-scope.md#4-open-questions) have issues of their own: podcasts [#7](https://github.com/AratKruglik/yt-music-mac/issues/7) (decided: no for uploads and profiles; podcasts reversed in [#57](https://github.com/AratKruglik/yt-music-mac/issues/57)), music videos [#12](https://github.com/AratKruglik/yt-music-mac/issues/12) (decided: later), languages [#15](https://github.com/AratKruglik/yt-music-mac/issues/15) (decided: English and Ukrainian, in-app switch), DMG architecture [#29](https://github.com/AratKruglik/yt-music-mac/issues/29) (decided: Apple Silicon only), lyrics source [#33](https://github.com/AratKruglik/yt-music-mac/issues/33), auto-update [#49](https://github.com/AratKruglik/yt-music-mac/issues/49), "If needed" plugins [#50](https://github.com/AratKruglik/yt-music-mac/issues/50) (decided: none); the app icon and the RutaWave name check are [#28](https://github.com/AratKruglik/yt-music-mac/issues/28).
 
 ## Stage 0. Preparation
 
@@ -89,28 +89,35 @@ Decisions on the open questions of [05](05-risks-and-scope.md#4-open-questions) 
 | ID | Branch | What | Depends on | Run |
 |---|---|---|---|---|
 | [x] 6.1 [#32](https://github.com/AratKruglik/yt-music-mac/issues/32) | `feature/plugin-infra` | `Plugin` protocol, registry, toggles, `PluginContext`; `notifications` as a plugin | R1 | `/sdlc:start "Plugin infrastructure and notifications plugin" --type=feature` |
-| [ ] 6.2 [#34](https://github.com/AratKruglik/yt-music-mac/issues/34) | `feature/synced-lyrics` | Synced lyrics built into the Lyrics tab (not a plugin) | 4.8 | `/sdlc:start "Synced lyrics in the player page Lyrics tab" --type=feature` |
-| [ ] 6.2a [#79](https://github.com/AratKruglik/yt-music-mac/issues/79) | `feature/karaoke-lyrics` | Karaoke lyrics: word-by-word highlight in real time, estimated timing when only lines are timed | 6.2, 4.7 | `/sdlc:start "Karaoke mode for lyrics: highlight the current word in real time" --type=feature` |
-| [ ] 6.3 [#35](https://github.com/AratKruglik/yt-music-mac/issues/35) | `feature/plugin-scrobbler` | Last.fm + ListenBrainz, keys in the Keychain | 6.1 | `/sdlc:start "scrobbler plugin for Last.fm and ListenBrainz" --type=feature` |
-| [ ] 6.4 [#36](https://github.com/AratKruglik/yt-music-mac/issues/36) | `feature/plugin-discord` | Discord Rich Presence over local IPC | 6.1 | `/sdlc:start "discord rich presence plugin over local IPC" --type=feature` |
-| [ ] 6.5 [#37](https://github.com/AratKruglik/yt-music-mac/issues/37) | `feature/plugin-playback-tweaks` | precise-volume, exponential-volume, playback-speed, skip-disliked, disable-autoplay | 6.1 | `/sdlc:start "Playback plugins: precise-volume, exponential-volume, playback-speed, skip-disliked-songs, disable-autoplay" --type=feature` |
-| [ ] 6.6 [#38](https://github.com/AratKruglik/yt-music-mac/issues/38) | `feature/plugin-shortcuts` | Global hotkeys (Carbon) | 6.1 | `/sdlc:start "shortcuts plugin with configurable global hotkeys" --type=feature` |
-| [ ] 6.7 [#39](https://github.com/AratKruglik/yt-music-mac/issues/39) | `feature/plugin-quality-changer` | quality-changer (if the bridge allows) | 6.1 | `/sdlc:start "quality-changer plugin" --type=feature` |
+| [x] 6.2 [#34](https://github.com/AratKruglik/yt-music-mac/issues/34) | `feature/synced-lyrics` | Synced lyrics built into the Lyrics tab (not a plugin) | 4.8 | `/sdlc:start "Synced lyrics in the player page Lyrics tab" --type=feature` |
+| [x] 6.2a [#79](https://github.com/AratKruglik/yt-music-mac/issues/79) | `feature/karaoke-lyrics` | Karaoke lyrics: word-by-word highlight in real time, estimated timing when only lines are timed | 6.2, 4.7 | `/sdlc:start "Karaoke mode for lyrics: highlight the current word in real time" --type=feature` |
+| [ ] 6.3 [#35](https://github.com/AratKruglik/yt-music-mac/issues/35) | `feature/plugin-scrobbler` | **1.1.** Last.fm + ListenBrainz, keys in the Keychain | 6.1 | `/sdlc:start "scrobbler plugin for Last.fm and ListenBrainz" --type=feature` |
+| [ ] 6.4 [#36](https://github.com/AratKruglik/yt-music-mac/issues/36) | `feature/plugin-discord` | **Later.** Discord Rich Presence over local IPC | 6.1 | `/sdlc:start "discord rich presence plugin over local IPC" --type=feature` |
+| [ ] 6.5 [#37](https://github.com/AratKruglik/yt-music-mac/issues/37) | `feature/plugin-playback-tweaks` | **1.1.** precise-volume, exponential-volume, playback-speed, skip-disliked, disable-autoplay | 6.1 | `/sdlc:start "Playback plugins: precise-volume, exponential-volume, playback-speed, skip-disliked-songs, disable-autoplay" --type=feature` |
+| [ ] 6.6 [#38](https://github.com/AratKruglik/yt-music-mac/issues/38) | `feature/plugin-shortcuts` | **1.1.** Global hotkeys (Carbon) | 6.1 | `/sdlc:start "shortcuts plugin with configurable global hotkeys" --type=feature` |
+| [–] 6.7 [#39](https://github.com/AratKruglik/yt-music-mac/issues/39) | `feature/plugin-quality-changer` | **Dropped 2026-12-23.** quality-changer (if the bridge allows) | 6.1 | — |
 
 ## Stage 7. Plugins, second wave
 
 | ID | Branch | What | Depends on | Run |
 |---|---|---|---|---|
-| [ ] 7.0 ⛔ [#40](https://github.com/AratKruglik/yt-music-mac/issues/40) | `feature/web-audio-spike` | Web Audio prototype + common audio chain in `bridge.js` (CORS risk #7) — **before** the audio plugins | 6.1 | `/sdlc:start "Web Audio chain prototype in player page, verify CORS on media stream" --type=feature` |
-| [ ] 7.1 [#41](https://github.com/AratKruglik/yt-music-mac/issues/41) | `feature/plugin-eq-compressor` | equalizer, audio-compressor | 7.0 | `/sdlc:start "equalizer and audio-compressor plugins" --type=feature` |
-| [ ] 7.2 [#42](https://github.com/AratKruglik/yt-music-mac/issues/42) | `feature/plugin-crossfade` | crossfade | 7.0 | `/sdlc:start "crossfade plugin" --type=feature` |
-| [ ] 7.3 [#43](https://github.com/AratKruglik/yt-music-mac/issues/43) | `feature/plugin-visualizer-silences` | visualizer, skip-silences | 7.0 | `/sdlc:start "visualizer and skip-silences plugins" --type=feature` |
-| [ ] 7.4 [#44](https://github.com/AratKruglik/yt-music-mac/issues/44) | `feature/plugin-output-sponsorblock` | custom-output-device, sponsorblock | 6.1 | `/sdlc:start "custom-output-device and sponsorblock plugins" --type=feature` |
-| [ ] 7.5 [#45](https://github.com/AratKruglik/yt-music-mac/issues/45) | `feature/plugin-api-server` | Local `/api/v1/*` on `Network.framework` | 6.1 | `/sdlc:start "api-server plugin compatible with original /api/v1 routes" --type=feature` |
-| [ ] 7.6 [#46](https://github.com/AratKruglik/yt-music-mac/issues/46) | `feature/plugin-visual-theme` | album-color-theme, ambient-mode, touchbar | 6.1 | `/sdlc:start "album-color-theme, ambient-mode and touchbar plugins" --type=feature` |
-| [ ] R2 [#47](https://github.com/AratKruglik/yt-music-mac/issues/47) | `release/0.2.0` | Release with the plugins | 7.x | `/sdlc:start "Release 0.2.0" --type=release` |
+| [x] 7.0 ⛔ [#40](https://github.com/AratKruglik/yt-music-mac/issues/40) | `feature/web-audio-spike` | Web Audio prototype + common audio chain in `bridge.js` (CORS risk #7) — **before** the audio plugins | 6.1 | `/sdlc:start "Web Audio chain prototype in player page, verify CORS on media stream" --type=feature` |
+| [–] 7.1 [#41](https://github.com/AratKruglik/yt-music-mac/issues/41) | `feature/plugin-eq-compressor` | **Dropped 2026-11-26.** equalizer, audio-compressor | 7.0 | — |
+| [–] 7.2 [#42](https://github.com/AratKruglik/yt-music-mac/issues/42) | `feature/plugin-crossfade` | **Dropped 2026-11-26.** crossfade | 7.0 | — |
+| [–] 7.3 [#43](https://github.com/AratKruglik/yt-music-mac/issues/43) | `feature/plugin-visualizer-silences` | **Dropped 2026-11-26.** visualizer, skip-silences | 7.0 | — |
+| [–] 7.4 [#44](https://github.com/AratKruglik/yt-music-mac/issues/44) | `feature/plugin-output-sponsorblock` | **Dropped 2026-12-23.** custom-output-device, sponsorblock | 6.1 | — |
+| [–] 7.5 [#45](https://github.com/AratKruglik/yt-music-mac/issues/45) | `feature/plugin-api-server` | **Dropped 2026-12-23.** Local `/api/v1/*` on `Network.framework` | 6.1 | — |
+| [–] 7.6 [#46](https://github.com/AratKruglik/yt-music-mac/issues/46) | `feature/plugin-visual-theme` | **Dropped 2026-12-23.** album-color-theme, ambient-mode, touchbar | 6.1 | — |
+| [–] R2 [#47](https://github.com/AratKruglik/yt-music-mac/issues/47) | `release/0.2.0` | **Dropped 2026-12-23.** Release with the plugins | 7.x | — |
 
-"If needed" plugins (`amuse`, `clock`, `lumiastream`, `music-together`, `tuna-obs`) are not in
-the backlog until there is a decision (open question #6 in [05](05-risks-and-scope.md)).
+The "If needed" plugins (`amuse`, `clock`, `lumiastream`, `music-together`, `tuna-obs`) were
+dropped on 2026-12-23 ([#50](https://github.com/AratKruglik/ruta-wave/issues/50), question #6 in [05](05-risks-and-scope.md)).
 
 Music video mode (Song/Video toggle, `captions-selector`, `video-toggle`, `picture-in-picture`) is deferred by [#12](https://github.com/AratKruglik/yt-music-mac/issues/12) and is not in the backlog until it is revisited.
+
+## Releases after 0.2.x
+
+| Release | What | Tracked in |
+|---|---|---|
+| 1.0.0 | The first stable release: exit checks and the first update from beta to stable | [#308](https://github.com/AratKruglik/ruta-wave/issues/308), [milestone](https://github.com/AratKruglik/ruta-wave/milestone/4) |
+| 1.1 | Homebrew tap ([#193](https://github.com/AratKruglik/ruta-wave/issues/193)), playback tweaks (6.5), global hotkeys (6.6), scrobbler (6.3) | [milestone](https://github.com/AratKruglik/ruta-wave/milestone/5) |

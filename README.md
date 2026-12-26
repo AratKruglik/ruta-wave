@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/badge/release-0.2.7--beta-E8253F" alt="Latest release"></a>
+  <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/github/v/release/AratKruglik/ruta-wave?include_prereleases&label=release&color=E8253F" alt="Latest release"></a>
   <a href="https://github.com/AratKruglik/ruta-wave/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Frutawave.kruhlyk.pro%2Fdownloads.json" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-111" alt="Apple Silicon">
@@ -73,7 +73,6 @@ RutaWave is a YouTube Music client built for the Mac:
 ### 🧩 Plugins
 - **Notifications** when the track changes
 - **Karaoke lyrics**, an experimental mode that highlights each word as it is sung
-- More plugins are planned for 0.2
 
 ## Screenshots
 

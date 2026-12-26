@@ -100,12 +100,12 @@ model within 1–2 % **[observed]**:
 
 ### 3.2. Theme
 
-- **Neutral theme** (always available, default until S7): base `#313131`
+- **Neutral theme** (always available, used when *Use artwork colours* is off): base `#313131`
   (`theme.base`). **[observed]** in screenshots 5–7.
 - **Artwork theme** (the target look of the screenshots): the base is derived
-  from the current track's artwork. It belongs to the `album-color-theme`
-  plugin, scheduled for S7 in [04](04-plugins.md); the designbook only fixes
-  how it must look:
+  from the current track's artwork. It is built into
+  the interface (Settings → General → *Use artwork colours*), not a plugin;
+  the designbook fixes how it must look:
   - take the average artwork colour (Core Image `CIAreaAverage`);
   - convert to HSB, keep the hue, clamp saturation to ≤ 0.45 and brightness to
     0.18–0.28, so `text.secondary` keeps at least 4.5:1 contrast on the base;

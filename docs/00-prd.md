@@ -98,7 +98,7 @@ recommendations and Premium benefits.
 | G2 | Native macOS feel | Every screen follows [07](07-designbook.md) §8 checklist; system menus, media keys, Now Playing, menu bar work |
 | G3 | Lighter than Electron | §7.1 budgets |
 | G4 | Works with or without an account | Guest mode covers browse, search, play (§5.1) |
-| G5 | The extras people install the wrapper for | Release 0.2 ships the first plugin wave (§5.9) |
+| G5 | The extras people install the wrapper for | Synced and karaoke lyrics and track notifications ship in 1.0.0; scrobbling, global hotkeys and playback tweaks are the first candidates for 1.1 (§5.9) |
 
 ### 3.2. Non-goals
 
@@ -109,7 +109,7 @@ they are product decisions, not just postponed work:
 - ad blocking or analytics blocking;
 - direct audio streams / `AVPlayer` (audio stays in the site player);
 - Windows, Linux, iOS, iPadOS;
-- App Store distribution; third-party plugins; user CSS themes;
+- App Store distribution (decided no-go, [#197](https://github.com/AratKruglik/ruta-wave/issues/197)); third-party plugins; user CSS themes;
 - a light theme (dark only, like the reference).
 
 ---
@@ -131,7 +131,7 @@ DMG for personal use and a small circle of people ([05 §2.1](05-risks-and-scope
 ## 5. Functional requirements
 
 Priority: **P0** — release 0.1 cannot ship without it; **P1** — expected in
-0.1, can slip to 0.1.x; **P2** — release 0.2 or later. "Spec" points to the
+0.1, can slip to 0.1.x; **P2** — after 0.1. "Spec" points to the
 detailed behaviour; "Row" to the backlog row that delivers it.
 
 ### 5.1. Session and accounts
@@ -193,7 +193,7 @@ detailed behaviour; "Row" to the backlog row that delivers it.
 | F-MAC-2 | App menu with every command and its shortcut; keyboard map of 08 §14.3 | P0 | 08 §14.3 | 4.7, 5.2 |
 | F-MAC-3 | Menu bar item with current track and mini controls | P1 | — | 5.2 |
 | F-MAC-4 | Dock menu; track-change notifications (can be turned off) | P1 | — | 5.2 |
-| F-MAC-5 | Settings window: General (incl. app language), Playback, Account (Plugins in 0.2) | P0 | — | 5.3 |
+| F-MAC-5 | Settings window: General (incl. app language), Playback, Extras (plugins), Updates, Shortcuts, Account | P0 | — | 5.3 |
 | F-MAC-6 | Resume on start: last track and position, paused | P1 | 08 §14.5 | 5.3 |
 | F-MAC-7 | Launch at login, always on top, starting page | P2 | — | 5.3 |
 | F-MAC-8 | Mini player window | P2 | — | 5.4 |
@@ -222,16 +222,16 @@ detailed behaviour; "Row" to the backlog row that delivers it.
 Built in, switched on and off in Settings without a relaunch; full list and
 decisions in [04](04-plugins.md).
 
-| ID | Requirement | Pri | Row |
+| ID | Requirement | Release | Row |
 |---|---|---|---|
-| F-PLG-1 | Plugin infrastructure, toggles in Settings | P2 | 6.1 |
-| F-PLG-2 | Synced lyrics in the Lyrics tab (built in, not a plugin toggle) | P2 | 6.2 |
-| F-PLG-3 | Last.fm and ListenBrainz scrobbling | P2 | 6.3 |
-| F-PLG-4 | Discord Rich Presence | P2 | 6.4 |
-| F-PLG-5 | Playback tweaks: precise / exponential volume, speed, skip disliked, disable autoplay | P2 | 6.5 |
-| F-PLG-6 | Configurable global hotkeys | P2 | 6.6 |
-| F-PLG-7 | Equalizer, compressor, crossfade, visualizer, skip silences (after the Web Audio spike 7.0) | P2 | 7.0–7.3 |
-| F-PLG-8 | Output device, SponsorBlock, local `/api/v1` server, artwork colour theme | P2 | 7.4–7.6 |
+| F-PLG-1 | Plugin infrastructure, toggles in Settings | 1.0.0 ✓ | 6.1 |
+| F-PLG-2 | Synced lyrics in the Lyrics tab (built in, not a plugin toggle); karaoke highlight as an experimental toggle | 1.0.0 ✓ | 6.2, 6.2a |
+| F-PLG-3 | Last.fm and ListenBrainz scrobbling | 1.1 ([#35](https://github.com/AratKruglik/ruta-wave/issues/35)) | 6.3 |
+| F-PLG-4 | Discord Rich Presence | later ([#36](https://github.com/AratKruglik/ruta-wave/issues/36)) | 6.4 |
+| F-PLG-5 | Playback tweaks: precise / exponential volume, speed, skip disliked, disable autoplay | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | 6.5 |
+| F-PLG-6 | Configurable global hotkeys | 1.1 ([#38](https://github.com/AratKruglik/ruta-wave/issues/38)) | 6.6 |
+| F-PLG-7 | ~~Equalizer, compressor, crossfade, visualizer, skip silences~~ | dropped 2026-11-26: the Web Audio spike 7.0 was a no-go | 7.0–7.3 |
+| F-PLG-8 | ~~Output device, SponsorBlock, local `/api/v1` server, artwork colour theme, quality changer~~ (artwork colours are built into the interface) | dropped 2026-12-23 | 6.7, 7.4–7.6 |
 
 ---
 
@@ -282,7 +282,7 @@ decisions in [04](04-plugins.md).
 - Session cookies live only in the Keychain and the WebKit data store; never
   in logs, fixtures, crash reports or `UserDefaults` ([05 §2.4](05-risks-and-scope.md#2-legal-and-policy-constraints)).
 - The app sends data only to Google (YouTube Music) and to services of plugins
-  the user turned on (Last.fm, ListenBrainz, Discord, SponsorBlock). No
+  the user turned on (Last.fm, ListenBrainz and Discord, once they ship). No
   analytics or telemetry of our own.
 - Hardened Runtime on; no `get-task-allow` in release builds.
 - The accepted residual risk of the WebKit data store holding Google-wide
@@ -317,11 +317,12 @@ macOS 14 or later, Apple Silicon only: the Release build and the DMG are
 |---|---|---|
 | **0.1.0** — daily driver | Stages 0–5 and 8: all P0, most P1 of §5.1–§5.8 | Flows 1–7 of §6 pass by hand; §7.1 budgets met; DMG installs on a clean user account |
 | **0.1.x** | Remaining P1, fixes from daily use | — |
-| **0.2.0** — plugins | Stages 6–7: §5.9 | Every plugin toggles without a relaunch, has unit tests for its logic; audio effects survive track changes |
-| **later** | P2 leftovers (podcasts F-BRW-5 now ships with 4.9, #57), Sparkle, music video mode (Song/Video toggle, captions, picture-in-picture; [#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) | by decision |
+| **0.2.x** | Betas with fixes and polish from testers; the plugin release once planned as 0.2.0 was dropped ([#47](https://github.com/AratKruglik/ruta-wave/issues/47)) | — |
+| **[1.0.0](https://github.com/AratKruglik/ruta-wave/milestone/4)** — stable | The first stable release: no accidental bulk changes to the account, no lost Play click, the beta-to-stable update proven | The checklist in [#308](https://github.com/AratKruglik/ruta-wave/issues/308) |
+| **[1.1](https://github.com/AratKruglik/ruta-wave/milestone/5)** | First candidates after the stable release: Homebrew ([#193](https://github.com/AratKruglik/ruta-wave/issues/193)), playback tweaks including speed ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)), global hotkeys ([#38](https://github.com/AratKruglik/ruta-wave/issues/38)), scrobbling ([#35](https://github.com/AratKruglik/ruta-wave/issues/35)) | Every plugin toggles without a relaunch and has unit tests for its logic |
+| **[later](https://github.com/AratKruglik/ruta-wave/milestone/3)** | Discord Rich Presence ([#36](https://github.com/AratKruglik/ruta-wave/issues/36)), user uploads ([#58](https://github.com/AratKruglik/ruta-wave/issues/58)), music video mode (Song/Video toggle, captions, picture-in-picture; [#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) | by decision |
 
-Order and dependencies are in [06](06-backlog.md); the DMG stage is moved
-before the plugins so working builds can be installed early.
+The delivery rows are in [06](06-backlog.md).
 
 ---
 
@@ -343,13 +344,12 @@ The app is for personal use and a small circle, so measures are practical, not g
 Kept in one place, [05](05-risks-and-scope.md). The ones that shape the product:
 
 - **Terms of Service and trademarks** — personal use, own name and icon,
-  disclaimer, DMG outside the App Store.
+  disclaimer, DMG only: the Mac App Store is a no-go ([05 §2.1](05-risks-and-scope.md#2-legal-and-policy-constraints), [#197](https://github.com/AratKruglik/ruta-wave/issues/197)).
 - **YouTube changes** — InnerTube format and the site player can change at
   any time; isolated parsers and one `bridge.js` keep fixes small.
 - **Ads for guests and free accounts** — accepted, not blocked.
 
-Open questions that affect this PRD:
-#5 lyrics source, #6 optional plugins, #10 auto-update.
+Questions #5 (lyrics source), #6 (optional plugins) and #10 (auto-update) are settled in 05.
 Question #9 is settled: Apple Silicon only (§7.6).
 Question #1 (name, bundle ID, icon) is settled here; the icon is done (2026-11-25, [spec](superpowers/specs/2026-11-25-app-icon-design.md)), pending the trademark review of #28.
 
@@ -367,3 +367,4 @@ Question #1 (name, bundle ID, icon) is settled here; the icon is done (2026-11-2
 | 2026-11-20 | Product renamed **RutaWave** (was Redwave: too generic, nothing said music; main audience is Ukrainian); bundle ID `dev.kruhlyk.rutawave`; rename in code planned as backlog 0.4 |
 | 2026-11-20 | Localization decided (open question #7, #15): English and Ukrainian only; in-app language switch in Settings → General, system language by default; removed from non-goals |
 | 2026-11-25 | Architecture decided (open question #9, [#29](https://github.com/AratKruglik/yt-music-mac/issues/29)): Apple Silicon only; the Release build and the DMG are `arm64`, no universal binary (§7.6) |
+| 2026-12-23 | 1.0.0 review: the 0.2.0 plugin release is replaced by the milestones 1.0.0 and 1.1 (§8). Dropped: [#39](https://github.com/AratKruglik/ruta-wave/issues/39), [#44](https://github.com/AratKruglik/ruta-wave/issues/44), [#45](https://github.com/AratKruglik/ruta-wave/issues/45), [#46](https://github.com/AratKruglik/ruta-wave/issues/46) and the five "If needed" plugins ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)); scrobbling, hotkeys and playback tweaks moved to 1.1, Discord to later. The Mac App Store is a no-go ([#197](https://github.com/AratKruglik/ruta-wave/issues/197)) |
