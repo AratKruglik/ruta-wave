@@ -17,6 +17,7 @@ const UK = {
   "hero.chip3": "Apple Silicon",
   "hero.tagline": "YouTube Music як справжній застосунок для Mac.",
   "hero.lead": "Нативний інтерфейс на SwiftUI, медіаклавіші, «Зараз грає» і плеєр у рядку меню. Без вкладки браузера і без Electron.",
+  "download.count": "Завантажень:",
   "why.title": "У YouTube Music немає застосунку для Mac.",
   "story.title": "Як це виглядає",
   "story.lead": "Справжні знімки поточної версії. Гортайте або оберіть екран.",
@@ -165,6 +166,8 @@ function applyLanguage(language) {
   }
   const megabytes = new Intl.NumberFormat(root.lang, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   for (const element of document.querySelectorAll("[data-bytes]")) element.textContent = megabytes.format(element.dataset.bytes / 1e6);
+  const integer = new Intl.NumberFormat(root.lang);
+  for (const element of document.querySelectorAll("[data-count]")) element.textContent = integer.format(element.dataset.count);
   renderClock();
   const toggle = document.getElementById("language");
   toggle.textContent = uk ? "ENG" : "УКР";

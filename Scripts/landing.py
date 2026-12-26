@@ -50,7 +50,13 @@ def pick_downloads(releases):
     return {"primary": strip(primary), "secondary": strip(secondary)}
 
 
-def render_downloads(downloads):
+def count_downloads(releases):
+    """Only DMGs: the zip is what Sparkle fetches for an update, and our own feed build fetches appcast-item.json."""
+    return sum(asset.get("download_count", 0) for release in releases if not release.get("draft")
+               for asset in release.get("assets", []) if asset["name"].endswith(".dmg"))
+
+
+def render_downloads(downloads, count=0):
     primary, secondary = downloads["primary"], downloads["secondary"]
     href = escape(primary["url"] if primary else RELEASES_PAGE)
     lines = [
@@ -64,6 +70,8 @@ def render_downloads(downloads):
         size_html = f'<span class="size" data-bytes="{size}">{size / 1e6:.1f} MB</span> · ' if isinstance(size, int) and size > 0 else ""
         lines.append(f'  <p class="download-meta"><span class="version">{escape(primary["version"])}</span> · {channel} · {size_html}'
                      '<span data-i18n="download.requirements">macOS 14+ · Apple Silicon</span></p>')
+    if count:
+        lines.append(f'  <p class="download-meta"><span data-i18n="download.count">Downloads:</span> <span data-count="{count}">{count:,}</span></p>')
     if secondary:
         lines.append(f'  <p class="download-alt"><a href="{escape(secondary["url"])}"><span data-i18n="download.tryBeta">Or try the beta</span> '
                      f'<span class="version">{escape(secondary["version"])}</span></a></p>')
@@ -111,7 +119,11 @@ def build_site(site, releases, root=ROOT):
     page = index.read_text(encoding="utf-8")
     if MARKER not in page:
         sys.exit(f"landing/index.html has no {MARKER} marker")
-    index.write_text(page.replace(MARKER, render_downloads(pick_downloads(releases))), encoding="utf-8")
+    count = count_downloads(releases)
+    index.write_text(page.replace(MARKER, render_downloads(pick_downloads(releases), count)), encoding="utf-8")
+    # The README badge reads this through shields.io/badges/endpoint-badge.
+    badge = {"schemaVersion": 1, "label": "downloads", "message": f"{count:,}", "color": "E8253F"}
+    (site / "downloads.json").write_text(json.dumps(badge), encoding="utf-8")
 
 
 def main(argv):
