@@ -1,0 +1,1010 @@
+{
+ "background": {
+  "musicThumbnailRenderer": {
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 60,
+      "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+      "width": 60
+     },
+     {
+      "height": 544,
+      "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "width": 544
+     }
+    ]
+   },
+   "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+   "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+  }
+ },
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicShelfRenderer": {
+        "contents": [
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "💌 Спробуйте Mailtrap вже сьогодні Website — https://l.rw.rw/5r7ep63fyd\n\n🎁 NP Shopping дарує 150 грн знижку для нових користувачів на доставку першого замовлення до 5 кг. І на наступні замовлення можна використати промокод DOU, який подарує знижку на доставку у 20% — https://npshopping.com/?utm_source=Bloggers&utm_medium=dou&utm_campaign=YouTube \n\nОбрати та замовити каву від Fresh Black ви можете за посиланням — https://fresh.black/#utm_source=dou&utm_medium=bannerlogo&utm_campaign=dou_podcast_calendar&utm_id=DOU \n\n📝 У новому випуску DOU Podcast підбиваємо підсумки року і не тільки року. Так-так, це фінальний DOU Podcast. У відео багато гостей та ностальгії: згадали улюблені випуски та обговорили найгарячіші коментарі під ними. Також, поділилися планами, чим будемо займатись у час, що звільнився. \n\nПідписуйтеся на ведучих: \n🐥 Влада Зацаринна — Head of Operations в DOU https://x.com/vladazatsarynna/\n🐥 Юра Федоренко — Service Manager в MacPaw https://www.youtube.com/channel/UCKAWfbrt9PyDH7RAOr2M08g \n🐥 Олекс Майстренко — Радник CDTO в КМДА https://x.com/OleksMaistrenko/\n🐥 Євген Ковалевський — CTO і співзасновник благодійного фонду KOLO та VP of Engineering у LetyShops https://x.com/Jenko_kov/ \n\nГості цього випуску: \n🌟 Єгор Стадний — Перший проректор, декан-засновник факультету бакалаврських студій Київської школи економіки https://www.facebook.com/y.stadnyi \n🌟 Валентин Краснопьоров — Засновник просвітницької ініціативи «Останній капіталіст» https://www.youtube.com/channel/UCGSqw82Zny7_z-QLpyMAxIw \n🌟 Анастасія Войтова — Head of Customer Solutions та Security Software Engineer в Cossack Labs https://www.linkedin.com/in/anastasiiavoitova \n🌟 Ярослав Ажнюк — співзасновник компаній Petcube і FuelFinance https://x.com/YaroslavAzhnyuk \n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал \"Підслухано в IT\" — https://t.me/fivekusd \n📱 Посилання на застосунок Юри — https://quick-you.com/\n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски —  https://www.youtube.com/@placeholder \n\n⏩ Навігація:\n00:00 Інтро\n3:19 Наші улюблені випуски \n14:08 Партнерський блок\n15:07 Єгор Стадний про українську освіту\n31:33 Партнерський блок\n33:04 Валентин Краснопьоров про вибори та політику сьогодення \n52:00 Анастасія Войтова про ChatGPT та безпеку\n1:14:04 Ярослав Ажнюк про формулу Дрейка, податки та Defense Tech проєкт\n1:32:15 Q&A"
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "videoId": "MDoouH9ns5A",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "MDoouH9ns5A",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "1 год і 48 хв"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 30,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Залишилося: 1 год 25 хв"
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Відтворено",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_1"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "19 тис. переглядів"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "20 груд. 2024 р."
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/MDoouH9ns5A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mhI2G9REEXdvVYtSZLKTJQO5_rVA",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/MDoouH9ns5A/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kkfNZqhUis9Jy_-wSqq-di6Wi4AQ",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPEDMDoouH9ns5A"
+               }
+              },
+              "text": "Освіта, Трамп, кібербезпека і церква. Улюблені випуски і 🔥 коментарі. Фінальний DOU Podcast #82"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "💫 Inzhur — перша REIT-компанія України, що об’єднує суспільство для купівлі та співволодіння великою прибутковою нерухомістю — https://go.inzhur.reit/dou\n\n💡Спробуйте Mailtrap вже сьогодні Website — https://l.rw.rw/5r7ep63fyd\nMigration — https://l.rw.rw/du3l50cenc\n\n📝 У новому випуску DOU Podcast ми обговорюємо віддалену роботу, продуктивність, перехід робочої комунікації Mono в Slack та \"Founder Mode\". Нумо дивитися!\n \nПідписуйтеся на ведучих: \n🐥 Євген Ковалевський — CTO і співзасновник благодійного фонду KOLO та VP of Engineering у LetyShops   https://x.com/Jenko_kov \n🐥 Влада Зацаринна — CEO в DOU.ua  https://x.com/vladazatsarynna \n🐥 Олекс Майстренко — Радник CDTO в КМДА   https://x.com/OleksMaistrenko \n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал «Підслухано в IT» — https://t.me/fivekusd  \n🥧 Проєкт Юрка та Влади — https://www.techpie.io/ \n \n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски — https://www.youtube.com/@placeholder\n\n⏩ Навігація: \n\n00:00 Інтро\n02:40 Партнерський блок\n04:43 Про ремоут https://www.businessinsider.com/zoom-neat-video-meetings-remote-work-2024-8 \nhttps://www.aboutamazon.com/news/company-news/ceo-andy-jassy-latest-update-on-amazon-return-to-office-manager-team-ratio \nhttps://newsletter.pragmaticengineer.com/i/149104874/what-does-amazons-day-rto-mean-for-tech \nhttps://www.bloomberg.com/news/features/2023-02-21/another-threat-to-work-from-home-tax-breaks\n21:39 Партнерський блок\n22:35 Яка ваша продуктивність https://dou.ua/forums/topic/50254/ \n40:30 Mono перевів робочу комунікацію в Slack. До цього компанія користувалася Telegram і MatterMost https://dou.ua/lenta/news/mono-goes-to-slack/ \n59:55 Про Founder Mode\nhttps://paulgraham.com/foundermode.html \nhttps://www.svpg.com/coaching-founder-mode/\n\n#dou #dou_podcast"
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "videoId": "BYONYx1HGuQ",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "BYONYx1HGuQ",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "1 год і 21 хв"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 100,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Відтворено",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Відтворено",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_2"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "20 тис. переглядів"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "18 жовт. 2024 р."
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/BYONYx1HGuQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nCLq0P7SMUOmb8OnuhyDbu0DFF5Q",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/BYONYx1HGuQ/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3liQ7lG3FMJuMje84tBnEtvhsbWMA",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPEDBYONYx1HGuQ"
+               }
+              },
+              "text": "Продуктивність та ремоут. Всі бідкаються, а Влада розводить руками"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "description": {
+            "runs": [
+             {
+              "text": "🏦 Доєднуйтеся пушити банківський сектор — https://jobs.dou.ua/companies/ukrsibbank/\n\n📝 У новому випуску DOU Podcast ми обговорюємо позиції Трампа у виборчій гонці в США, підвищення податків в Україні та коли буде перемога України. Нумо дивитися!\n \nГість: \n🐥 Валентин Краснопьоров — Засновник просвітницької ініціативи «Останній капіталіст» https://www.youtube.com/@placeholder\nПідписуйтеся на ведучих: \n🐥 Влада Зацаринна — CEO в DOU.ua  https://x.com/vladazatsarynna \n🐥 Олекс Майстренко — Радник CDTO в КМДА  https://x.com/OleksMaistrenko \n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал «Підслухано в IT» — https://t.me/fivekusd  \n🥧 Проєкт Юрка та Влади — https://www.techpie.io/ \n \n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски — https://www.youtube.com/@placeholder\n\n⏩ Навігація: \n00:00 Інтро\n00:56 Партнерський блок\n02:14 Ставлення до Трампа\n31:27 Про амбіції Маска \n32:42 Далі про Трампа\n49:47 Про підвищення податків\nІнтерв'ю з Юрієм Гайдаєм — https://dou.ua/lenta/interviews/yurii-gaidai-interview/\n01:10:43 Про економічне бронювання\n01:16:06  Про вплив зарплатних ФОПів на українське ІТ\n01:23:13 Про світову рецесію\n01:34:00 Про економічне диво\n\n#dou"
+             }
+            ]
+           },
+           "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+           "onTap": {
+            "watchEndpoint": {
+             "params": "8gEDmAEI",
+             "videoId": "-tAON7KHPFE",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+              }
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "background": {
+              "verticalGradient": {
+               "gradientLayerColors": [
+                "3422552064",
+                "3422552064"
+               ]
+              }
+             },
+             "content": {
+              "musicPlayButtonRenderer": {
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "params": "8gEDmAEI",
+                 "videoId": "-tAON7KHPFE",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "durationText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "1 год і 59 хв"
+               }
+              ]
+             },
+             "playbackProgressPercentage": 0,
+             "playbackProgressText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Залишилося: 1 год 59 хв"
+               }
+              ]
+             },
+             "playedText": {
+              "runs": [
+               {
+                "text": " • "
+               },
+               {
+                "text": "Відтворено",
+                "textColor": 4294921797
+               }
+              ]
+             },
+             "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_3"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "25 тис. переглядів"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "27 вер. 2024 р."
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 225,
+                "url": "https://i.ytimg.com/vi/-tAON7KHPFE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mXfs-Pjl7QUVRsWRVuXjbH7_QTMQ",
+                "width": 400
+               },
+               {
+                "height": 479,
+                "url": "https://i.ytimg.com/vi/-tAON7KHPFE/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3mScr0S7Z8erAJ3ntJ5uLL9KHcibA",
+                "width": 853
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                 }
+                },
+                "browseId": "MPED-tAON7KHPFE"
+               }
+              },
+              "text": "Вибори в США та перемога України | Валентин Краснопьоров — DOU Podcast #80"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "continuations": [
+         {
+          "nextContinuationData": {
+           "autoloadEnabled": true,
+           "autoloadImmediately": true,
+           "continuation": "PLACEHOLDER_CONTINUATION_1"
+          }
+         }
+        ],
+        "shelfDivider": {
+         "musicShelfDividerRenderer": {
+          "hidden": true
+         }
+        }
+       }
+      }
+     ],
+     "header": {
+      "chipCloudRenderer": {
+       "chips": [
+        {
+         "chipCloudChipRenderer": {
+          "icon": {
+           "iconType": "EXPAND"
+          },
+          "navigationEndpoint": {
+           "openPopupAction": {
+            "popup": {
+             "menuPopupRenderer": {
+              "items": [
+               {
+                "menuNavigationItemRenderer": {
+                 "icon": {
+                  "iconType": "CHECK"
+                 },
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_2",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Найновіші"
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_3",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Найстаріші"
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "navigationEndpoint": {
+                  "browseSectionListReloadEndpoint": {
+                   "continuation": {
+                    "reloadContinuationData": {
+                     "continuation": "PLACEHOLDER_CONTINUATION_4",
+                     "showSpinnerOverlay": true
+                    }
+                   },
+                   "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": {
+                  "simpleText": "Популярні"
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "popupType": "DIALOG",
+            "reusePopup": true
+           }
+          },
+          "notSelectable": true,
+          "style": {
+           "styleType": "STYLE_ICON_SECOND"
+          },
+          "text": {
+           "runs": [
+            {
+             "text": "Найновіші"
+            }
+           ]
+          },
+          "uniqueId": "YTM SDP Sort Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_6",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_7",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "text": {
+           "simpleText": "Недослухані"
+          },
+          "uniqueId": "YTM SDP Недослухані Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_8",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_9",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "text": {
+           "simpleText": "Непрослухано"
+          },
+          "uniqueId": "YTM SDP Непрослухано Chip"
+         }
+        },
+        {
+         "chipCloudChipRenderer": {
+          "isSelected": false,
+          "navigationEndpoint": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_10",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "onDeselectedCommand": {
+           "browseSectionListReloadEndpoint": {
+            "continuation": {
+             "reloadContinuationData": {
+              "continuation": "PLACEHOLDER_CONTINUATION_11",
+              "showSpinnerOverlay": true
+             }
+            },
+            "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+           }
+          },
+          "text": {
+           "simpleText": "Відтворено"
+          },
+          "uniqueId": "YTM SDP Відтворено Chip"
+         }
+        }
+       ],
+       "horizontalScrollable": true,
+       "selectionBehavior": "CHIP_CLOUD_SELECTION_BEHAVIOR_SINGLE_SELECT"
+      }
+     },
+     "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+    }
+   },
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "buttons": [
+            {
+             "buttonRenderer": {
+              "command": {
+               "shareEntityEndpoint": {
+                "serializedShareEntity": "EiJQTHdqXzNpa2dPM0NLN21WLWNndGo3QVhra0ZGcDN3RGw5",
+                "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+               }
+              },
+              "icon": {
+               "iconType": "SHARE"
+              },
+              "style": "STYLE_DARK_ON_WHITE"
+             }
+            },
+            {
+             "toggleButtonRenderer": {
+              "defaultIcon": {
+               "iconType": "BOOKMARK_BORDER"
+              },
+              "defaultServiceEndpoint": {
+               "likeEndpoint": {
+                "status": "LIKE",
+                "target": {
+                 "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                }
+               }
+              },
+              "defaultText": {
+               "runs": [
+                {
+                 "text": "Зберегти"
+                }
+               ]
+              },
+              "isDisabled": false,
+              "isToggled": true,
+              "toggledIcon": {
+               "iconType": "BOOKMARK"
+              },
+              "toggledServiceEndpoint": {
+               "likeEndpoint": {
+                "status": "INDIFFERENT",
+                "target": {
+                 "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                }
+               }
+              },
+              "toggledText": {
+               "runs": [
+                {
+                 "text": "Збережено"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "menuRenderer": {
+              "items": [
+               {
+                "menuServiceItemRenderer": {
+                 "icon": {
+                  "iconType": "SEARCH"
+                 },
+                 "serviceEndpoint": {
+                  "playlistFilterSearchEndpoint": {
+                   "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Знайти в подкасті"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "toggleMenuServiceItemRenderer": {
+                 "defaultIcon": {
+                  "iconType": "BOOKMARK_BORDER"
+                 },
+                 "defaultServiceEndpoint": {
+                  "likeEndpoint": {
+                   "status": "LIKE",
+                   "target": {
+                    "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                   }
+                  }
+                 },
+                 "defaultText": {
+                  "runs": [
+                   {
+                    "text": "Зберегти в бібліотеці"
+                   }
+                  ]
+                 },
+                 "isToggled": true,
+                 "toggledIcon": {
+                  "iconType": "BOOKMARK"
+                 },
+                 "toggledServiceEndpoint": {
+                  "likeEndpoint": {
+                   "status": "INDIFFERENT",
+                   "target": {
+                    "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9"
+                   }
+                  }
+                 },
+                 "toggledText": {
+                  "runs": [
+                   {
+                    "text": "Вилучити з бібліотеки"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "menuNavigationItemRenderer": {
+                 "icon": {
+                  "iconType": "SHARE"
+                 },
+                 "navigationEndpoint": {
+                  "shareEntityEndpoint": {
+                   "serializedShareEntity": "EiJQTHdqXzNpa2dPM0NLN21WLWNndGo3QVhra0ZGcDN3RGw5",
+                   "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+                  }
+                 },
+                 "text": {
+                  "runs": [
+                   {
+                    "text": "Поділитися"
+                   }
+                  ]
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "description": {
+            "musicDescriptionShelfRenderer": {
+             "description": {
+              "runs": [
+               {
+                "text": "Флагманський проєкт. Два рази на місяць ведучі обговорюють найважливіші тенденції та новини зі сфери IT."
+               }
+              ]
+             },
+             "header": {
+              "runs": [
+               {
+                "text": "DOU Podcast"
+               }
+              ]
+             },
+             "moreButton": {
+              "toggleButtonRenderer": {
+               "defaultIcon": {
+                "iconType": "EXPAND"
+               },
+               "defaultText": {
+                "runs": [
+                 {
+                  "text": "Більше"
+                 }
+                ]
+               },
+               "isDisabled": false,
+               "isToggled": false,
+               "toggledIcon": {
+                "iconType": "COLLAPSE"
+               },
+               "toggledText": {
+                "runs": [
+                 {
+                  "text": "Стисло"
+                 }
+                ]
+               }
+              }
+             },
+             "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
+            }
+           },
+           "straplineTextOne": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                 }
+                },
+                "browseId": "UC6If-LcFxUDJhgL9dmB8oMA"
+               }
+              },
+              "text": "DOU"
+             }
+            ]
+           },
+           "straplineThumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 48,
+                "url": "https://yt3.ggpht.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=s48-c-k-c0x00000000-no-cc-rj-rp",
+                "width": 48
+               },
+               {
+                "height": 96,
+                "url": "https://yt3.ggpht.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=s96-c-k-c0x00000000-no-cc-rj-rp",
+                "width": 96
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "subtitle": {},
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 60,
+                "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+                "width": 60
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "DOU Podcast"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "targetId": "browse-feedMPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9_header"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "androidPackage": "com.google.android.apps.youtube.music",
+   "appName": "YouTube Music",
+   "description": "Подкаст • DOU",
+   "iosAppStoreId": "1017492454",
+   "ogType": "video.other",
+   "siteName": "YouTube Music",
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 544,
+      "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "width": 544
+     }
+    ]
+   },
+   "title": "DOU Podcast",
+   "twitterCardType": "summary",
+   "twitterSiteHandle": "@placeholder",
+   "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9&feature=applinks",
+   "urlApplinksIos": "vnd.youtube.music://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9&feature=applinks",
+   "urlApplinksWeb": "https://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9&feature=applinks",
+   "urlCanonical": "https://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9",
+   "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9&feature=twitter-deep-link",
+   "urlTwitterIos": "vnd.youtube.music://music.youtube.com/playlist?list=PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9&feature=twitter-deep-link"
+  }
+ }
+}

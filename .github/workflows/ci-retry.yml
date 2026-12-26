@@ -1,0 +1,32 @@
+name: CI retry
+
+# The hosted xcode-27 runner is sometimes never assigned, even when no other job holds one: the job waits
+# about 15 minutes and is cancelled before its first step ("The job was not acquired by Runner of type hosted").
+# This reruns a CI run whose only problem is such jobs, at most twice. Real test failures are left alone.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    # A run cancelled by a newer push ends `cancelled`; one with jobs that never got a runner ends `failure`.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/jobs")
+          unacquired=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length' <<<"$jobs")
+          failed=$(jq '[.jobs[] | select(.conclusion == "failure")] | length' <<<"$jobs")
+          echo "Jobs that never got a runner: $unacquired, failed jobs: $failed"
+          if [ "$unacquired" -gt 0 ] && [ "$failed" -eq 0 ]; then
+            gh run rerun "$RUN" --failed --repo "$REPO"
+          fi

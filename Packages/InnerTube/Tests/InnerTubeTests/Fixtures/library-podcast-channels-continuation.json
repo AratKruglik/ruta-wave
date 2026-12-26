@@ -1,0 +1,75 @@
+{
+ "continuationContents": {
+  "musicShelfContinuation": {
+   "contents": [
+    {
+     "musicResponsiveListItemRenderer": {
+      "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+      "flexColumns": [
+       {
+        "musicResponsiveListItemFlexColumnRenderer": {
+         "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+         "text": {
+          "runs": [
+           {
+            "text": "DOU"
+           }
+          ]
+         }
+        }
+       },
+       {
+        "musicResponsiveListItemFlexColumnRenderer": {
+         "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+         "text": {
+          "runs": [
+           {
+            "text": "104 тис. підписників"
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL",
+      "navigationEndpoint": {
+       "browseEndpoint": {
+        "browseEndpointContextSupportedConfigs": {
+         "browseEndpointContextMusicConfig": {
+          "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+         }
+        },
+        "browseId": "UC6If-LcFxUDJhgL9dmB8oMA"
+       }
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 60,
+           "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+           "width": 60
+          },
+          {
+           "height": 120,
+           "url": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w120-c-h120-k-c0x00ffffff-no-l90-rj",
+           "width": 120
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+       }
+      }
+     }
+    }
+   ],
+   "shelfDivider": {
+    "musicShelfDividerRenderer": {
+     "hidden": true
+    }
+   }
+  }
+ }
+}

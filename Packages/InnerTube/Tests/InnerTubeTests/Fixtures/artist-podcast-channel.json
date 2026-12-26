@@ -1,0 +1,920 @@
+{
+ "contents": {
+  "singleColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicCarouselShelfRenderer": {
+           "contents": [
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9",
+              "navigationEndpoint": {
+               "watchEndpoint": {
+                "videoId": "ul3lKs8rsAw",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                 }
+                }
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UCoARnCIREsjOp-YlyqRAZ2w"
+                  }
+                 },
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "3,3 тис. переглядів"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "2147483648"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_HUGE",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "videoId": "ul3lKs8rsAw",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_ANCESTOR"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/ul3lKs8rsAw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nP3eYwHYQG1nruST9SVCq_Y3eVyw",
+                   "width": 400
+                  },
+                  {
+                   "height": 450,
+                   "url": "https://i.ytimg.com/vi/ul3lKs8rsAw/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3k7zpJzQOh-JFlUFXd93Lg_7aNy9Q",
+                   "width": 800
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "text": "House Music Techno DnB Mix : Soulless Electro ep  116 : Бездушне Електро"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9",
+              "navigationEndpoint": {
+               "watchEndpoint": {
+                "videoId": "FpyMG5PJ714",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                 }
+                }
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UCoARnCIREsjOp-YlyqRAZ2w"
+                  }
+                 },
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "1 тис. переглядів"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "2147483648"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_HUGE",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "videoId": "FpyMG5PJ714",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_ANCESTOR"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/FpyMG5PJ714/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lDUFzSO8sEBaTel5aQO4jyAC48qQ",
+                   "width": 400
+                  },
+                  {
+                   "height": 450,
+                   "url": "https://i.ytimg.com/vi/FpyMG5PJ714/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3kjx910MPXRL73RImJgWq10ozik3Q",
+                   "width": 800
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "text": "Audio mix : House Music Techno DnB Mix : Soulless Electro ep  115 : Бездушне Електро"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9",
+              "navigationEndpoint": {
+               "watchEndpoint": {
+                "videoId": "FyAR1DjMXt0",
+                "watchEndpointMusicSupportedConfigs": {
+                 "watchEndpointMusicConfig": {
+                  "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                 }
+                }
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UCoARnCIREsjOp-YlyqRAZ2w"
+                  }
+                 },
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "1,6 тис. переглядів"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "2147483648"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 0,
+                  "activeScaleFactor": 1,
+                  "backgroundColor": 0,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_HUGE",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 0,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchEndpoint": {
+                    "videoId": "FyAR1DjMXt0",
+                    "watchEndpointMusicSupportedConfigs": {
+                     "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                     }
+                    }
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_ANCESTOR"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/FyAR1DjMXt0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lj2vVz2rY4cIABW5KMG2uyulwdyg",
+                   "width": 400
+                  },
+                  {
+                   "height": 450,
+                   "url": "https://i.ytimg.com/vi/FyAR1DjMXt0/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3l7ZrIoPcpvM1bn6MIRQldlGPYzNQ",
+                   "width": 800
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "text": "House Music Techno DnB Mix : Soulless Electro ep  114 : Бездушне Електро"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "header": {
+            "musicCarouselShelfBasicHeaderRenderer": {
+             "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+             "moreContentButton": {
+              "buttonRenderer": {
+               "navigationEndpoint": {
+                "browseEndpoint": {
+                 "browseId": "UCoARnCIREsjOp-YlyqRAZ2w",
+                 "params": "6gPiAUdxWUJXcFlCQ3BNQkNpUjVkRjl3WVdkbFgzTnVZWEJ6YUc5MFgyMTFjMmxqWDNCaFoyVmZjbVZuYVc5dVlXd1NIekE0ZWpZek1sRkpOak00V21OR1UyZHNRMUZmTURJNFpWa3dRbmRKZUc4YVNnQUFkV3NBQVZWQkFBRlZRUUFCQUVaRmJYVnphV05mWkdWMFlXbHNYMkZ5ZEdsemRBQUJBVU1BQUFFQUFBRUJBRlZEYjBGU2JrTkpVa1Z6YWs5d0xWbHNlWEZTUVZveWR3QUI4dHF6cWdvSFFBRklBRkNTQVE%3D"
+                }
+               },
+               "style": "STYLE_TEXT",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Більше"
+                 }
+                ]
+               }
+              }
+             },
+             "title": {
+              "runs": [
+               {
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UCoARnCIREsjOp-YlyqRAZ2w",
+                  "params": "6gPiAUdxWUJXcFlCQ3BNQkNpUjVkRjl3WVdkbFgzTnVZWEJ6YUc5MFgyMTFjMmxqWDNCaFoyVmZjbVZuYVc5dVlXd1NIekE0ZWpZek1sRkpOak00V21OR1UyZHNRMUZmTURJNFpWa3dRbmRKZUc4YVNnQUFkV3NBQVZWQkFBRlZRUUFCQUVaRmJYVnphV05mWkdWMFlXbHNYMkZ5ZEdsemRBQUJBVU1BQUFFQUFBRUJBRlZEYjBGU2JrTkpVa1Z6YWs5d0xWbHNlWEZTUVZveWR3QUI4dHF6cWdvSFFBRklBRkNTQVE%3D"
+                 }
+                },
+                "text": "Відео"
+               }
+              ]
+             }
+            }
+           },
+           "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+          }
+         },
+         {
+          "musicCarouselShelfRenderer": {
+           "contents": [
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                 }
+                },
+                "browseId": "VLPLfYFvazwVhsNHQE2SBXStg0mXtOsbXZCR"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "Список відтворення"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UCoARnCIREsjOp-YlyqRAZ2w"
+                  }
+                 },
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "2,2 тис. переглядів"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "params": "wAEB",
+                    "playlistId": "PLfYFvazwVhsNHQE2SBXStg0mXtOsbXZCR"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/ul3lKs8rsAw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nP3eYwHYQG1nruST9SVCq_Y3eVyw",
+                   "width": 400
+                  },
+                  {
+                   "height": 450,
+                   "url": "https://i.ytimg.com/vi/ul3lKs8rsAw/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3k7zpJzQOh-JFlUFXd93Lg_7aNy9Q",
+                   "width": 800
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                    }
+                   },
+                   "browseId": "VLPLfYFvazwVhsNHQE2SBXStg0mXtOsbXZCR"
+                  }
+                 },
+                 "text": "Бездушне Електро"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicTwoRowItemRenderer": {
+              "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                 }
+                },
+                "browseId": "VLPLfYFvazwVhsOFMfQVSjG2tWxx-iwy303K"
+               }
+              },
+              "subtitle": {
+               "runs": [
+                {
+                 "text": "Список відтворення"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   },
+                   "browseId": "UCoARnCIREsjOp-YlyqRAZ2w"
+                  }
+                 },
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": " • "
+                },
+                {
+                 "text": "2 тис. переглядів"
+                }
+               ]
+              },
+              "thumbnailOverlay": {
+               "musicItemThumbnailOverlayRenderer": {
+                "background": {
+                 "verticalGradient": {
+                  "gradientLayerColors": [
+                   "2147483648",
+                   "0",
+                   "0"
+                  ]
+                 }
+                },
+                "content": {
+                 "musicPlayButtonRenderer": {
+                  "activeBackgroundColor": 4278190080,
+                  "activeScaleFactor": 1.2,
+                  "backgroundColor": 2566914048,
+                  "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+                  "iconColor": 4294967295,
+                  "iconLoadingColor": 1308622847,
+                  "loadingIndicatorColor": 14745645,
+                  "pauseIcon": {
+                   "iconType": "PAUSE"
+                  },
+                  "playIcon": {
+                   "iconType": "PLAY_ARROW"
+                  },
+                  "playNavigationEndpoint": {
+                   "watchPlaylistEndpoint": {
+                    "params": "wAEB",
+                    "playlistId": "PLfYFvazwVhsOFMfQVSjG2tWxx-iwy303K"
+                   }
+                  },
+                  "playingIcon": {
+                   "iconType": "VOLUME_UP"
+                  },
+                  "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+                 }
+                },
+                "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+                "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+               }
+              },
+              "thumbnailRenderer": {
+               "musicThumbnailRenderer": {
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "height": 225,
+                   "url": "https://i.ytimg.com/vi/b2CrG6moXIU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mbFX0R0xTjE4Yl4IeNKKhatfd-Fg",
+                   "width": 400
+                  },
+                  {
+                   "height": 450,
+                   "url": "https://i.ytimg.com/vi/b2CrG6moXIU/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3nyQrT4YP2rAdI0LgSQzRoiHsgYiw",
+                   "width": 800
+                  }
+                 ]
+                },
+                "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+               }
+              },
+              "title": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                    }
+                   },
+                   "browseId": "VLPLfYFvazwVhsOFMfQVSjG2tWxx-iwy303K"
+                  }
+                 },
+                 "text": "БЭ"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "header": {
+            "musicCarouselShelfBasicHeaderRenderer": {
+             "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+             "title": {
+              "runs": [
+               {
+                "text": "Списки відтворення"
+               }
+              ]
+             }
+            }
+           },
+           "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+          }
+         }
+        ]
+       }
+      },
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UCoARnCIREsjOp-YlyqRAZ2w",
+        "params": "EghmZWF0dXJlZA%3D%3D"
+       }
+      },
+      "selected": true,
+      "title": "Головна"
+     }
+    }
+   ]
+  }
+ },
+ "header": {
+  "musicVisualHeaderRenderer": {
+   "foregroundThumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "height": 60,
+        "url": "https://yt3.googleusercontent.com/7COCk6-Bm1zwrkieUz1mYNNatPJGTIwDKnIu3SFPcoz40Ob6u1JMmfVXlEZEisCIpMxncahMsqg=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+        "width": 60
+       },
+       {
+        "height": 544,
+        "url": "https://yt3.googleusercontent.com/7COCk6-Bm1zwrkieUz1mYNNatPJGTIwDKnIu3SFPcoz40Ob6u1JMmfVXlEZEisCIpMxncahMsqg=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+        "width": 544
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+    }
+   },
+   "subscriptionButton": {
+    "subscribeButtonRenderer": {
+     "channelId": "UCoARnCIREsjOp-YlyqRAZ2w",
+     "enabled": true,
+     "longSubscriberCountText": {
+      "runs": [
+       {
+        "text": "2,86 тис. підписників"
+       }
+      ]
+     },
+     "serviceEndpoints": [
+      {
+       "subscribeEndpoint": {
+        "channelIds": [
+         "UCoARnCIREsjOp-YlyqRAZ2w"
+        ],
+        "params": "EgIIHxgA"
+       }
+      },
+      {
+       "signalServiceEndpoint": {
+        "actions": [
+         {
+          "openPopupAction": {
+           "popup": {
+            "confirmDialogRenderer": {
+             "cancelButton": {
+              "buttonRenderer": {
+               "size": "SIZE_DEFAULT",
+               "style": "STYLE_TEXT",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Скасувати"
+                 }
+                ]
+               }
+              }
+             },
+             "confirmButton": {
+              "buttonRenderer": {
+               "serviceEndpoint": {
+                "unsubscribeEndpoint": {
+                 "channelIds": [
+                  "UCoARnCIREsjOp-YlyqRAZ2w"
+                 ]
+                }
+               },
+               "size": "SIZE_DEFAULT",
+               "style": "STYLE_BRAND",
+               "text": {
+                "runs": [
+                 {
+                  "text": "Відписатися"
+                 }
+                ]
+               }
+              }
+             },
+             "dialogMessages": [
+              {
+               "runs": [
+                {
+                 "text": "Відписатися від каналу \""
+                },
+                {
+                 "text": "Бездушне Електро // Soulless Electro"
+                },
+                {
+                 "text": "\"?"
+                }
+               ]
+              }
+             ]
+            }
+           },
+           "popupType": "DIALOG"
+          }
+         }
+        ],
+        "signal": "CLIENT_SIGNAL"
+       }
+      }
+     ],
+     "shortSubscriberCountText": {
+      "runs": [
+       {
+        "text": "2,86 тис."
+       }
+      ]
+     },
+     "showPreferences": false,
+     "signInEndpoint": {
+      "modalEndpoint": {
+       "modal": {
+        "modalWithTitleAndButtonRenderer": {
+         "button": {
+          "buttonRenderer": {
+           "isDisabled": false,
+           "navigationEndpoint": {
+            "signInEndpoint": {
+             "hack": true
+            }
+           },
+           "style": "STYLE_BLUE_TEXT",
+           "text": {
+            "runs": [
+             {
+              "text": "Увійти"
+             }
+            ]
+           }
+          }
+         },
+         "content": {
+          "runs": [
+           {
+            "text": "Увійдіть, щоб підписатися на цього виконавця та стежити за його новинами"
+           }
+          ]
+         },
+         "title": {
+          "runs": [
+           {
+            "text": "Підписатися на цього виконавця"
+           }
+          ]
+         }
+        }
+       }
+      }
+     },
+     "subscribeAccessibility": {},
+     "subscribed": false,
+     "subscribedButtonText": {
+      "runs": [
+       {
+        "text": "Ви підписалися"
+       }
+      ]
+     },
+     "subscriberCountText": {
+      "runs": [
+       {
+        "text": "2,86 тис."
+       }
+      ]
+     },
+     "subscriberCountWithSubscribeText": {
+      "runs": [
+       {
+        "text": "2,86 тис."
+       }
+      ]
+     },
+     "theme": {
+      "suppressIcon": true
+     },
+     "type": "FREE",
+     "unsubscribeAccessibility": {},
+     "unsubscribeButtonText": {
+      "runs": [
+       {
+        "text": "Відписатися"
+       }
+      ]
+     },
+     "unsubscribedButtonText": {
+      "runs": [
+       {
+        "text": "Підписатися"
+       }
+      ]
+     }
+    }
+   },
+   "thumbnail": {
+    "musicThumbnailRenderer": {
+     "thumbnail": {
+      "thumbnails": [
+       {
+        "height": 225,
+        "url": "https://yt3.googleusercontent.com/EiAiHx7XxYNRZbrU0DnS_P5KFNCmQUn2Bl4P9Tr0svrNXBVzcEbxsE2ecH51vzi3f3R6LrgYYw=w540-h225-p-l90-rj",
+        "width": 540
+       },
+       {
+        "height": 853,
+        "url": "https://yt3.googleusercontent.com/EiAiHx7XxYNRZbrU0DnS_P5KFNCmQUn2Bl4P9Tr0svrNXBVzcEbxsE2ecH51vzi3f3R6LrgYYw=w2048-h853-p-l90-rj",
+        "width": 2048
+       }
+      ]
+     },
+     "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+     "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+    }
+   },
+   "title": {
+    "runs": [
+     {
+      "text": "Бездушне Електро // Soulless Electro"
+     }
+    ]
+   }
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "androidPackage": "com.google.android.apps.youtube.music",
+   "appName": "YouTube Music",
+   "description": "Профіль • @placeholder",
+   "iosAppStoreId": "1017492454",
+   "ogType": "profile",
+   "siteName": "YouTube Music",
+   "thumbnail": {
+    "thumbnails": [
+     {
+      "height": 544,
+      "url": "https://yt3.googleusercontent.com/7COCk6-Bm1zwrkieUz1mYNNatPJGTIwDKnIu3SFPcoz40Ob6u1JMmfVXlEZEisCIpMxncahMsqg=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "width": 544
+     }
+    ]
+   },
+   "title": "Бездушне Електро // Soulless Electro",
+   "twitterCardType": "summary",
+   "twitterSiteHandle": "@placeholder",
+   "urlApplinksAndroid": "vnd.youtube.music://music.youtube.com/@placeholder?feature=applinks",
+   "urlApplinksIos": "vnd.youtube.music://music.youtube.com/@placeholder?feature=applinks",
+   "urlApplinksWeb": "https://music.youtube.com/@placeholder?feature=applinks",
+   "urlCanonical": "https://music.youtube.com/@placeholder",
+   "urlTwitterAndroid": "vnd.youtube.music://music.youtube.com/@placeholder?feature=twitter-deep-link",
+   "urlTwitterIos": "vnd.youtube.music://music.youtube.com/@placeholder?feature=twitter-deep-link"
+  }
+ }
+}

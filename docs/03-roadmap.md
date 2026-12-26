@@ -12,7 +12,7 @@ The order is by risk: first whatever could stop the project
 ## Stage 0. Preparation
 
 - [ ] `git init`, `.gitignore` for Xcode and Swift.
-- [ ] Choose the app name, bundle ID and icon (not "YouTube Music", see [05](05-risks-and-scope.md)).
+- [x] Choose the app name and bundle ID: **RutaWave**, `dev.kruhlyk.rutawave` (was Redwave) ([00](00-prd.md#1-name-and-positioning)); the icon is done (2026-11-25, [spec](superpowers/specs/2026-11-25-app-icon-design.md)), pending the trademark review of [#28](https://github.com/AratKruglik/yt-music-mac/issues/28).
 - [ ] Xcode project: macOS 14+, Swift 6, an empty window.
 - [ ] `Packages/` directory with empty packages from [02](02-architecture.md#12-repository-layout).
 
@@ -114,10 +114,13 @@ start it, and control playback and the queue without touching the web interface.
 
 ## Stage 5. macOS integration
 
-- [ ] `MPNowPlayingInfoCenter`: title, artist, album, artwork, position.
-- [ ] `MPRemoteCommandCenter`: play, pause, next, previous, seek.
-- [ ] Check for a conflict with WebKit's own Now Playing; disable Media Session
-      on the page if needed.
+- [x] Now Playing through the page's Media Session, driven from an isolated
+      `WKContentWorld`: title, artist, album, artwork, position.
+- [x] Media keys and headphones through Media Session action handlers: play,
+      pause, next, previous, seek to a position. Skip ±10 s is not offered
+      (02 §8).
+- [x] WebKit Media Session conflict: the page's own Media Session is blocked at
+      document start, so there is a single entry (risk 5).
 - [ ] Track-change notifications with artwork (can be turned off in settings).
 - [ ] App menu: Playback, View, Go.
 - [ ] Menu bar item with mini controls.
@@ -138,7 +141,8 @@ relaunch the app returns to the last track.
 
 - [ ] Infrastructure: `Plugin` protocol, registry, toggles in settings, `PluginContext`.
 - [ ] `notifications` (move from stage 5 into plugin form).
-- [ ] `synced-lyrics`: lyrics source, synchronized line highlighting, lyrics screen.
+- [ ] Synced lyrics, built into the player page Lyrics tab (not a plugin): lyrics
+      source, synchronized line highlighting.
 - [ ] `scrobbler`: Last.fm (`ws.audioscrobbler.com/2.0/`) and ListenBrainz
       (`api.listenbrainz.org/1/`); keys in the Keychain.
 - [ ] `discord`: Rich Presence through Discord's local IPC socket.
@@ -148,8 +152,8 @@ relaunch the app returns to the last track.
 - [ ] `skip-disliked-songs`.
 - [ ] `disable-autoplay`.
 - [ ] `shortcuts`: configurable global hotkeys.
-- [ ] `quality-changer`, `captions-selector`, `video-toggle` — if the bridge
-      gives access to them.
+- [ ] `quality-changer` — if the bridge gives access to it.
+- `captions-selector`, `video-toggle` — later, music video mode is deferred ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)).
 
 **Done when:** every plugin can be turned on and off without a relaunch and has
 unit tests for its logic.
@@ -167,7 +171,7 @@ unit tests for its logic.
 - [ ] `api-server`: a local HTTP server on `Network.framework` with `/api/v1/*`
       routes compatible with the original (listed in [01](01-reverse-engineering.md#47-plugins)).
 - [ ] `album-color-theme`, `ambient-mode` — as properties of the native theme.
-- [ ] `picture-in-picture` — for music videos.
+- `picture-in-picture` — later, music video mode is deferred ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)).
 - [ ] `touchbar`.
 - [ ] `music-together`, `tuna-obs`, `lumiastream`, `amuse` — if needed.
 
@@ -182,8 +186,8 @@ The app is distributed as a DMG file, not through the App Store. The build
 script is worth adding right after stage 5, so working builds can be installed
 on your own machine.
 
-- [ ] Release configuration: Hardened Runtime, no sandbox, architectures
-      arm64 + x86_64 (or arm64 only — to be decided).
+- [ ] Release configuration: Hardened Runtime, no sandbox, architecture
+      arm64 only (decided in [#29](https://github.com/AratKruglik/yt-music-mac/issues/29)).
 - [ ] `scripts/build-dmg.sh`:
       1. `xcodebuild archive` → `xcodebuild -exportArchive` (the `mac-application`
          method, no Developer ID);
@@ -213,6 +217,7 @@ Consequences:
 - the ad-hoc signature changes with every build, so Keychain access and system
   permissions may be requested again after an update;
 - Sparkle works without a Developer ID too (updates are signed with your own EdDSA key).
+- Superseded from 0.1.0-beta.6: release builds are signed with a Developer ID and notarized (#188), so these consequences now apply only to local and fork builds.
 
 **Done when:** one command produces the DMG, and the app from it installs and
 works on a clean user account.
@@ -221,9 +226,9 @@ works on a clean user account.
 
 ## Before the first public release
 
-- [ ] README instructions on allowing a non-notarized app to launch.
-- [ ] Auto-update (Sparkle) with a DMG or ZIP on your own hosting or GitHub Releases.
+- [x] ~~README instructions on allowing a non-notarized app to launch~~: releases are signed with a Developer ID and notarized from 0.1.0-beta.6 (#188).
+- [ ] Auto-update (Sparkle) from GitHub Releases, with stable and beta channels and an appcast on GitHub Pages at `rutawave.kruhlyk.pro` (#109): built and keyed, waiting for the first update delivered end to end.
 - [ ] README: installing from the DMG, limitations, disclaimer of any affiliation with Google.
 - [ ] Review the name, icon and copy for Google trademarks.
-- [ ] License review: if code or text was ported from `pear-desktop`, keep the
-      MIT copyright notice.
+- [x] License review: MIT (`LICENSE`); no code or text from `pear-desktop` was found in the app, and
+      bundled components are listed in `THIRD_PARTY_NOTICES.md` (#194).

@@ -12,3 +12,10 @@ build/
 Packages/*/.build/
 # SDLC pipeline local state
 .claude/.sdlc-*.json
+/docs/plans
+# Superpowers brainstorm mockups and plan ledgers
+.superpowers/
+# Pages build output (Scripts/appcast.py, Scripts/landing.py)
+/site/
+# Claude Code mods: types the engine generates on load
+.claude/skills/*/.claude-plugin/types/

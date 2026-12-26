@@ -1,0 +1,183 @@
+name: Rutawave
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "14.0"
+  fileTypes:
+    icon: {file: true, buildPhase: resources}
+packages:
+  Auth: {path: Packages/Auth}
+  Music: {path: Packages/Music}
+  AppSettings: {path: Packages/AppSettings}
+  InnerTube: {path: Packages/InnerTube}
+  PlayerEngine: {path: Packages/PlayerEngine}
+  Plugins: {path: Packages/Plugins}
+  SystemKit: {path: Packages/SystemKit}
+  # Sparkle 2.10.1. Package.resolved is in the gitignored .xcodeproj and a tag can move, so the commit is the only lock.
+  Sparkle: {url: "https://github.com/sparkle-project/Sparkle", revision: ab7d71291238df6e0492143b120c9b696a35f603}
+targets:
+  Rutawave:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      # Sparkle's license requires its notice in every binary copy.
+      - {path: LICENSE, buildPhase: resources}
+      - {path: THIRD_PARTY_NOTICES.md, buildPhase: resources}
+    info:
+      path: App/Info.plist
+      properties:
+        NSHumanReadableCopyright: © 2026 Oleksii Kruhlyk. MIT License.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.kruhlyk.rutawave.tracks
+            UTTypeDescription: RutaWave tracks
+            UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: dev.kruhlyk.rutawave.playlist-rows
+            UTTypeDescription: RutaWave playlist rows
+            UTTypeConformsTo: [public.data]
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.kruhlyk.rutawave
+            CFBundleURLSchemes: [rutawave]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Web location
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.apple.web-internet-location]
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        SUEnableAutomaticChecks: true
+    dependencies:
+      - package: Auth
+      - package: Music
+        product: SharedKernel
+      - package: Music
+        product: Catalog
+      - package: Music
+        product: Playback
+      - package: Music
+        product: Library
+      - package: Music
+        product: Lyrics
+      - package: AppSettings
+      - package: InnerTube
+      - package: PlayerEngine
+      - package: Plugins
+      - package: SystemKit
+      - package: Sparkle
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kruhlyk.rutawave
+        PRODUCT_NAME: RutaWave
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+      configs:
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+          # Release only: Debug builds run the app-hosted unit tests and would otherwise check the live feed.
+          # Literal target settings also win over environment variables, so CI cannot swap the feed.
+          SPARKLE_FEED_URL: https://rutawave.kruhlyk.pro/appcast.xml
+          SPARKLE_PUBLIC_ED_KEY: kwwsU11qs07tsQDy0auUj//Y+BDB2W3jcQWrGVnVbNg=
+  RutawaveTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - AppTests
+      - App/Browse/BrowseModel.swift
+      - App/Browse/BrowseRouting.swift
+      - App/Browse/BrowseStore.swift
+      - App/Components/ItemActions.swift
+      - App/Components/ListFilter.swift
+      - App/Components/Placeholders.swift
+      - App/Components/ShelfGeometry.swift
+      - App/Components/SubtitleRefs.swift
+      - App/Components/TrackDrag.swift
+      - App/Components/TrackSelection.swift
+      - App/Entity/EntityLoader.swift
+      - App/Entity/EntityModel.swift
+      - App/AccountModel.swift
+      - App/Library/HistoryModel.swift
+      - App/Library/LibraryLoader.swift
+      - App/Library/LibraryModel.swift
+      - App/Library/NewPlaylistDraft.swift
+      - App/Library/PodcastsModel.swift
+      - App/Navigation/MusicLink.swift
+      - App/Navigation/Route.swift
+      - App/Search/SearchFieldModel.swift
+      - App/Search/SearchLoader.swift
+      - App/Search/SearchModel.swift
+      - App/Navigation/NavigationModel.swift
+      - App/PlayerBar/PlaybackRules.swift
+      - App/PlayerBar/NowPlayingModel.swift
+      - App/PlayerPage/TrackTabsLoader.swift
+      - App/PlayerPage/TrackTabsModel.swift
+      - App/Shell/SidebarLoader.swift
+      - App/Shell/SidebarModel.swift
+      - App/Shell/Toast.swift
+      - App/Shell/WindowLayout.swift
+      - App/Components/ArtworkImage.swift
+      - App/Theme/ArtworkTheme.swift
+      - App/Theme/DesignTokens.swift
+      - App/Theme/Glass.swift
+      - App/Theme/ThemeColor.swift
+      - App/Updates/UpdatePolicy.swift
+    dependencies:
+      - package: Auth
+      - package: Music
+        product: SharedKernel
+      - package: Music
+        product: Catalog
+      - package: Music
+        product: Playback
+      - package: Music
+        product: Library
+      - package: Music
+        product: Lyrics
+      - package: PlayerEngine
+      - package: InnerTube
+      - package: AppSettings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kruhlyk.rutawave.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  RutawaveUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [AppUITests]
+    dependencies:
+      - target: Rutawave
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kruhlyk.rutawave.uitests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        TEST_TARGET_NAME: Rutawave
+schemes:
+  Rutawave:
+    build:
+      targets:
+        Rutawave: all
+    test:
+      targets: [RutawaveTests]
+  RutawaveUITests:
+    build:
+      targets:
+        Rutawave: all
+        RutawaveUITests: [test]
+    test:
+      targets: [RutawaveUITests]

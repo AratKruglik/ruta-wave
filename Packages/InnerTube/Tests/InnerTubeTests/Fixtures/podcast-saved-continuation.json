@@ -1,0 +1,481 @@
+{
+ "continuationContents": {
+  "musicShelfContinuation": {
+   "contents": [
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "🍏  iSpace — це офіційний партнер компанії Apple в Україні зі статусом Apple Premium Reseller. Перегляньте всі пропозиції на сайті — https://bit.ly/47WW6OU\n\n💪 Обирайте курс, аби прокачати карʼєру, за посиланням — https://prjctr.com/about?utm_source=Y&utm_medium=influencer&utm_campaign=Brand&utm_term=dou_fedoriv\n\n🔥 Реєстрація на офлайн-запис “DOU Podcast підсумки 2023 року” — https://forms.gle/gqyLduSsN6WJbPRj6\n\n📝 У новому випуску DOU Podcast говоримо про менеджмент, та ще й з ким, з міністром Федоровим. Про інструменти, підхід до зустрічей та менеджерські помилки — у відео. \n\nПідписуйтеся на ведучих: \n🐥 Михайло Федоров — Віцепрем'єр-міністр з інновацій, розвитку освіти, науки та технологій — Міністр цифрової трансформації України https://t.me/zedigital\n🐥 Юра Федоренко — Service Manager в MacPaw https://www.youtube.com/channel/UCKAWfbrt9PyDH7RAOr2M08g\n🐥 Влада Зацаринна — Head of Operations в DOU.ua https://twitter.com/vladazatsarynna \n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал \"Підслухано в IT\" — https://t.me/fivekusd \n\n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски — https://www.youtube.com/@placeholder \n\n⏩ Навігація: \n\n00:00 Інтро\n01:58 Про офіційного партнера компанії Apple в Україні\n03:12 Міністр — це менеджер чи політик?\n15:20 Підхід Михайла до зустрічей\n18:27 Чи перевіряє Михайло соціальні мережі\n24:34 Обирайте курс, аби прокачати карʼєру\n25:50 Про інструменти \n41:35 Де брати потужних менеджерів\n57:38 Як Михайло звільняє людей\n01:01:49 Скільки людей працює в Мінцифрі\n01:06:05 Як Михайло категоризує зустрічі\n01:11:40 Принципи менеджменту\n01:16:07 Чи є завдання, якими не хочеться займатися\n01:22:37 Які помилки в менеджменті були"
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "videoId": "HlaB8cCAlTI",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "HlaB8cCAlTI",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 24 хв"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 24 хв"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Відтворено",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_1"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "73 тис. переглядів"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "1 груд. 2023 р."
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/HlaB8cCAlTI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nBMr82u6bv7oDYptbqupPn3UaDrg",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/HlaB8cCAlTI/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kQoQuVnotD93Yl5Gq1qAmVK-39Lw",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDHlaB8cCAlTI"
+          }
+         },
+         "text": "45 проєктів міністра Федорова. Як ними управляти? — DOU Podcast #62"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "🪑 Столи з регулюванням висоти, крісла та аксесуари STIYSTIL — https://bit.ly/3Ok6Dwx\n\n🔥 Реєстрація на офлайн-запис “DOU Podcast підсумки 2023 року” — https://forms.gle/gqyLduSsN6WJbPRj6\n\n📝 У новому випуску DOU Podcast говоримо про інвестиції для стартапів, де їх шукати, як залучати і чи є гроші в українських інвесторів. А ще обговорили критерії успіху стартапу та трендові напрями для інвестицій.\n\nПідписуйтеся на ведучих: \n🐥 Антон Полєсков — Online Managing Director у ICLUB, співавтор подкасту «Закрив раунд» та співавтор освітньо-розважального шоу «ШТОРМНАДО» https://www.facebook.com/anton.polieskov/\n🐥 Юра Федоренко — Service Manager в MacPaw https://www.youtube.com/channel/UCKAWfbrt9PyDH7RAOr2M08g\n🐥 Влада Зацаринна — Head of Operations в DOU.ua https://twitter.com/vladazatsarynna \n\n🎙 Подкаст «Закрив раунд» — https://www.youtube.com/@placeholder/\n🌩 Освітньо-розважальне шоу «ШТОРМНАДО» — https://www.youtube.com/@placeholder\n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал \"Підслухано в IT\" — https://t.me/fivekusd \n\n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски — https://www.youtube.com/@placeholder \n\n⏩ Навігація: \n00:00 Інтро\n03:41 Про меблевого партнера\n04:49 Як Антона занесло в інвестиційний бізнес\n09:57 Найголовніший критерій успіху стартапу \n17:32 Коли інвестори готові інвестувати\n18:52 Як змінюється частка фаундера при залученні інвестицій\n25:45 Як Preply залучив $70 млн від фонду Horizon Capital\n34:22 Чи є в інвесторів гроші\n38:23 Що робити людям у яких є стартап, які наступні кроки?\n48:41 Як працює ICLUB\n53:24 Інвестори вірять у світле майбутнє?\n01:03:18 Чи створює держава умови для маленьких стартапів?\n01:15:49 Про тренди"
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "videoId": "qkUAn9cSjEY",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "qkUAn9cSjEY",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 20 хв"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 20 хв"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Відтворено",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_2"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "29 тис. переглядів"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "17 лист. 2023 р."
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/qkUAn9cSjEY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l-oUBbXMob2tarRmcHYnrTBygqFQ",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/qkUAn9cSjEY/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lvnGRcw0ogH7bMDbJwG_BokWBrvg",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDqkUAn9cSjEY"
+          }
+         },
+         "text": "Який вигляд мають мільйони доларів та де знайти інвестиції — DOU Podcast #61"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "musicMultiRowListItemRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "🔥 Реєстрація на офлайн-запис “DOU Podcast підсумки 2023 року” — https://forms.gle/gqyLduSsN6WJbPRj6\n📰 Купити Telegraf №3. Воля — https://www.prjctr.store/product-page/telegraf-magazine-volia\n📊 Рейтинг роботодавців — https://dou.ua/lenta/sitenews/ratings-2023/ \n\n📝 У новому випуску DOU Podcast говоримо про червоні прапорці під час пошуку роботи, чи буде в Україні мільйон айтівців, як поєднувати дві фултайм роботи та чого бояться розробники. \n\nПідписуйтеся на ведучих: \n🐥 Юра Федоренко — Service Manager в MacPaw https://www.youtube.com/channel/UCKAWfbrt9PyDH7RAOr2M08g\n🐥 Влада Зацаринна — Head of Operations в DOU.ua https://twitter.com/vladazatsarynna \n🐥 Олекс Майстренко — Радник CDTO в КМДА https://twitter.com/OleksMaistrenko \n\n💡 Телеграм-канал подкасту — https://t.me/doupodcast \n💡 Телеграм-канал \"Підслухано в IT\" — https://t.me/fivekusd \n\n🔔 Підписуйтесь на DOU і включіть дзвіночок, щоб першими дивитися нові випуски — https://www.youtube.com/@placeholder \n\n⏩ Навігація: \n00:00 Інтро\n05:38 Купити Telegraf №3. Воля https://www.prjctr.store/product-page/telegraf-magazine-volia\n08:28 Нам потрібен мільйон айтівців https://dou.ua/lenta/news/Fedorov-press-conference-at-the-it-arena-23/\n25:45 Рейтинг роботодавців https://dou.ua/lenta/sitenews/ratings-2023/ \n28:34 Як працювати на двох фултаймах одночасно https://dou.ua/lenta/articles/working-on-two-full-time-positions-in-tech-industry/\n41:10 Червоні прапорці під час пошуку роботи https://dou.ua/forums/topic/45819/\n1:03:52 Вимкнена камера на зустрічах — чи це ок? https://dou.ua/forums/topic/45587/\n1:10:20 Чого бояться айтівці в інтернеті https://dou.ua/forums/topic/45719/"
+        }
+       ]
+      },
+      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED",
+      "onTap": {
+       "watchEndpoint": {
+        "params": "8gEDmAEI",
+        "videoId": "UZQUhD81OVE",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+         }
+        }
+       }
+      },
+      "overlay": {
+       "musicItemThumbnailOverlayRenderer": {
+        "background": {
+         "verticalGradient": {
+          "gradientLayerColors": [
+           "3422552064",
+           "3422552064"
+          ]
+         }
+        },
+        "content": {
+         "musicPlayButtonRenderer": {
+          "activeBackgroundColor": 0,
+          "activeScaleFactor": 1,
+          "backgroundColor": 0,
+          "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+          "iconColor": 4294967295,
+          "iconLoadingColor": 0,
+          "loadingIndicatorColor": 14745645,
+          "pauseIcon": {
+           "iconType": "PAUSE"
+          },
+          "playIcon": {
+           "iconType": "PLAY_ARROW"
+          },
+          "playNavigationEndpoint": {
+           "watchEndpoint": {
+            "params": "8gEDmAEI",
+            "videoId": "UZQUhD81OVE",
+            "watchEndpointMusicSupportedConfigs": {
+             "watchEndpointMusicConfig": {
+              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+             }
+            }
+           }
+          },
+          "playingIcon": {
+           "iconType": "VOLUME_UP"
+          },
+          "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+         }
+        },
+        "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+        "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+       }
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "durationText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 25 хв"
+          }
+         ]
+        },
+        "playbackProgressPercentage": 0,
+        "playbackProgressText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "1 год і 25 хв"
+          }
+         ]
+        },
+        "playedText": {
+         "runs": [
+          {
+           "text": " • "
+          },
+          {
+           "text": "Відтворено",
+           "textColor": 4294921797
+          }
+         ]
+        },
+        "videoPlaybackPositionFeedbackToken": "PLACEHOLDER_FEEDBACK_3"
+       }
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "41 тис. переглядів"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "3 лист. 2023 р."
+        }
+       ]
+      },
+      "thumbnail": {
+       "musicThumbnailRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "height": 225,
+           "url": "https://i.ytimg.com/vi/UZQUhD81OVE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mxiKwUx2FQgnvDR6P5YGydxBSKTA",
+           "width": 400
+          },
+          {
+           "height": 479,
+           "url": "https://i.ytimg.com/vi/UZQUhD81OVE/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kk2D27w7xsGmN8oR1gbErosy7QkA",
+           "width": 853
+          }
+         ]
+        },
+        "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+        "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+       }
+      },
+      "title": {
+       "runs": [
+        {
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           },
+           "browseId": "MPEDUZQUhD81OVE"
+          }
+         },
+         "text": "Чого боїться мільйон айтівців — DOU Podcast #60"
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "shelfDivider": {
+    "musicShelfDividerRenderer": {
+     "hidden": true
+    }
+   }
+  }
+ }
+}

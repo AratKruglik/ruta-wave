@@ -1,0 +1,5 @@
+- Generate `Rutawave.xcodeproj` from `project.yml` with `xcodegen generate`; it is not committed.
+- Before UI tests, `defaults write -g AppleKeyboardUIMode -int 3` turns on Keyboard Navigation, which KeyboardFocusTests need.
+- Test each package under `Packages/` separately with `swift test --package-path <package>`.
+- Never route the user's password through app code; sign-in stays in a visible `WKWebView`.
+- Write release notes for app users, not commit titles or PR numbers.
