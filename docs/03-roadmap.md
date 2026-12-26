@@ -7,6 +7,11 @@ There are deliberately no day estimates: stages 1–3 contain unknowns the rest 
 The order is by risk: first whatever could stop the project
 (sign-in → data → audio), then the interface, and plugins last.
 
+The stages led to the 0.1 and 0.2 betas. Since 2026-12-23 releases follow
+milestones, not stages: [1.0.0](https://github.com/AratKruglik/ruta-wave/milestone/4) is the first stable release
+(checklist in [#308](https://github.com/AratKruglik/ruta-wave/issues/308)) and [1.1](https://github.com/AratKruglik/ruta-wave/milestone/5) comes after it. The plugin
+release once planned as 0.2.0 was dropped ([#47](https://github.com/AratKruglik/ruta-wave/issues/47)); 0.2.x shipped without it.
+
 ---
 
 ## Stage 0. Preparation
@@ -139,50 +144,53 @@ relaunch the app returns to the last track.
 
 ## Stage 6. Plugins, first wave
 
-- [ ] Infrastructure: `Plugin` protocol, registry, toggles in settings, `PluginContext`.
-- [ ] `notifications` (move from stage 5 into plugin form).
-- [ ] Synced lyrics, built into the player page Lyrics tab (not a plugin): lyrics
+- [x] Infrastructure: `Plugin` protocol, registry, toggles in settings, `PluginContext`.
+- [x] `notifications` (move from stage 5 into plugin form).
+- [x] Synced lyrics, built into the player page Lyrics tab (not a plugin): lyrics
       source, synchronized line highlighting.
-- [ ] `scrobbler`: Last.fm (`ws.audioscrobbler.com/2.0/`) and ListenBrainz
+- [x] Karaoke lyrics: word-by-word highlight, experimental ([#79](https://github.com/AratKruglik/ruta-wave/issues/79)).
+
+Moved to 1.1:
+
+- [ ] [#35](https://github.com/AratKruglik/ruta-wave/issues/35) `scrobbler`: Last.fm (`ws.audioscrobbler.com/2.0/`) and ListenBrainz
       (`api.listenbrainz.org/1/`); keys in the Keychain.
-- [ ] `discord`: Rich Presence through Discord's local IPC socket.
-- [ ] `precise-volume`: volume step, hotkeys, scrolling.
-- [ ] `exponential-volume`.
-- [ ] `playback-speed`.
-- [ ] `skip-disliked-songs`.
-- [ ] `disable-autoplay`.
-- [ ] `shortcuts`: configurable global hotkeys.
-- [ ] `quality-changer` — if the bridge gives access to it.
+- [ ] [#37](https://github.com/AratKruglik/ruta-wave/issues/37) `precise-volume`: volume step, hotkeys, scrolling.
+- [ ] [#37](https://github.com/AratKruglik/ruta-wave/issues/37) `exponential-volume`.
+- [ ] [#37](https://github.com/AratKruglik/ruta-wave/issues/37) `playback-speed`.
+- [ ] [#37](https://github.com/AratKruglik/ruta-wave/issues/37) `skip-disliked-songs`.
+- [ ] [#37](https://github.com/AratKruglik/ruta-wave/issues/37) `disable-autoplay`.
+- [ ] [#38](https://github.com/AratKruglik/ruta-wave/issues/38) `shortcuts`: configurable global hotkeys.
+
+Later or dropped:
+
+- `discord`: Rich Presence through Discord's local IPC socket — later ([#36](https://github.com/AratKruglik/ruta-wave/issues/36)).
+- `quality-changer` — dropped ([#39](https://github.com/AratKruglik/ruta-wave/issues/39)).
 - `captions-selector`, `video-toggle` — later, music video mode is deferred ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)).
 
-**Done when:** every plugin can be turned on and off without a relaunch and has
+**Done when:** every shipped plugin can be turned on and off without a relaunch and has
 unit tests for its logic.
 
 ---
 
 ## Stage 7. Plugins, second wave
 
-- [ ] `equalizer`, `audio-compressor` — Web Audio in the page through `injectScript`.
-- [ ] `crossfade`.
-- [ ] `skip-silences`.
-- [ ] `visualizer` — analyser data from the page, drawn in a SwiftUI `Canvas` or Metal.
-- [ ] `custom-output-device`.
-- [ ] `sponsorblock` (`sponsor.ajay.app`).
-- [ ] `api-server`: a local HTTP server on `Network.framework` with `/api/v1/*`
-      routes compatible with the original (listed in [01](01-reverse-engineering.md#47-plugins)).
-- [ ] `album-color-theme`, `ambient-mode` — as properties of the native theme.
-- `picture-in-picture` — later, music video mode is deferred ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)).
-- [ ] `touchbar`.
-- [ ] `music-together`, `tuna-obs`, `lumiastream`, `amuse` — if needed.
+This stage is dropped; the reasons are in [04](04-plugins.md).
 
-**Done when:** the chosen plugins work and audio effects do not break playback
-when the track changes.
+- `equalizer`, `audio-compressor` ([#41](https://github.com/AratKruglik/ruta-wave/issues/41)), `crossfade` ([#42](https://github.com/AratKruglik/ruta-wave/issues/42)), `visualizer`,
+  `skip-silences` ([#43](https://github.com/AratKruglik/ruta-wave/issues/43)) — dropped 2026-11-26, after the Web Audio spike
+  ([#40](https://github.com/AratKruglik/ruta-wave/issues/40)) was a no-go ([05 risk 7](05-risks-and-scope.md)).
+- `custom-output-device`, `sponsorblock` ([#44](https://github.com/AratKruglik/ruta-wave/issues/44)), `api-server` ([#45](https://github.com/AratKruglik/ruta-wave/issues/45)),
+  `album-color-theme`, `ambient-mode`, `touchbar` ([#46](https://github.com/AratKruglik/ruta-wave/issues/46)) — dropped 2026-12-23.
+  The artwork colours themselves are built into the interface.
+- `amuse`, `clock`, `lumiastream`, `music-together`, `tuna-obs` — dropped
+  2026-12-23 ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)); a request from a user can reopen any of them.
+- `picture-in-picture` — later, music video mode is deferred ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)).
 
 ---
 
 ## Stage 8. Building the DMG
 
-The app is distributed as a DMG file, not through the App Store. The build
+The app is distributed as a DMG file, not through the App Store (a no-go, [#197](https://github.com/AratKruglik/ruta-wave/issues/197)). The build
 script is worth adding right after stage 5, so working builds can be installed
 on your own machine.
 

@@ -408,7 +408,7 @@ volume, like status, repeat, shuffle) ([02 §4](02-architecture.md#4-playerengin
 | Subtitle parts | artist → artist page, album → album page | | links, underline on hover |
 | 👍 / 👎 | set / clear the rating (`like/like`, `like/dislike`, `like/removelike`) | ⌥⌘L like, ⌥⌘D dislike | filled when on; guest: prompt |
 | ⋮ | the track context menu (§11) | | |
-| Volume | click mutes / unmutes; hover shows a slider; scroll over it changes volume | ⌘↑ / ⌘↓, ⌘⌥↓ mute | step 5 % (S6 `precise-volume` makes it configurable) |
+| Volume | click mutes / unmutes; hover shows a slider; scroll over it changes volume | ⌘↑ / ⌘↓, ⌘⌥↓ mute | step 5 % (`precise-volume`, a 1.1 candidate, makes it configurable) |
 | CC | captions menu (video only); **deferred**, music video mode is later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) — no CC control in v1 | | later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) |
 | Repeat | off → all → one → off | ⌘R | |
 | Shuffle | shuffles the remaining queue | ⌘S | |
@@ -650,4 +650,4 @@ rows that now cover them (added 2026-11-18):
 | Offline banner and retry on reconnect | 4.7 |
 | Podcasts | 4.9 ([#57](https://github.com/AratKruglik/yt-music-mac/issues/57)) |
 | Music video mode (Song/Video toggle, CC, picture-in-picture) | later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) |
-| Artwork colour theme (look of the reference) | S7 `album-color-theme` (stage 7); can be pulled into 4.7 |
+| Artwork colour theme (look of the reference) | built in, *Use artwork colours* in Settings → General |

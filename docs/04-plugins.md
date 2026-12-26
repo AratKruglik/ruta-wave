@@ -7,65 +7,67 @@ the `pear-desktop` project. Plugins were **not traced** individually; before
 implementing one, check its source in the repository.
 
 Labels in the "Decision" column:
-- **S5 / S6 / S7** — ported at that stage ([03-roadmap.md](03-roadmap.md));
+- **Shipped** — in the app, under Settings → Extras;
+- **1.1** — a candidate for the first release after 1.0.0 ([milestone](https://github.com/AratKruglik/ruta-wave/milestone/5));
 - **Built in** — in a native interface this is an ordinary property, not a plugin;
-- **If needed** — implemented only if it turns out to be wanted;
-- **Later** — deferred by a decision, not scheduled ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12));
-- **No** — not ported.
+- **Later** — moved after 1.0.0, not scheduled;
+- **Dropped** — planned once, then closed as not planned: the audio plugins on 2026-11-26, the rest on 2026-12-23 in the 1.0.0 review;
+- **No** — never planned.
 
 | # | Plugin | What it does | Decision | In the Swift version |
 |---|---|---|---|---|
 | 1 | `album-actions` | action buttons for a whole album (like or dislike all tracks) | Built in | album context menu |
-| 2 | `album-color-theme` | interface theme from the artwork colour | S7 | average artwork colour through Core Image → accent and background |
-| 3 | `ambient-mode` | blurred glow around the video or artwork | S7 | blurred artwork as the player background |
-| 4 | `amuse` | integration with the 6K Labs Amuse widget | If needed | through `api-server` |
-| 5 | `api-server` | local HTTP and WebSocket control API | S7 | `Network.framework`, `/api/v1/*` routes as in the original |
-| 6 | `audio-compressor` | dynamic range compressor | S7 | `DynamicsCompressorNode` in the page |
+| 2 | `album-color-theme` | interface theme from the artwork colour | Dropped ([#46](https://github.com/AratKruglik/ruta-wave/issues/46)) | no plugin needed: the interface already takes its colours from the artwork (Settings → General → *Use artwork colours*) |
+| 3 | `ambient-mode` | blurred glow around the video or artwork | Dropped ([#46](https://github.com/AratKruglik/ruta-wave/issues/46)) | the interface already takes its colours from the artwork |
+| 4 | `amuse` | integration with the 6K Labs Amuse widget | Dropped ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)) | no request for it; a user's request can reopen it |
+| 5 | `api-server` | local HTTP and WebSocket control API | Dropped ([#45](https://github.com/AratKruglik/ruta-wave/issues/45)) | nobody asked for it, and it adds a listening port to maintain and secure |
+| 6 | `audio-compressor` | dynamic range compressor | Dropped ([#41](https://github.com/AratKruglik/ruta-wave/issues/41)) | Web Audio cannot reach the stream (#40) |
 | 7 | `auth-proxy-adapter` | support for authenticated proxies (SOCKS) | No | the system proxy is used |
 | 8 | `blur-nav-bar` | blurred navigation bar | Built in | SwiftUI materials |
 | 9 | `captions-selector` | caption selection | Later (#12) | command through the bridge, menu in the player |
-| 10 | `clock` | shows a clock in the interface | If needed | — |
-| 11 | `crossfade` | smooth transition between tracks | S7 | Web Audio in the page; the hardest of the audio plugins |
-| 12 | `custom-output-device` | audio output device selection | S7 | `setSinkId` in the page, or the system picker |
-| 13 | `disable-autoplay` | do not start playback automatically | S6 | pause after `songChanged` under a condition |
-| 14 | `discord` | Discord Rich Presence | S6 | Discord's local IPC socket, no SDK |
+| 10 | `clock` | shows a clock in the interface | Dropped ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)) | no request for it; a user's request can reopen it |
+| 11 | `crossfade` | smooth transition between tracks | Dropped ([#42](https://github.com/AratKruglik/ruta-wave/issues/42)) | Web Audio cannot reach the stream (#40) |
+| 12 | `custom-output-device` | audio output device selection | Dropped ([#44](https://github.com/AratKruglik/ruta-wave/issues/44)) | macOS already picks the output device |
+| 13 | `disable-autoplay` | do not start playback automatically | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | pause after `songChanged` under a condition |
+| 14 | `discord` | Discord Rich Presence | Later ([#36](https://github.com/AratKruglik/ruta-wave/issues/36)) | Discord's local IPC socket, no SDK |
 | 15 | `do-not-track` | blocks analytics requests | No | the same class of interference as ad blocking |
 | 16 | `downloader` | downloads tracks to files | **No** | violates YouTube's terms and copyright |
-| 17 | `equalizer` | equalizer | S7 | `BiquadFilterNode` in the page, native slider UI |
-| 18 | `exponential-volume` | exponential volume curve | S6 | transform the value before `setVolume` |
+| 17 | `equalizer` | equalizer | Dropped ([#41](https://github.com/AratKruglik/ruta-wave/issues/41)) | Web Audio cannot reach the stream (#40) |
+| 18 | `exponential-volume` | exponential volume curve | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | transform the value before `setVolume` |
 | 19 | `in-app-menu` | app menu inside the window | Built in | the system menu bar |
-| 20 | `lumiastream` | Lumia Stream integration | If needed | through player events |
-| 21 | `music-together` | listening together over PeerJS | If needed | needs WebRTC; a project of its own |
+| 20 | `lumiastream` | Lumia Stream integration | Dropped ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)) | no request for it; a user's request can reopen it |
+| 21 | `music-together` | listening together over PeerJS | Dropped ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)) | no request for it; a user's request can reopen it |
 | 22 | `navigation` | back and forward buttons | Built in | `NavigationStack` |
-| 23 | `notifications` | track-change notifications | S5–S6 | `UNUserNotificationCenter` |
+| 23 | `notifications` | track-change notifications | Shipped | `UNUserNotificationCenter` |
 | 24 | `performance-improvement` | web page optimizations | No | a native UI does not need them |
 | 25 | `picture-in-picture` | picture-in-picture mode | Later (#12) | music videos only; needs a visible web view |
-| 26 | `playback-speed` | playback speed | S6 | `video.playbackRate` through the bridge |
-| 27 | `precise-volume` | precise volume step, hotkeys | S6 | logic in Swift, value through the bridge |
-| 28 | `quality-changer` | quality selection | S6 | player method through the bridge |
-| 29 | `scrobbler` | Last.fm and ListenBrainz | S6 | `URLSession`, keys in the Keychain |
-| 30 | `shortcuts` | global hotkeys | S6 | Carbon `RegisterEventHotKey` |
-| 31 | `skip-disliked-songs` | skips disliked tracks | S6 | `next` after `songChanged` if the status is dislike |
-| 32 | `skip-silences` | skips silence | S7 | Web Audio analyser in the page |
-| 33 | `sponsorblock` | skips segments using SponsorBlock data | S7 | request to `sponsor.ajay.app`, seek on a timer |
+| 26 | `playback-speed` | playback speed | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | `video.playbackRate` through the bridge |
+| 27 | `precise-volume` | precise volume step, hotkeys | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | logic in Swift, value through the bridge |
+| 28 | `quality-changer` | quality selection | Dropped ([#39](https://github.com/AratKruglik/ruta-wave/issues/39)) | needs the site player to expose quality selection, which was never confirmed |
+| 29 | `scrobbler` | Last.fm and ListenBrainz | 1.1 ([#35](https://github.com/AratKruglik/ruta-wave/issues/35)) | `URLSession`, keys in the Keychain |
+| 30 | `shortcuts` | global hotkeys | 1.1 ([#38](https://github.com/AratKruglik/ruta-wave/issues/38)) | Carbon `RegisterEventHotKey` |
+| 31 | `skip-disliked-songs` | skips disliked tracks | 1.1 ([#37](https://github.com/AratKruglik/ruta-wave/issues/37)) | `next` after `songChanged` if the status is dislike |
+| 32 | `skip-silences` | skips silence | Dropped ([#43](https://github.com/AratKruglik/ruta-wave/issues/43)) | Web Audio cannot reach the stream (#40) |
+| 33 | `sponsorblock` | skips segments using SponsorBlock data | Dropped ([#44](https://github.com/AratKruglik/ruta-wave/issues/44)) | a third-party service for little gain in a music app |
 | 35 | `taskbar-mediacontrol` | buttons on the Windows taskbar | No | Windows only |
-| 36 | `touchbar` | Touch Bar controls | S7 | `NSTouchBar`; low priority |
+| 36 | `touchbar` | Touch Bar controls | Dropped ([#46](https://github.com/AratKruglik/ruta-wave/issues/46)) | Touch Bar Macs are no longer made |
 | 37 | `transparent-player` | transparent player window | Built in | window materials |
-| 38 | `tuna-obs` | sends the track to OBS (Tuna plugin) | If needed | HTTP request to a local port |
+| 38 | `tuna-obs` | sends the track to OBS (Tuna plugin) | Dropped ([#50](https://github.com/AratKruglik/ruta-wave/issues/50)) | no request for it; a user's request can reopen it |
 | 39 | `unobtrusive-player` | hides the player while scrolling | Built in | player bar behaviour |
 | 40 | `video-toggle` | switches between video and artwork | Later (#12) | the native UI shows artwork by default; video is a separate mode |
-| 41 | `visualizer` | audio visualization | S7 | `AnalyserNode` → data to Swift → `Canvas` |
+| 41 | `visualizer` | audio visualization | Dropped ([#43](https://github.com/AratKruglik/ruta-wave/issues/43)) | Web Audio cannot reach the stream (#40) |
 
 ## Summary
 
 | Decision | Count |
 |---|---|
-| S5–S6 (first wave) | 10 |
-| S7 (second wave) | 11 |
+| Shipped | 1 |
+| 1.1 | 7 |
+| Later (`discord`; music video mode, #12) | 4 |
 | Built into the native UI | 6 |
-| If needed | 5 |
-| Not ported | 5 |
-| Later (music video mode, #12) | 3 |
+| Dropped on 2026-12-23 (#39, #44, #45, #46, #50) | 12 |
+| Dropped on 2026-11-26 (#41, #42, #43) | 5 |
+| No | 5 |
 
 ## Notes
 
@@ -78,7 +80,7 @@ Labels in the "Decision" column:
   the settings interface is native. **Blocked: the #40 spike was a no-go**
   ([05 risk 7](05-risks-and-scope.md)). WebKit does not route the page's MSE
   stream through `MediaElementSource`, so audio bypasses any graph built in the
-  page. These plugins need a different design or are dropped.
+  page. All six are dropped.
 - **Synced lyrics** (original `synced-lyrics`, #34) is not listed above: it is a
   built-in part of the player page Lyrics tab, not a plugin. The first version
   has no romanization; the original's dictionaries (kuromoji, pinyin-pro and
