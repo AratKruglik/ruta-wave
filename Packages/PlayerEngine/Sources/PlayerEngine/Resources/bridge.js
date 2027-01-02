@@ -99,6 +99,7 @@
     },
     toggleShuffle: () => call(bar()?.queue, 'shuffle') || click('.shuffle.ytmusic-player-bar'),
     cycleRepeat: () => call(bar(), 'onRepeatButtonClick') || click('.repeat.ytmusic-player-bar'),
+    playAudioVersion: () => click('ytmusic-av-toggle .song-button'),
     jump: (index, videoId, setId) => rowMatches(index, videoId, setId) && dispatch({ type: 'SET_INDEX', payload: index }),
     remove: (index, videoId, setId) => rowMatches(index, videoId, setId) && dispatch({ type: 'REMOVE_ITEM', payload: index }),
     move: (from, videoId, setId, to) =>

@@ -13,6 +13,8 @@ public enum PlayerCommand: Sendable, Equatable {
     case setLike(LikeStatus)
     /// An index refers to a position in the last `queueChanged`.
     case playQueueItem(index: Int)
+    /// Switches the rest of the queue too, and starts a paused player.
+    case playAudioVersion
     case enqueue(videoIds: [VideoID], playNext: Bool)
     case removeQueueItem(index: Int)
     case moveQueueItem(from: Int, to: Int)

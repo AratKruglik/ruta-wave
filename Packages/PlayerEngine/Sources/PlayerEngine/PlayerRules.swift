@@ -86,7 +86,7 @@ public enum PlayerRules {
 
     public static func isRefusedDuringAd(_ command: PlayerCommand) -> Bool {
         switch command {
-        case .next, .seek(to: _), .skip(by: _): true
+        case .next, .seek(to: _), .skip(by: _), .playAudioVersion: true
         default: false
         }
     }
@@ -126,6 +126,7 @@ public enum PlayerRules {
         case .unmute: return ("unmute", [])
         case .toggleShuffle: return ("toggleShuffle", [])
         case .cycleRepeat: return ("cycleRepeat", [])
+        case .playAudioVersion: return ("playAudioVersion", [])
         case .playQueueItem(let index):
             return row(index).map { ("jump", $0) }
         case .enqueue(let videoIds, let playNext):

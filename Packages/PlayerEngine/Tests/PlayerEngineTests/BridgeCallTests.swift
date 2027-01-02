@@ -35,6 +35,7 @@ struct BridgeCallTests {
         let expected: [(PlayerCommand, String)] = [
             (.play, "play"), (.pause, "pause"), (.next, "next"), (.previous, "previous"),
             (.toggleMute, "toggleMute"), (.mute, "mute"), (.unmute, "unmute"), (.toggleShuffle, "toggleShuffle"), (.cycleRepeat, "cycleRepeat"),
+            (.playAudioVersion, "playAudioVersion"),
         ]
         for (command, action) in expected {
             #expect(PlayerRules.bridgeCall(for: command, queue: [])?.action == action)
@@ -93,8 +94,9 @@ struct BridgeCallTests {
         #expect(PlayerRules.bridgeCall(for: .enqueue(videoIds: tooMany, playNext: false), queue: []) == nil)
     }
 
-    @Test func adRefusesNextAndSeeksOnly() {
+    @Test func adRefusesTrackChangesAndSeeks() {
         #expect(PlayerRules.isRefusedDuringAd(.next))
+        #expect(PlayerRules.isRefusedDuringAd(.playAudioVersion))
         #expect(PlayerRules.isRefusedDuringAd(.seek(to: 1)))
         #expect(PlayerRules.isRefusedDuringAd(.skip(by: 1)))
         #expect(!PlayerRules.isRefusedDuringAd(.pause))

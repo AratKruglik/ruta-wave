@@ -89,8 +89,14 @@ private func item(_ id: VideoID, current: Bool) -> QueueEntry {
 }
 
 private func nextResponse(for id: String, lyrics: String?, related: String?, playlistId: String? = nil) -> WatchNext {
+    nextResponse(for: Track(videoId: VideoID(stringLiteral: id), title: "T"), lyrics: lyrics, related: related, playlistId: playlistId)
+}
+
+private func nextResponse(
+    for song: Track, counterpart: Track? = nil, lyrics: String? = nil, related: String? = nil, playlistId: String? = nil
+) -> WatchNext {
     WatchNext(
-        queue: Page(items: [QueueItem(song: Track(videoId: VideoID(stringLiteral: id), title: "T"), isCurrent: true, counterpart: nil)], continuation: nil),
+        queue: Page(items: [QueueItem(song: song, isCurrent: true, counterpart: counterpart)], continuation: nil),
         automix: nil, chips: [], playingFrom: nil, playlistId: playlistId, lyricsBrowseId: lyrics, relatedBrowseId: related)
 }
 
@@ -115,6 +121,37 @@ private func waitUntil(timeout: Duration = .seconds(6), _ condition: () -> Bool)
 
 @MainActor
 struct NowPlayingModelTests {
+    private func details(playing id: VideoID, _ response: WatchNext) async -> TrackDetails? {
+        let h = Harness(watchNext: { _ in response })
+        h.player.song = song(id)
+        await h.model.loadDetails(for: song(id))
+        return h.model.details
+    }
+
+    @Test func onlyAVideoWithASongCounterpartHasAnAudioVersion() async {
+        let clip = Track(videoId: "clip", title: "T", isVideo: true)
+        let otherClip = Track(videoId: "clip2", title: "T", isVideo: true)
+        let audio = Track(videoId: "audio", title: "T")
+        #expect(await details(playing: "clip", nextResponse(for: clip, counterpart: audio))?.hasAudioVersion == true)
+        #expect(await details(playing: "clip", nextResponse(for: clip, counterpart: nil))?.hasAudioVersion == false)
+        #expect(await details(playing: "clip", nextResponse(for: clip, counterpart: otherClip))?.hasAudioVersion == false)
+        #expect(await details(playing: "audio", nextResponse(for: audio, counterpart: clip))?.hasAudioVersion == false)
+    }
+
+    @Test func theAudioVersionKeepsItsOwnDetails() async {
+        let artist = ItemRef(name: "A", browseId: "UC1")
+        let album = ItemRef(name: "Album", browseId: "MPRE1")
+        let clip = Track(videoId: "clip", title: "T", isVideo: true)
+        let audio = Track(videoId: "audio", title: "T", artists: [artist], album: album)
+        let h = Harness(watchNext: { [response = nextResponse(for: clip, counterpart: audio)] _ in response })
+        h.player.song = song("audio")
+        await h.model.loadDetails(for: song("audio"))
+        #expect(h.model.details?.album == album)
+        #expect(h.model.details?.artists == [artist])
+        #expect(h.model.details?.isVideo == false)
+        #expect(h.model.details?.hasAudioVersion == false)
+    }
+
     @Test func sendsSavedVolumeAtLaunch() async {
         var h = Harness()
         h.preferences.volume = 0.3

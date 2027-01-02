@@ -171,6 +171,11 @@ struct PlayerBar: View {
     private var ratings: some View {
         // Like, Dislike and the menu act on the previous track while the bar shows the one that is starting.
         HStack(spacing: 0) {
+            if pending == nil, currentDetails?.hasAudioVersion == true {
+                BarIconButton(
+                    symbol: "music.note", size: Metrics.iconBar, label: "Play audio version", action: nowPlaying.playAudioVersion)
+                    .disabled(!nowPlaying.canEditQueue)
+            }
             BarIconButton(
                 symbol: "hand.thumbsup", size: Metrics.iconBar,
                 label: "Like", isOn: nowPlaying.likeRating == .like, action: nowPlaying.toggleLike)
@@ -339,7 +344,7 @@ private struct PreGlassScrim: ViewModifier {
     let player = PreviewPlayer()
     let model = PreviewFixtures.nowPlaying(player)
     model.details = TrackDetails(
-        videoId: PreviewFixtures.song.videoId, artists: [], album: nil, isVideo: true,
+        videoId: PreviewFixtures.song.videoId, artists: [], album: nil, isVideo: true, hasAudioVersion: true,
         lyricsBrowseId: nil, relatedBrowseId: nil)
     return PlayerBar()
         .environment(model)

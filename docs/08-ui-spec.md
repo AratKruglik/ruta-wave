@@ -408,6 +408,7 @@ volume, like status, repeat, shuffle) ([02 §4](02-architecture.md#4-playerengin
 | Subtitle parts | artist → artist page, album → album page | | links, underline on hover |
 | 👍 / 👎 | set / clear the rating (`like/like`, `like/dislike`, `like/removelike`) | ⌥⌘L like, ⌥⌘D dislike | filled when on; guest: prompt |
 | ⋮ | the track context menu (§11) | | |
+| Play audio version (♪, left of 👍) | switches a music video to its song ([#321](https://github.com/AratKruglik/ruta-wave/issues/321)) | | shown only while a music video with an audio counterpart plays; switches the rest of the queue too; disabled during an ad; guests get no counterpart, so no button |
 | Volume | click mutes / unmutes; hover shows a slider; scroll over it changes volume | ⌘↑ / ⌘↓, ⌘⌥↓ mute | step 5 % (`precise-volume`, a 1.1 candidate, makes it configurable) |
 | CC | captions menu (video only); **deferred**, music video mode is later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) — no CC control in v1 | | later ([#12](https://github.com/AratKruglik/yt-music-mac/issues/12)) |
 | Repeat | off → all → one → off | ⌘R | |
@@ -555,7 +556,7 @@ A track with several artists that have a page shows "Go to artist" as a submenu 
 
 "Play next" and "Add to queue" show a toast with **Undo**. They take the first 200 songs; a longer list gets "Added the first 200 of 350 songs to the queue" (or "Playing the first 200 of 350 songs next"), and Undo removes those 200. A toast with Undo stays 6 s and pauses while the pointer or keyboard focus is on it. **Stage:** 4.6, 2.4.
 
-While the queue is locked (an ad is playing or the player is not ready), Play next, Add to queue, Remove from queue, reordering, jumping to a queue row and the radio chips are disabled, and drops on the queue are refused. Play, Start radio and Shuffle stay available.
+While the queue is locked (an ad is playing or the player is not ready), Play next, Add to queue, Remove from queue, reordering, jumping to a queue row, Play audio version and the radio chips are disabled, and drops on the queue are refused. Play, Start radio and Shuffle stay available.
 
 ## 12. Selection and drag and drop
 - Any track list supports multi-select (checkbox, ⌘-click, ⇧-click, ⌘A when

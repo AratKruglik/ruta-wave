@@ -214,7 +214,7 @@ public final class PlayerEngine {
                 startsPlayback = false
                 holdsPause = true
             }
-        case .next, .previous, .playQueueItem:
+        case .next, .previous, .playQueueItem, .playAudioVersion:
             holdsPause = false
         case .setVolume(let level) where level.isFinite:
             requestedVolume = min(max(level, 0), 1)

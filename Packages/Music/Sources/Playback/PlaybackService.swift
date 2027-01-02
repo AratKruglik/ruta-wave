@@ -181,7 +181,7 @@ public final class PlaybackService {
 
     public func perform(_ command: PlayerCommand) {
         switch command {
-        case .next, .previous, .playQueueItem:
+        case .next, .previous, .playQueueItem, .playAudioVersion:
             if !player.isReady { return }
         default: break
         }
@@ -199,7 +199,7 @@ public final class PlaybackService {
         default: break
         }
         switch command {
-        case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem:
+        case .play, .pause, .togglePlay, .next, .previous, .load, .resume, .playQueueItem, .playAudioVersion:
             if command == .pause || (command == .togglePlay && !wasHeld && !player.isPaused) { Self.log.notice("pause reason=command \(String(describing: command), privacy: .public)") }
             endCallHold()
         default: break
@@ -210,7 +210,7 @@ public final class PlaybackService {
                 startHeld()
                 updateCallWatch()
                 return
-            case .next, .previous, .playQueueItem: startHeld()
+            case .next, .previous, .playQueueItem, .playAudioVersion: startHeld()
             default: break
             }
         }
@@ -288,7 +288,7 @@ public final class PlaybackService {
             if canStartWaitingTrack { loadingId = loadingId ?? silencedId }
             silencedId = nil
             if loadingId != nil { awaitsSound = true }
-        case .togglePlay where player.isPaused, .next, .previous, .playQueueItem: silencedId = nil
+        case .togglePlay where player.isPaused, .next, .previous, .playQueueItem, .playAudioVersion: silencedId = nil
         case .togglePlay: awaitsSound = false
         default: break
         }
