@@ -195,6 +195,7 @@ Web Inspector probe replaces "reference-only" with "verified presence <date>" or
 | like read | `like-status` attribute on `#like-button-renderer` | reference-only |
 | queue read | `#queue.queue.store.store.getState().queue.items` and `.subscribe`, fallback `#queue.queue.getItems()` re-read on `videodatachange` | reference-only |
 | queue edit | `#queue.dispatch` with `SET_INDEX`, `REMOVE_ITEM`, `MOVE_ITEM`, `ADD_ITEMS` | reference-only. Whether `SET_INDEX` starts playback is unknown |
+| play audio version | click `ytmusic-av-toggle .song-button`. The queue's `playbackContentMode` becomes `ATV_PREFERRED`, while each `playlistPanelVideoWrapperRenderer` keeps the video as its primary row | verified in Chrome, signed in (#321, 2027-01-02): starts a paused player, keeps the queue, holds for the next tracks |
 | enqueue | `ytmusic-app.networkManager.fetch('/music/get_queue', ...)` then `ADD_ITEMS` | reference-only. If unreachable the command is refused |
 | ad | `ad-showing` / `ad-interrupting` class on `#movie_player` | unknown (general YouTube knowledge) |
 | unavailable | `getPlayerResponse().playabilityStatus.status !== 'OK'`; a missing id instead leaves `/watch` for `/` | missing id verified (MC-E); non-OK status reference-only |
@@ -216,6 +217,7 @@ enum PlayerCommand {
     case toggleMute, mute, unmute, toggleShuffle, cycleRepeat
     case setLike(LikeStatus)                              // signed-in only, through PlayerEngine.rate
     case playQueueItem(index: Int)
+    case playAudioVersion
     case enqueue(videoIds: [VideoID], playNext: Bool)     // 1…200 ids, one batched call
     case removeQueueItem(index: Int)                      // the current item is refused
     case moveQueueItem(from: Int, to: Int)

@@ -2927,6 +2927,16 @@
         }
       }
     },
+    "Play audio version" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнути аудіоверсію"
+          }
+        }
+      }
+    },
     "Play next" : {
       "localizations" : {
         "uk" : {

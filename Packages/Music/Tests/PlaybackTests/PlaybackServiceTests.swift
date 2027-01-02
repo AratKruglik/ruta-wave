@@ -112,7 +112,7 @@ struct PlaybackServiceTests {
         #expect(player.sent == [.load(videoId: "abc", playlistId: nil), .pause, .pause])
     }
 
-    @Test(arguments: [PlayerCommand.next, .previous, .playQueueItem(index: 1)])
+    @Test(arguments: [PlayerCommand.next, .previous, .playQueueItem(index: 1), .playAudioVersion])
     func queueMovesBeforeThePlayerIsReadyAreDropped(_ command: PlayerCommand) {
         player.isReady = false
         let playback = service()
@@ -759,7 +759,7 @@ struct PlaybackServiceTests {
 
     @Test(arguments: [
         PlayerCommand.play, .pause, .togglePlay, .next, .previous, .load(videoId: "x", playlistId: nil),
-        .resume(videoId: "x", playlistId: nil, at: 0), .playQueueItem(index: 0),
+        .resume(videoId: "x", playlistId: nil, at: 0), .playQueueItem(index: 0), .playAudioVersion,
     ])
     func userCommandsCancelTheResume(_ command: PlayerCommand) {
         let playback = service()

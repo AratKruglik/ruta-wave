@@ -15,6 +15,7 @@ struct TrackDetails: Equatable {
     let artists: [ItemRef]
     let album: ItemRef?
     let isVideo: Bool
+    var hasAudioVersion = false
     let lyricsBrowseId: String?
     let relatedBrowseId: String?
     var rating: Rating? = nil
@@ -161,6 +162,7 @@ final class NowPlayingModel {
     func toggleMute() { playback.toggleMute() }
     func cycleRepeat() { playback.cycleRepeat() }
     func toggleShuffle() { playback.toggleShuffle() }
+    func playAudioVersion() { perform(.playAudioVersion) }
 
     func toggleLike() { rate(.like, prompt: .like) }
     func toggleDislike() { rate(.dislike, prompt: .dislike) }
@@ -510,12 +512,16 @@ final class NowPlayingModel {
         }
         guard !Task.isCancelled, player.song?.videoId == song.videoId else { return }
         // An episode is dropped from Up next, so a video missing from the queue has no details rather than failed.
-        let item = next.queue.items.first(where: { $0.song.videoId == song.videoId })
+        // After a switch to the audio version the row still leads with the video.
+        let item = next.queue.items.first { $0.song.videoId == song.videoId || $0.counterpart?.videoId == song.videoId }
+        let versions = [item?.song, item?.counterpart].compactMap(\.self)
+        let track = versions.first { $0.videoId == song.videoId }
         details = TrackDetails(
-            videoId: song.videoId, artists: item?.song.artists ?? [], album: item?.song.album, isVideo: item?.song.isVideo ?? false,
+            videoId: song.videoId, artists: track?.artists ?? [], album: track?.album, isVideo: track?.isVideo ?? false,
+            hasAudioVersion: track?.isVideo == true && versions.contains { !$0.isVideo },
             lyricsBrowseId: next.lyricsBrowseId, relatedBrowseId: next.relatedBrowseId,
             rating: next.ratedVideoId == song.videoId ? next.rating : nil)
-        albumChanged?(song.videoId, item?.song.album?.name)
+        albumChanged?(song.videoId, track?.album?.name)
         queueInfo = QueueInfo(
             playingFrom: next.playingFrom, playlistId: next.playlistId,
             chips: next.chips.compactMap { chip in
